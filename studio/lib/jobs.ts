@@ -110,6 +110,11 @@ export async function approve(jobId: string, userId: string, cards: { title: str
   const job = await one("select * from jobs where id=$1 and user_id=$2", [jobId, userId]);
   if (!job) throw new Error("not found");
   if (job.status !== "review") throw new Error("already approved");
+  const seen = new Set<string>();
+  for (const c of cards) {
+    if (c.items.length > 100) throw new Error("בכרטיס אחד יכולות להיות עד 100 רצועות");
+    for (const it of c.items) { if (seen.has(it.id)) throw new Error("רצועה מופיעה בשני כרטיסים"); seen.add(it.id); }
+  }
   await q("update items set included=false where job_id=$1", [jobId]);
   let pos = 1;
   for (const [ci, c] of cards.entries()) {

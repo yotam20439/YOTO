@@ -49,35 +49,73 @@ function Helper({ online, needed }: { online: boolean; needed: string }) {
   );
 }
 
+type Group = { key: number; ids: string[]; title?: string };
+
 function Review({ v, onDone }: { v: View; onDone: () => void }) {
   const labelOf = useMemo(() => Object.fromEntries(v.sources.map((s) => [s.id, (s.label || "").replace(/^פודקאסט:\s*/, "")])), [v.sources]);
   const [rows, setRows] = useState(() => v.items.filter((i) => i.status !== "skipped").map((i) => ({ ...i })));
-  const [titles, setTitles] = useState<Record<number, string>>({});
+  const byId = useMemo(() => Object.fromEntries(rows.map((r) => [r.id, r])), [rows]);
+  const nextKey = useRef(1);
+  // Start from an automatic packing; after that every card is explicit and editable.
+  const [groups, setGroups] = useState<Group[]>(() => {
+    const out: Group[] = [];
+    let cur: string[] = [], secs = 0;
+    for (const r of rows.filter((x) => x.included)) {
+      const sec = est(r);
+      if (cur.length && (cur.length >= LIM.tracks || secs + sec > LIM.seconds)) { out.push({ key: nextKey.current++, ids: cur }); cur = []; secs = 0; }
+      cur.push(r.id); secs += sec;
+    }
+    if (cur.length) out.push({ key: nextKey.current++, ids: cur });
+    return out;
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<{ g: number | "new"; i: number } | null>(null);
   const skipped = v.items.filter((i) => i.status === "skipped");
-  const cards = useMemo(() => {
-    const out: { items: typeof rows; secs: number }[] = [];
-    let cur = { items: [] as typeof rows, secs: 0 };
-    for (const r of rows.filter((x) => x.included)) {
-      const s = est(r);
-      if (cur.items.length && (cur.items.length >= LIM.tracks || cur.secs + s > LIM.seconds)) { out.push(cur); cur = { items: [], secs: 0 }; }
-      cur.items.push(r); cur.secs += s;
-    }
-    if (cur.items.length) out.push(cur);
-    return out;
-  }, [rows]);
-  const defTitle = (ci: number) => {
-    const base = labelOf[cards[ci]?.items[0]?.source_id] || v.job.title || "הכרטיס שלי";
-    const same = cards.filter((c) => labelOf[c.items[0]?.source_id] === labelOf[cards[ci]?.items[0]?.source_id]).length;
-    const n = cards.slice(0, ci + 1).filter((c) => labelOf[c.items[0]?.source_id] === labelOf[cards[ci]?.items[0]?.source_id]).length;
-    return (same > 1 ? `${base} ${n}` : base).slice(0, 60);
+  const inCard = new Set(groups.flatMap((g) => g.ids));
+  const excluded = rows.filter((r) => !inCard.has(r.id));
+  const secsOf = (g: Group) => g.ids.reduce((n, id) => n + est(byId[id]), 0);
+  const tooBig = (g: Group) => g.ids.length > LIM.tracks || secsOf(g) > LIM.seconds;
+  const srcLabel = (g: Group) => labelOf[byId[g.ids[0]]?.source_id] || "";
+  const defTitle = (gi: number) => {
+    const base = srcLabel(groups[gi]) || v.job.title || "הכרטיס שלי";
+    const same = groups.filter((g) => srcLabel(g) === srcLabel(groups[gi]));
+    return (same.length > 1 ? `${base} ${same.indexOf(groups[gi]) + 1}` : base).slice(0, 60);
   };
-  const excluded = rows.filter((r) => !r.included);
-  const set = (id: string, patch: Partial<Item>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const setTitle = (key: number, title: string) => setGroups((gs) => gs.map((g) => (g.key === key ? { ...g, title } : g)));
+  const rename = (id: string, title: string) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, title } : r)));
+
+  /** Moves a track to card `to` (a key, or "new") at position `at` (end if omitted). Empty cards disappear. */
+  function move(id: string, to: number | "new", at?: number) {
+    setGroups((gs0) => {
+      let gs = gs0.map((g) => ({ ...g, ids: [...g.ids] }));
+      const from = gs.find((g) => g.ids.includes(id));
+      const fromIdx = from ? from.ids.indexOf(id) : -1;
+      if (from) from.ids.splice(fromIdx, 1);
+      let target = to === "new" ? undefined : gs.find((g) => g.key === to);
+      if (!target) { target = { key: nextKey.current++, ids: [] }; gs.push(target); }
+      let pos = at ?? target.ids.length;
+      if (from === target && fromIdx > -1 && fromIdx < pos) pos--;
+      target.ids.splice(Math.max(0, Math.min(pos, target.ids.length)), 0, id);
+      gs = gs.filter((g) => g.ids.length);
+      return gs;
+    });
+  }
+  const remove = (id: string) => setGroups((gs) => gs.map((g) => ({ ...g, ids: g.ids.filter((x) => x !== id) })).filter((g) => g.ids.length));
+  function addBack(id: string) {
+    const fit = groups.find((g) => g.ids.length < LIM.tracks && secsOf(g) + est(byId[id]) <= LIM.seconds);
+    move(id, fit ? fit.key : "new");
+  }
+  const dropProps = (g: number | "new", i: number) => ({
+    onDragOver: (e: React.DragEvent) => { if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (over?.g !== g || over?.i !== i) setOver({ g, i }); },
+    onDrop: (e: React.DragEvent) => { e.preventDefault(); if (drag) move(drag, g, i); setDrag(null); setOver(null); },
+  });
+  const bad = groups.some(tooBig);
+
   async function approve() {
     setBusy(true); setErr("");
-    const body = { cards: cards.map((c, ci) => ({ title: titles[ci] ?? defTitle(ci), items: c.items.map((i) => ({ id: i.id, title: i.title })) })) };
+    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), items: g.ids.map((id) => ({ id, title: byId[id].title })) })) };
     const r = await fetch(`/api/jobs/${v.job.id}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
@@ -87,44 +125,62 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
   return (
     <>
       <h1>בדיקה ואישור</h1>
-      <p className="muted">מצאנו {rows.length} רצועות. זה ייתן <b>{cards.length} {cards.length === 1 ? "כרטיס" : "כרטיסים"}</b>. כרטיס מחזיק עד 5 שעות ו-100 רצועות. אפשר לשנות שמות, להוריד רצועות או להחזיר אותן.</p>
-      {cards.map((c, ci) => (
-        <div className="panel" key={ci}>
-          <div className="row between">
-            <div style={{ flex: 1, minWidth: 220 }}>
-              <label style={{ marginTop: 0 }}>שם הכרטיס {cards.length > 1 ? ci + 1 : ""}</label>
-              <input type="text" value={titles[ci] ?? defTitle(ci)} onChange={(e) => setTitles({ ...titles, [ci]: e.target.value })} />
+      <p className="muted">מצאנו {rows.length} רצועות. זה ייתן <b>{groups.length} {groups.length === 1 ? "כרטיס" : "כרטיסים"}</b>. כרטיס מחזיק עד 5 שעות ו-100 רצועות.</p>
+      <div className="note small dndtip">✋ אפשר <b>לגרור רצועה</b> בעזרת הידית <b>⠿</b>, כדי לשנות את הסדר או להעביר אותה לכרטיס אחר. בטלפון משתמשים בכפתור <b>⇄</b>. אפשר גם לשנות שמות ולהוריד רצועות.</div>
+      {groups.map((g, gi) => {
+        const secs = secsOf(g);
+        return (
+          <div className={`panel dropcard${over?.g === g.key ? " over" : ""}`} key={g.key} {...dropProps(g.key, g.ids.length)}>
+            <div className="row between">
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <label style={{ marginTop: 0 }}>שם הכרטיס {groups.length > 1 ? gi + 1 : ""}</label>
+                <input type="text" value={g.title ?? defTitle(gi)} onChange={(e) => setTitle(g.key, e.target.value)} />
+              </div>
+              <span className={`pill${tooBig(g) ? " bad" : ""}`}>{g.ids.length} רצועות · {fmt(secs)}{tooBig(g) ? " · יותר מדי!" : ""}</span>
             </div>
-            <span className="pill">{c.items.length} רצועות · {fmt(c.secs)}</span>
+            <ul className="tracks" style={{ marginTop: 10 }}>
+              {g.ids.map((id, i) => {
+                const r = byId[id];
+                return (
+                  <li key={id} className={`${drag === id ? "dragging" : ""}${over?.g === g.key && over.i === i && drag !== id ? " dropline" : ""}`}
+                    {...dropProps(g.key, i)}>
+                    <span className="handle" draggable title="גררו כדי להזיז" onDragStart={(e) => { setDrag(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => { setDrag(null); setOver(null); }}>⠿</span>
+                    <span className="num">{i + 1}</span>
+                    <input type="text" value={r.title} onChange={(e) => rename(id, e.target.value)} />
+                    <span className="dur">{r.duration ? fmt(r.duration) : "~" + fmt(est(r))}</span>
+                    {r.kind === "youtube" && <span className="pill">▶️</span>}
+                    <label className="mover" title="העברה לכרטיס אחר">⇄
+                      <select value="" onChange={(e) => { const t = e.target.value; if (t) move(id, t === "new" ? "new" : Number(t)); }}>
+                        <option value="">להעביר אל…</option>
+                        {groups.map((o, oi) => o.key !== g.key && <option key={o.key} value={o.key}>כרטיס {oi + 1}: {(o.title ?? defTitle(oi)).slice(0, 30)}</option>)}
+                        <option value="new">+ כרטיס חדש</option>
+                      </select>
+                    </label>
+                    <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => remove(id)}>✕</button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <ul className="tracks" style={{ marginTop: 10 }}>
-            {c.items.map((r, i) => (
-              <li key={r.id}>
-                <span className="num">{i + 1}</span>
-                <input type="text" value={r.title} onChange={(e) => set(r.id, { title: e.target.value })} />
-                <span className="dur">{r.duration ? fmt(r.duration) : "~" + fmt(est(r))}</span>
-                {r.kind === "youtube" && <span className="pill">▶️</span>}
-                <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => set(r.id, { included: false })}>✕</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+        );
+      })}
+      <div className={`newcard${drag ? " show" : ""}${over?.g === "new" ? " over" : ""}`} {...dropProps("new", 0)}>➕ גררו לכאן כדי לפתוח כרטיס חדש</div>
       {excluded.length > 0 && (
         <details className="panel">
           <summary><b>{excluded.length} רצועות שלא נכנסו</b> <span className="muted small">(לחצו כדי לראות ולהחזיר)</span></summary>
           <ul className="tracks">
             {excluded.map((r) => (
               <li key={r.id}><span className="t">{r.title}</span><span className="dur">{fmt(est(r))}</span>
-                <button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => set(r.id, { included: true })}>+ הוספה</button></li>
+                <button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => addBack(r.id)}>+ הוספה</button></li>
             ))}
           </ul>
         </details>
       )}
       {skipped.length > 0 && <p className="muted small">דילגנו על {skipped.length} רצועות ארוכות משעה. Yoto לא מקבל רצועה אחת ארוכה מזה.</p>}
+      {bad && <div className="err">יש כרטיס עם יותר מ-100 רצועות או יותר מ-5 שעות. העבירו חלק מהרצועות לכרטיס אחר או לכרטיס חדש.</div>}
       {err && <div className="err">{err}</div>}
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn primary big" onClick={approve} disabled={busy || !cards.length}>{busy ? <span className="spin" /> : `מאשרים, ליצור ${cards.length === 1 ? "את הכרטיס" : `${cards.length} כרטיסים`} ✓`}</button>
+        <button className="btn primary big" onClick={approve} disabled={busy || !groups.length || bad}>{busy ? <span className="spin" /> : `מאשרים, ליצור ${groups.length === 1 ? "את הכרטיס" : `${groups.length} כרטיסים`} ✓`}</button>
         <button className="btn ghost" onClick={async () => { await fetch(`/api/jobs/${v.job.id}`, { method: "DELETE" }); location.href = "/home"; }}>ביטול</button>
       </div>
     </>
