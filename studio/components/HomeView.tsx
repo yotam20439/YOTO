@@ -1,0 +1,91 @@
+"use client";
+import { Px } from "./Doodles";
+import { useEffect, useState } from "react";
+import FlipCard, { type CardData } from "./FlipCard";
+
+type Me = { name: string; yoto: boolean; helperOnline: boolean };
+type Job = { id: string; title: string; status: string; total: number; done: number };
+const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
+
+export default function HomeView() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [cards, setCards] = useState<CardData[]>([]);
+  const flash = typeof window !== "undefined" ? new URLSearchParams(location.search).get("yoto") : null;
+  useEffect(() => {
+    const load = () => {
+      fetch("/api/me").then((r) => (r.status === 401 ? (location.href = "/") : r.json())).then((d) => d && setMe(d));
+      fetch("/api/jobs").then((r) => r.json()).then((d) => setJobs(d.jobs || []));
+      fetch("/api/cards").then((r) => r.json()).then((d) => setCards(d.cards || []));
+    };
+    load();
+    const t = setInterval(load, 8000);
+    return () => clearInterval(t);
+  }, []);
+  if (!me) return <div className="wrap"><span className="spin" /></div>;
+  const active = jobs.filter((j) => !["done", "empty"].includes(j.status));
+  const firstDone = cards.length > 0;
+  return (
+    <div className="wrap">
+      {flash === "ok" && <div className="okbox">✅ חשבון ה-Yoto חובר בהצלחה!</div>}
+      {flash === "denied" && <div className="err">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}
+      {flash === "retry" && <div className="err">החיבור ל-Yoto לא הושלם. לחצו שוב על "חיבור ל-Yoto" (בלי לרענן את המסך של Yoto באמצע).</div>}
+
+      {(!me.yoto || !firstDone) && (
+        <div className="panel">
+          <h2 style={{ marginTop: 0 }}>3 צעדים ואתם שם</h2>
+          <div className="check done"><div className="n">✓</div><div className="body"><h3>יצירת משתמש</h3><p className="muted small">בוצע. הכול נשמר כאן.</p></div></div>
+          <div className={`check ${me.yoto ? "done" : "now"}`}>
+            <div className="n">{me.yoto ? "✓" : 2}</div>
+            <div className="body">
+              <h3>חיבור חשבון ה-Yoto</h3>
+              {me.yoto ? <p className="muted small">מחובר. הכרטיסים יופיעו אצלכם בספרייה באפליקציית Yoto.</p> : (
+                <>
+                  <p className="muted small">תועברו לאתר של Yoto, תתחברו עם החשבון של הנגן, ותלחצו <b>Accept</b>. בסוף תחזרו לכאן אוטומטית.</p>
+                  <a className="btn primary" href="/api/yoto/connect" style={{ marginTop: 8 }}>חיבור ל-Yoto</a>
+                </>
+              )}
+            </div>
+          </div>
+          <div className={`check ${firstDone ? "done" : me.yoto ? "now" : ""}`}>
+            <div className="n">{firstDone ? "✓" : 3}</div>
+            <div className="body"><h3>הכרטיס הראשון</h3><p className="muted small">מדביקים קישור לפודקאסט, לסיפורים או לפלייליסט, ואנחנו עושים את השאר.</p>
+              {me.yoto && <a className="btn primary" href="/new" style={{ marginTop: 8 }}>+ כרטיס חדש</a>}</div>
+          </div>
+        </div>
+      )}
+
+      {me.yoto && firstDone && (
+        <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><a className="btn primary big" href="/new">+ כרטיס חדש</a></div>
+      )}
+
+      {active.length > 0 && (
+        <>
+          <h2>בתהליך</h2>
+          {active.map((j) => (
+            <a key={j.id} href={`/jobs/${j.id}`} className="panel" style={{ display: "block", textDecoration: "none" }}>
+              <div className="row between">
+                <b>{j.title || "כרטיס חדש"}</b>
+                <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>
+              </div>
+              {j.status === "processing" && j.total > 0 && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${Math.round((100 * j.done) / j.total)}%` }} /></div>}
+            </a>
+          ))}
+        </>
+      )}
+
+      {cards.length > 0 && (
+        <>
+          {!(me.yoto && firstDone) && <h2>הכרטיסים שלי</h2>}
+          <p className="muted small">לחצו על כרטיס כדי להפוך אותו ולראות מה יש בו.</p>
+          <div className="gallery">{cards.map((c) => <FlipCard key={c.id} card={c} />)}</div>
+        </>
+      )}
+      {me.yoto && (
+        <p className="muted small" style={{ marginTop: 40 }}>
+          <button className="btn ghost small" style={{ padding: "4px 10px" }} onClick={async () => { await fetch("/api/yoto/disconnect", { method: "POST" }); location.reload(); }}>ניתוק Yoto</button>
+        </p>
+      )}
+    </div>
+  );
+}

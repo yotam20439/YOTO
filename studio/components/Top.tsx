@@ -1,0 +1,18 @@
+"use client";
+export default function Top({ name }: { name?: string }) {
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    location.href = "/";
+  }
+  return (
+    <div className="top">
+      <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Yoto <b>Studio</b></span></a>
+      {name && (
+        <div className="row small">
+          <span className="muted">שלום, {name}</span>
+          <button className="btn ghost" style={{ padding: "6px 12px" }} onClick={logout}>יציאה</button>
+        </div>
+      )}
+    </div>
+  );
+}

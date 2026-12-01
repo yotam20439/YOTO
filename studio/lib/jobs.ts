@@ -1,0 +1,247 @@
+import { q, one, newId } from "./db";
+import { resolveSource, estSeconds, isYouTube } from "./sources";
+import * as yoto from "./yoto";
+import { chooseIcons, coverPng, iconPng } from "./art";
+
+const TICK_BUDGET_MS = 45_000;
+const CONCURRENT_UPLOADS = 3;
+const TRANSCODE_TIMEOUT_MS = 20 * 60_000;
+
+export type ItemRow = {
+  id: string; job_id: string; source_id: string | null; pos: number; card_idx: number; title: string; url: string;
+  kind: string; duration: number; bytes: number; included: boolean; status: string; upload_id: string | null;
+  sha: string | null; info: any; icon: string | null; error: string; attempts: number; updated_at: number;
+};
+
+export async function createJob(userId: string, urls: string[], title = "") {
+  const id = newId("j_");
+  await q("insert into jobs(id,user_id,title,status) values($1,$2,$3,'resolving')", [id, userId, title]);
+  for (const url of urls) {
+    const kind = isYouTube(url) ? "youtube" : "online";
+    await q("insert into sources(id,job_id,url,kind,status) values($1,$2,$3,$4,$5)", [
+      newId("s_"), id, url, kind, kind === "youtube" ? "needs_helper" : "pending",
+    ]);
+  }
+  return id;
+}
+
+async function nextPos(jobId: string) {
+  const r = await one("select coalesce(max(pos),0)+1 as p from items where job_id=$1", [jobId]);
+  return Number(r?.p || 1);
+}
+
+export async function addItems(jobId: string, sourceId: string, kind: string, found: { title: string; url: string; duration: number; bytes: number }[]) {
+  const keyOf = (u: string) => (/youtube\.com\/watch/.test(u) ? u : u.split("?")[0]);
+  const existing = new Set((await q("select url from items where job_id=$1", [jobId])).map((r) => keyOf(r.url)));
+  let pos = await nextPos(jobId);
+  let added = 0;
+  for (const f of found) {
+    const key = keyOf(f.url);
+    if (existing.has(key)) continue;
+    existing.add(key);
+    const tooLong = f.duration > yoto.LIMITS.trackSeconds - 30;
+    await q(
+      `insert into items(id,job_id,source_id,pos,title,url,kind,duration,bytes,included,status,error)
+       values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [newId("i_"), jobId, sourceId, pos++, f.title || "רצועה", f.url, kind, f.duration || 0, f.bytes || 0, !tooLong, tooLong ? "skipped" : "pending", tooLong ? "ארוך משעה – יותר מדי לרצועה אחת ב-Yoto" : ""],
+    );
+    added++;
+  }
+  return added;
+}
+
+/** Splits included items into cards within Yoto's limits. Big sources default to the newest that fit one card. */
+export async function planCards(jobId: string) {
+  const items = (await q("select * from items where job_id=$1 and status<>'skipped' order by pos", [jobId])) as ItemRow[];
+  const bySource = new Map<string, ItemRow[]>();
+  for (const it of items) { const k = it.source_id || ""; if (!bySource.has(k)) bySource.set(k, []); bySource.get(k)!.push(it); }
+  for (const list of bySource.values()) {
+    const total = list.reduce((s, x) => s + estSeconds(x), 0);
+    if (list.length > 100 || total > 3 * yoto.LIMITS.seconds) {
+      let acc = 0, n = 0;
+      for (const x of list) { acc += estSeconds(x); if (acc > yoto.LIMITS.seconds - 300 || n >= 100) break; n++; }
+      for (let i = n; i < list.length; i++) await q("update items set included=false where id=$1", [list[i].id]);
+    }
+  }
+  await repack(jobId);
+}
+
+export async function repack(jobId: string) {
+  const items = (await q("select * from items where job_id=$1 and included and status<>'skipped' order by pos", [jobId])) as ItemRow[];
+  let card = 0, secs = 0, bytes = 0, count = 0;
+  for (const it of items) {
+    const s = estSeconds(it), b = it.bytes || s * 16000;
+    if (count && (count >= yoto.LIMITS.tracks || secs + s > yoto.LIMITS.seconds - 120 || bytes + b > yoto.LIMITS.bytes - 10e6)) { card++; secs = 0; bytes = 0; count = 0; }
+    secs += s; bytes += b; count++;
+    await q("update items set card_idx=$2 where id=$1", [it.id, card]);
+  }
+}
+
+async function resolvePending(jobId: string, deadline: number) {
+  const pending = await q("select * from sources where job_id=$1 and status='pending' order by created_at", [jobId]);
+  for (const s of pending) {
+    if (Date.now() > deadline) return;
+    await q("update sources set status='resolving' where id=$1", [s.id]);
+    try {
+      const r = await resolveSource(s.url);
+      if (r.kind === "online") {
+        const n = await addItems(jobId, s.id, "online", r.items);
+        await q("update sources set status=$2,label=$3,error=$4 where id=$1", [s.id, n ? "ready" : "error", r.label, n ? "" : r.note || "לא נמצאו קבצי שמע"]);
+      }
+    } catch (e: any) {
+      await q("update sources set status='error',error=$2 where id=$1", [s.id, `לא הצלחתי לקרוא את הקישור: ${e.message || e}`]);
+    }
+  }
+}
+
+async function maybeReview(jobId: string) {
+  const open = await one("select count(*)::int as n from sources where job_id=$1 and status in ('pending','resolving','needs_helper','listing')", [jobId]);
+  if (Number(open?.n) > 0) return;
+  const job = await one("select status from jobs where id=$1", [jobId]);
+  if (job?.status !== "resolving") return;
+  const items = await one("select count(*)::int as n from items where job_id=$1 and status<>'skipped'", [jobId]);
+  if (!Number(items?.n)) { await q("update jobs set status='empty' where id=$1", [jobId]); return; }
+  await planCards(jobId);
+  await q("update jobs set status='review', updated_at=now() where id=$1", [jobId]);
+}
+
+export async function approve(jobId: string, userId: string, cards: { title: string; items: { id: string; title: string }[] }[]) {
+  const job = await one("select * from jobs where id=$1 and user_id=$2", [jobId, userId]);
+  if (!job) throw new Error("not found");
+  if (job.status !== "review") throw new Error("already approved");
+  await q("update items set included=false where job_id=$1", [jobId]);
+  let pos = 1;
+  for (const [ci, c] of cards.entries()) {
+    if (!c.items.length) continue;
+    await q("insert into cards(id,job_id,user_id,idx,title) values($1,$2,$3,$4,$5)", [newId("c_"), jobId, userId, ci, c.title.trim().slice(0, 80) || `כרטיס ${ci + 1}`]);
+    for (const it of c.items) {
+      await q("update items set included=true, card_idx=$3, pos=$4, title=$5 where id=$1 and job_id=$2", [it.id, jobId, ci, pos++, (it.title || "").trim().slice(0, 120) || "רצועה"]);
+    }
+  }
+  await q("update items set status='waiting_helper' where job_id=$1 and included and kind='youtube' and status='pending'", [jobId]);
+  await q("update jobs set status='processing', title=$2, updated_at=now() where id=$1", [jobId, cards[0]?.title || job.title]);
+}
+
+async function startUpload(userId: string, it: ItemRow) {
+  await q("update items set status='uploading', attempts=attempts+1, updated_at=$2 where id=$1", [it.id, Date.now()]);
+  try {
+    const src = await fetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, redirect: "follow", signal: AbortSignal.timeout(120_000) });
+    if (!src.ok) throw new Error(`המקור החזיר ${src.status}`);
+    const len = Number(src.headers.get("content-length") || 0);
+    if (len > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");
+    const buf = Buffer.from(await src.arrayBuffer());
+    if (buf.length > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");
+    const head = buf.subarray(0, 12);
+    const isAudio = head.toString("latin1", 0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) || head.toString("latin1", 4, 8) === "ftyp" || head.toString("latin1", 0, 4) === "OggS" || head.toString("latin1", 0, 4) === "RIFF";
+    if (!isAudio) throw new Error("מה שהורד הוא לא קובץ שמע (אולי דף שגיאה)");
+    const { uploadUrl, uploadId } = await yoto.getUploadUrl(userId);
+    const ct = head.toString("latin1", 4, 8) === "ftyp" ? "audio/mp4" : "audio/mpeg";
+    await yoto.putAudio(uploadUrl, buf, ct);
+    await q("update items set status='transcoding', upload_id=$2, bytes=$3, updated_at=$4 where id=$1", [it.id, uploadId, buf.length, Date.now()]);
+  } catch (e: any) {
+    if (e instanceof yoto.YotoAuthError) throw e;
+    const msg = String(e?.message || e);
+    if (it.attempts + 1 < 3 && !/100MB|לא קובץ שמע/.test(msg)) await q("update items set status='pending', error=$2 where id=$1", [it.id, msg]);
+    else await q("update items set status='error', error=$2 where id=$1", [it.id, msg]);
+  }
+}
+
+async function pollTranscodes(userId: string, jobId: string) {
+  const rows = (await q("select * from items where job_id=$1 and status='transcoding'", [jobId])) as ItemRow[];
+  for (const it of rows) {
+    try {
+      const t = await yoto.checkTranscode(userId, it.upload_id!);
+      if (t) {
+        await q("update items set status='ready', sha=$2, info=$3, duration=$4, updated_at=$5 where id=$1", [it.id, t.transcodedSha256, JSON.stringify(t.transcodedInfo || {}), Math.round(t.transcodedInfo?.duration || it.duration || 0), Date.now()]);
+      } else if (Date.now() - Number(it.updated_at) > TRANSCODE_TIMEOUT_MS) {
+        await q("update items set status='error', error='ההמרה ב-Yoto לקחה יותר מדי זמן' where id=$1", [it.id]);
+      }
+    } catch (e: any) {
+      if (e instanceof yoto.YotoAuthError) throw e;
+    }
+  }
+}
+
+async function buildCards(userId: string, jobId: string) {
+  const cards = await q("select * from cards where job_id=$1 and status in ('planned','building') order by idx", [jobId]);
+  for (const c of cards) {
+    const items = (await q("select * from items where job_id=$1 and included and card_idx=$2 order by pos", [jobId, c.idx])) as ItemRow[];
+    if (items.some((x) => !["ready", "error"].includes(x.status))) continue;
+    const ready = items.filter((x) => x.status === "ready");
+    if (!ready.length) { await q("update cards set status='error', error='אף רצועה לא עלתה' where id=$1", [c.id]); continue; }
+    await q("update cards set status='building' where id=$1", [c.id]);
+    const names = chooseIcons(ready.map((x) => x.title), c.title);
+    const refs = new Map<string, string>();
+    for (const n of new Set(names)) refs.set(n, await yoto.uploadIcon(userId, iconPng(n)));
+    let cover: Buffer | null = null;
+    let coverUrl: string | undefined;
+    try { cover = await coverPng(c.title, "", names, c.title); coverUrl = await yoto.uploadCover(userId, cover); } catch (e) { console.error("cover", e); }
+    const cardId = await yoto.saveCard(userId, {
+      cardId: c.yoto_card_id || undefined, title: c.title, coverUrl,
+      tracks: ready.map((x, i) => ({ title: x.title, sha: x.sha!, info: x.info, icon: refs.get(names[i]) })),
+    });
+    for (const [i, x] of ready.entries()) await q("update items set icon=$2 where id=$1", [x.id, names[i]]);
+    await q("update cards set status='done', yoto_card_id=$2, cover_png=$3, icons=$4 where id=$1", [c.id, cardId, cover ? cover.toString("base64") : null, JSON.stringify(names)]);
+  }
+}
+
+async function finishIfDone(jobId: string) {
+  const open = await one("select count(*)::int as n from cards where job_id=$1 and status not in ('done','error')", [jobId]);
+  if (Number(open?.n) === 0) await q("update jobs set status='done', updated_at=now() where id=$1 and status='processing'", [jobId]);
+}
+
+/** One slice of work. Returns true if more work can be done right away (the caller schedules another tick). */
+export async function tick(jobId: string): Promise<boolean> {
+  const start = Date.now();
+  const lock = await one("update jobs set last_tick=$2 where id=$1 and last_tick < $3 returning *", [jobId, start, start - 55_000]);
+  if (!lock) return false;
+  const job = lock;
+  try {
+    if (job.status === "resolving") {
+      await resolvePending(jobId, start + TICK_BUDGET_MS);
+      await maybeReview(jobId);
+      const left = await one("select count(*)::int as n from sources where job_id=$1 and status='pending'", [jobId]);
+      return Number(left?.n) > 0;
+    }
+    if (job.status !== "processing") return false;
+    while (Date.now() - start < TICK_BUDGET_MS) {
+      const busy = await one("select count(*)::int as n from items where job_id=$1 and status='uploading'", [jobId]);
+      const free = Math.max(0, CONCURRENT_UPLOADS - Number(busy?.n || 0));
+      const todo = free ? ((await q("select * from items where job_id=$1 and included and kind='online' and status='pending' order by pos limit $2", [jobId, free])) as ItemRow[]) : [];
+      await Promise.all(todo.map((it) => startUpload(job.user_id, it)));
+      await pollTranscodes(job.user_id, jobId);
+      await buildCards(job.user_id, jobId);
+      await finishIfDone(jobId);
+      const st = await one("select status from jobs where id=$1", [jobId]);
+      if (st?.status !== "processing") return false;
+      const active = await one("select count(*)::int as n from items where job_id=$1 and included and (status in ('uploading','transcoding') or (kind='online' and status='pending'))", [jobId]);
+      if (!Number(active?.n)) return false; // only waiting for the local helper
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    return true;
+  } catch (e: any) {
+    if (e instanceof yoto.YotoAuthError) {
+      await q("update jobs set status='needs_yoto', updated_at=now() where id=$1", [jobId]);
+      return false;
+    }
+    console.error("tick error", e);
+    return true;
+  } finally {
+    await q("update jobs set last_tick=0 where id=$1", [jobId]);
+  }
+}
+
+/** Unsticks items left mid-upload by a function that was cut off, then resumes processing. */
+export async function recover(jobId: string) {
+  await q("update items set status='pending' where job_id=$1 and status='uploading' and updated_at < $2", [jobId, Date.now() - 4 * 60_000]);
+  await q("update jobs set status='processing' where id=$1 and status='needs_yoto'", [jobId]);
+}
+
+export async function jobView(jobId: string, userId: string) {
+  const job = await one("select id,title,status,created_at from jobs where id=$1 and user_id=$2", [jobId, userId]);
+  if (!job) return null;
+  const sources = await q("select id,url,kind,status,label,error from sources where job_id=$1 order by created_at", [jobId]);
+  const items = await q("select id,source_id,pos,card_idx,title,kind,duration,bytes,included,status,error,icon from items where job_id=$1 order by pos", [jobId]);
+  const cards = await q("select id,idx,title,status,yoto_card_id,error,icons from cards where job_id=$1 order by idx", [jobId]);
+  return { job, sources, items, cards };
+}

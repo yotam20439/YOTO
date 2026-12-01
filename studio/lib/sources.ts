@@ -1,0 +1,212 @@
+import { XMLParser } from "fast-xml-parser";
+
+export type FoundItem = { title: string; url: string; duration: number; bytes: number };
+export type Resolved =
+  | { kind: "youtube"; label: string }
+  | { kind: "online"; label: string; items: FoundItem[]; note?: string };
+
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
+const AUDIO_RE = /\.(mp3|m4a|aac|ogg|oga|wav)(\?|#|$)/i;
+
+export function isYouTube(url: string) {
+  return /(^|\.)youtube\.com\/|youtu\.be\//i.test(url);
+}
+export function isAudioUrl(url: string) {
+  try { return AUDIO_RE.test(new URL(url).pathname) || /\/audio\.mp3/i.test(url); } catch { return false; }
+}
+
+function decode(s: string) {
+  return s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+}
+const stripTags = (s: string) => decode(s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+export function cleanTitle(t: string) {
+  return decode(t)
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+    .replace(/\s*[|–-]\s*(official (music )?video|lyrics?|super simple songs|cocomelon)\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+function titleFromUrl(u: string) {
+  try {
+    const seg = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || "");
+    return seg.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\b(final|mix|new|sagir)\b/gi, "").trim() || "רצועה";
+  } catch { return "רצועה"; }
+}
+function parseDuration(v: any): number {
+  if (v == null) return 0;
+  const s = String(v).trim();
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(+s);
+  return s.split(":").reduce((a, p) => a * 60 + (+p || 0), 0);
+}
+function abs(href: string, base: string) {
+  try { return new URL(decode(href), base).toString(); } catch { return ""; }
+}
+
+async function fetchText(url: string): Promise<{ text: string; type: string; final: string }> {
+  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html,application/xml,application/rss+xml,*/*" }, redirect: "follow", signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`האתר החזיר שגיאה ${r.status}`);
+  return { text: await r.text(), type: r.headers.get("content-type") || "", final: r.url || url };
+}
+
+async function headSize(url: string): Promise<number> {
+  try {
+    const r = await fetch(url, { method: "HEAD", headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(10000) });
+    return Number(r.headers.get("content-length") || 0);
+  } catch { return 0; }
+}
+
+function parseFeed(xml: string): { title: string; items: FoundItem[] } | null {
+  if (!/<(rss|feed)[\s>]/i.test(xml.slice(0, 2000))) return null;
+  const p = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#text" });
+  let doc: any;
+  try { doc = p.parse(xml); } catch { return null; }
+  const ch = doc?.rss?.channel;
+  if (!ch) return null;
+  const raw = Array.isArray(ch.item) ? ch.item : ch.item ? [ch.item] : [];
+  const txt = (v: any) => (typeof v === "object" ? v?.["#text"] ?? "" : v ?? "");
+  const items: FoundItem[] = [];
+  for (const it of raw) {
+    const enc = Array.isArray(it.enclosure) ? it.enclosure[0] : it.enclosure;
+    const url = enc?.["@_url"];
+    if (!url) continue;
+    items.push({ title: cleanTitle(String(txt(it.title))) || titleFromUrl(url), url, duration: parseDuration(txt(it["itunes:duration"])), bytes: Number(enc?.["@_length"] || 0) });
+  }
+  return { title: cleanTitle(String(txt(ch.title))), items };
+}
+
+/** Audio links on an HTML page, each titled by the nearest heading/link text before it. */
+function audioInHtml(html: string, base: string): FoundItem[] {
+  const out: FoundItem[] = [];
+  const seen = new Set<string>();
+  const re = /(?:src|href|data-src|content)\s*=\s*["']([^"']+?\.(?:mp3|m4a|aac|ogg)(?:\?[^"']*)?)["']/gi;
+  let m: RegExpExecArray | null;
+  let lastEnd = 0;
+  while ((m = re.exec(html))) {
+    const url = abs(m[1], base);
+    const key = url.split("?")[0];
+    if (!url || seen.has(key)) { lastEnd = m.index; continue; }
+    seen.add(key);
+    const chunk = html.slice(Math.max(lastEnd, m.index - 4000), m.index);
+    const heads = [...chunk.matchAll(/<(h[1-4])[^>]*>([\s\S]*?)<\/\1>/gi)].map((x) => stripTags(x[2])).filter((t) => t.length > 1);
+    const links = [...chunk.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map((x) => stripTags(x[1])).filter((t) => t.length > 2 && !/^(להאזנה|האזנה|הורדה|download|play|listen)/i.test(t));
+    const title = cleanTitle(heads.pop() || links.pop() || titleFromUrl(url));
+    out.push({ title, url, duration: 0, bytes: 0 });
+    lastEnd = m.index;
+  }
+  return out;
+}
+
+async function podbeanAudio(html: string, base: string): Promise<FoundItem[]> {
+  const players = [...new Set([...html.matchAll(/https?:\/\/(?:www\.)?podbean\.com\/player-v2\/\?[^"'\s<>]+/gi)].map((x) => decode(x[0])))];
+  const out: FoundItem[] = [];
+  for (const p of players.slice(0, 5)) {
+    try {
+      const { text } = await fetchText(p);
+      const mp3 = text.match(/https?:\\?\/\\?\/[^"'\s]*?mcdn\.podbean\.com[^"'\s]*?\.(?:mp3|m4a)/i)?.[0]?.replace(/\\\//g, "/");
+      if (mp3) out.push({ title: "", url: mp3, duration: 0, bytes: 0 });
+    } catch {}
+  }
+  return out;
+}
+
+function pageTitle(html: string) {
+  return cleanTitle(stripTags(html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i)?.[1] || html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || ""));
+}
+
+/** Audio on one page: direct links, Podbean players, or a podcast feed it links to. */
+async function audioOnPage(html: string, url: string): Promise<FoundItem[]> {
+  let items = audioInHtml(html, url);
+  if (!items.length) {
+    const pb = await podbeanAudio(html, url);
+    if (pb.length) {
+      const t = pageTitle(html);
+      items = pb.map((x, i) => ({ ...x, title: pb.length === 1 ? t : `${t} ${i + 1}` }));
+    }
+  }
+  if (items.length === 1) items[0].title = pageTitle(html) || items[0].title;
+  return items;
+}
+
+function nextPage(html: string, base: string, current: string): string | null {
+  const rel = html.match(/<link[^>]+rel=["']next["'][^>]+href=["']([^"']+)/i)?.[1] || html.match(/<a[^>]+class=["'][^"']*next[^"']*["'][^>]+href=["']([^"']+)/i)?.[1];
+  if (rel) return abs(rel, base);
+  const m = current.match(/\/page\/(\d+)\/?/);
+  const n = m ? +m[1] + 1 : 2;
+  const cand = m ? current.replace(/\/page\/\d+\/?/, `/page/${n}/`) : current.replace(/\/?(\?.*)?$/, `/page/${n}/$1`);
+  return html.includes(`/page/${n}/`) ? cand : null;
+}
+
+/** Same-site article links on a listing page (story pages), used when the page itself has no audio. */
+function articleLinks(html: string, base: string): string[] {
+  const host = new URL(base).host;
+  const body = html.replace(/<(header|footer|nav)[\s\S]*?<\/\1>/gi, " ");
+  const links = [...body.matchAll(/<(?:h[1-4])[^>]*>\s*<a[^>]+href=["']([^"'#]+)["']/gi), ...body.matchAll(/<a[^>]+rel=["']bookmark["'][^>]+href=["']([^"'#]+)["']/gi), ...body.matchAll(/<a[^>]+href=["']([^"'#]+)["'][^>]+rel=["']bookmark["']/gi)]
+    .map((x) => abs(x[1], base))
+    .filter((u) => { try { const x = new URL(u); return x.host === host && !/\/(category|tag|page|author)\//.test(x.pathname) && x.pathname.length > 2; } catch { return false; } });
+  return [...new Set(links)];
+}
+
+async function mapLimit<T, R>(arr: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(arr.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, arr.length) }, async () => {
+    while (i < arr.length) { const k = i++; out[k] = await fn(arr[k]); }
+  }));
+  return out;
+}
+
+export async function resolveSource(input: string): Promise<Resolved> {
+  const url = input.trim();
+  if (isYouTube(url)) {
+    const label = /list=RD/.test(url) ? "מיקס רדיו ביוטיוב" : /list=/.test(url) ? "פלייליסט ביוטיוב" : /\/(@|channel\/|c\/|user\/)/.test(url) ? "ערוץ יוטיוב" : "סרטון יוטיוב";
+    return { kind: "youtube", label };
+  }
+  if (isAudioUrl(url)) {
+    return { kind: "online", label: "קובץ שמע", items: [{ title: titleFromUrl(url), url, duration: 0, bytes: await headSize(url) }] };
+  }
+  const first = await fetchText(url);
+  const feed = parseFeed(first.text);
+  if (feed) return { kind: "online", label: feed.title ? `פודקאסט: ${feed.title}` : "פודקאסט", items: feed.items };
+
+  // HTML page: collect audio across pagination; if none, follow story links on the page(s)
+  let items: FoundItem[] = [];
+  let pages = [first];
+  let html = first.text, cur = first.final;
+  for (let p = 0; p < 9; p++) {
+    const nx = nextPage(html, cur, cur);
+    if (!nx || pages.some((x) => x.final === nx)) break;
+    try { const pg = await fetchText(nx); pages.push(pg); html = pg.text; cur = pg.final; } catch { break; }
+  }
+  for (const pg of pages) items.push(...(await audioOnPage(pg.text, pg.final)));
+
+  if (!items.length) {
+    const rss = first.text.match(/<link[^>]+type=["']application\/rss\+xml["'][^>]+href=["']([^"']+)/i)?.[1];
+    if (rss) {
+      try { const f = parseFeed((await fetchText(abs(rss, first.final))).text); if (f?.items.length) items = f.items; } catch {}
+    }
+  }
+  if (!items.length) {
+    const links = [...new Set(pages.flatMap((pg) => articleLinks(pg.text, pg.final)))].slice(0, 60);
+    const found = await mapLimit(links, 6, async (l) => { try { const pg = await fetchText(l); return await audioOnPage(pg.text, pg.final); } catch { return []; } });
+    items = found.flat();
+  }
+  // dedupe by audio URL, then fill in missing sizes
+  const seen = new Set<string>();
+  items = items.filter((x) => { const k = x.url.split("?")[0]; if (seen.has(k)) return false; seen.add(k); return true; });
+  await mapLimit(items.filter((x) => !x.bytes && !x.duration).slice(0, 80), 8, async (x) => { x.bytes = await headSize(x.url); });
+  const label = pageTitle(first.text) || new URL(url).host;
+  if (!items.length) return { kind: "online", label, items, note: "לא מצאתי קבצי שמע בעמוד הזה. נסו קישור לעמוד של פרק/סיפור, לפיד ה-RSS של הפודקאסט, או לקובץ עצמו." };
+  return { kind: "online", label, items };
+}
+
+/** Rough seconds for planning when a duration is unknown (assumes ~128 kbps). */
+export function estSeconds(x: { duration: number; bytes: number }) {
+  return x.duration || (x.bytes ? Math.round(x.bytes / 16000) : 300);
+}

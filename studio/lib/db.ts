@@ -1,0 +1,81 @@
+// Tiny database layer: Neon Postgres in production, PGlite (in-process) for local testing.
+// Set DATABASE_URL (Vercel's Neon integration does this). "pglite:<dir>" uses PGlite.
+type Row = Record<string, any>;
+type Query = (text: string, params?: any[]) => Promise<Row[]>;
+
+let queryFn: Query | null = null;
+let schemaReady: Promise<void> | null = null;
+
+async function getQuery(): Promise<Query> {
+  if (queryFn) return queryFn;
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+  if (!url) throw new Error("DATABASE_URL is not set");
+  if (url.startsWith("pglite:")) {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const db = new PGlite(url.slice("pglite:".length) || undefined);
+    queryFn = async (text, params = []) => (await db.query(text, params)).rows as Row[];
+  } else {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(url);
+    queryFn = async (text, params = []) => (await sql.query(text, params)) as Row[];
+  }
+  return queryFn;
+}
+
+const SCHEMA = [
+  `create table if not exists users (
+     id text primary key, email text unique not null, name text not null,
+     pass_hash text not null, helper_key text unique not null, helper_seen bigint default 0,
+     created_at timestamptz default now())`,
+  `create table if not exists yoto_tokens (
+     user_id text primary key references users(id) on delete cascade,
+     access_token text not null, refresh_token text, expires_at bigint not null)`,
+  `create table if not exists jobs (
+     id text primary key, user_id text not null references users(id) on delete cascade,
+     title text not null default '', status text not null, created_at timestamptz default now(),
+     updated_at timestamptz default now(), last_tick bigint default 0)`,
+  `create table if not exists sources (
+     id text primary key, job_id text not null references jobs(id) on delete cascade,
+     url text not null, kind text not null, status text not null, label text default '',
+     error text default '', created_at timestamptz default now())`,
+  `create table if not exists items (
+     id text primary key, job_id text not null references jobs(id) on delete cascade,
+     source_id text, pos int not null, card_idx int not null default 0,
+     title text not null, url text not null, kind text not null,
+     duration int default 0, bytes bigint default 0, included boolean default true,
+     status text not null default 'pending', upload_id text, sha text, info jsonb,
+     icon text, error text default '', attempts int default 0, updated_at bigint default 0)`,
+  `create table if not exists cards (
+     id text primary key, job_id text not null references jobs(id) on delete cascade,
+     user_id text not null, idx int not null, title text not null,
+     status text not null default 'planned', yoto_card_id text, error text default '',
+     cover_png text, icons jsonb, created_at timestamptz default now())`,
+  `create table if not exists icon_png (
+     id text primary key, png text not null)`,
+  `create index if not exists items_job on items(job_id, pos)`,
+  `create index if not exists cards_user on cards(user_id, created_at)`,
+];
+
+export async function q(text: string, params: any[] = []): Promise<Row[]> {
+  const run = await getQuery();
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      for (const s of SCHEMA) await run(s);
+    })().catch((e) => {
+      schemaReady = null;
+      throw e;
+    });
+  }
+  await schemaReady;
+  return run(text, params);
+}
+
+export async function one(text: string, params: any[] = []): Promise<Row | null> {
+  const rows = await q(text, params);
+  return rows[0] ?? null;
+}
+
+export function newId(prefix = ""): string {
+  const b = crypto.getRandomValues(new Uint8Array(12));
+  return prefix + Buffer.from(b).toString("base64url");
+}

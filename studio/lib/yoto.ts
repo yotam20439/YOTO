@@ -1,0 +1,172 @@
+import { createHash, randomBytes } from "node:crypto";
+import { q, one } from "./db";
+
+export const AUTH_SERVER = process.env.YOTO_AUTH_SERVER || "https://login.yotoplay.com";
+export const API_SERVER = process.env.YOTO_API_SERVER || "https://api.yotoplay.com";
+const SCOPE = "openid profile offline_access user:content:manage family:library:view";
+export const DEFAULT_ICON = "yoto:#aUm9i3ex3qqAMYBv-i-O-pYMKuMJGICtR3Vhf289u2Q";
+
+export const LIMITS = { tracks: 100, seconds: 5 * 3600, bytes: 500 * 1024 * 1024, trackSeconds: 3600, trackBytes: 100 * 1024 * 1024 };
+
+function clientId(): string {
+  const id = process.env.YOTO_CLIENT_ID;
+  if (!id) throw new Error("YOTO_CLIENT_ID is not configured on the server");
+  return id;
+}
+const b64url = (b: Buffer) => b.toString("base64url");
+
+export function redirectUri(origin: string) {
+  return `${(process.env.APP_URL || origin).replace(/\/$/, "")}/api/yoto/callback`;
+}
+
+export function buildAuthorize(origin: string) {
+  const verifier = b64url(randomBytes(32));
+  const challenge = b64url(createHash("sha256").update(verifier).digest());
+  const state = b64url(randomBytes(16));
+  const u = new URL(`${AUTH_SERVER}/authorize`);
+  u.search = new URLSearchParams({
+    audience: "https://api.yotoplay.com",
+    scope: SCOPE,
+    response_type: "code",
+    client_id: clientId(),
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    redirect_uri: redirectUri(origin),
+    state,
+  }).toString();
+  return { url: u.toString(), verifier, state };
+}
+
+export async function exchangeCode(userId: string, code: string, verifier: string, origin: string) {
+  const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "authorization_code", client_id: clientId(), code_verifier: verifier, code, redirect_uri: redirectUri(origin) }),
+  });
+  if (!r.ok) throw new Error(`Yoto login failed: ${await r.text()}`);
+  const d: any = await r.json();
+  await saveToken(userId, d.access_token, d.refresh_token, Date.now() + d.expires_in * 1000);
+}
+
+async function saveToken(userId: string, access: string, refresh: string | null, expiresAt: number) {
+  await q(
+    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at) values($1,$2,$3,$4)
+     on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4`,
+    [userId, access, refresh, expiresAt],
+  );
+}
+
+export async function isConnected(userId: string): Promise<boolean> {
+  return !!(await one("select 1 from yoto_tokens where user_id=$1 and refresh_token is not null", [userId]));
+}
+
+export async function disconnect(userId: string) {
+  await q("delete from yoto_tokens where user_id=$1", [userId]);
+}
+
+export class YotoAuthError extends Error {}
+
+export async function accessToken(userId: string): Promise<string> {
+  const t = await one("select * from yoto_tokens where user_id=$1", [userId]);
+  if (!t) throw new YotoAuthError("Yoto is not connected");
+  if (Number(t.expires_at) > Date.now() + 60_000) return t.access_token;
+  if (!t.refresh_token) throw new YotoAuthError("Yoto login expired");
+  const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: t.refresh_token, client_id: clientId() }),
+  });
+  if (!r.ok) {
+    if (r.status === 400 || r.status === 401 || r.status === 403) {
+      await q("update yoto_tokens set refresh_token=null where user_id=$1", [userId]);
+      throw new YotoAuthError("Yoto login expired");
+    }
+    throw new Error(`Yoto token refresh failed (${r.status})`);
+  }
+  const d: any = await r.json();
+  await saveToken(userId, d.access_token, d.refresh_token || null, Date.now() + d.expires_in * 1000);
+  return d.access_token;
+}
+
+async function api(userId: string, path: string, init: RequestInit = {}): Promise<any> {
+  const token = await accessToken(userId);
+  const r = await fetch(`${API_SERVER}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(init.headers || {}) },
+  });
+  if (r.status === 401) throw new YotoAuthError("Yoto rejected the login");
+  if (!r.ok) throw new Error(`Yoto ${path} → ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  const text = await r.text();
+  return text ? JSON.parse(text) : {};
+}
+
+export async function getUploadUrl(userId: string): Promise<{ uploadUrl: string; uploadId: string }> {
+  const d = await api(userId, "/media/transcode/audio/uploadUrl");
+  return { uploadUrl: d.upload.uploadUrl, uploadId: d.upload.uploadId };
+}
+
+export async function putAudio(uploadUrl: string, body: Uint8Array | Buffer, contentType = "audio/mpeg") {
+  const r = await fetch(uploadUrl, { method: "PUT", body: body as any, headers: { "Content-Type": contentType } });
+  if (!r.ok) throw new Error(`Upload to Yoto storage failed (${r.status})`);
+}
+
+/** Returns the transcode record once done, or null while still working. */
+export async function checkTranscode(userId: string, uploadId: string): Promise<any | null> {
+  const token = await accessToken(userId);
+  const r = await fetch(`${API_SERVER}/media/upload/${uploadId}/transcoded?loudnorm=false`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Transcode status ${r.status}`);
+  const d: any = await r.json();
+  return d?.transcode?.transcodedSha256 ? d.transcode : null;
+}
+
+export async function uploadIcon(userId: string, png: Buffer): Promise<string> {
+  const d = await api(userId, "/media/displayIcons/user/me/upload?autoConvert=true", {
+    method: "POST", headers: { "Content-Type": "image/png" }, body: png as any,
+  });
+  const id = d.displayIcon?.mediaId;
+  if (!id) throw new Error("Icon upload returned no id");
+  return `yoto:#${id}`;
+}
+
+export async function uploadCover(userId: string, png: Buffer): Promise<string> {
+  const d = await api(userId, "/media/coverImage/user/me/upload?autoconvert=true&coverType=default", {
+    method: "POST", headers: { "Content-Type": "image/png" }, body: png as any,
+  });
+  const url = d.coverImage?.mediaUrl;
+  if (!url) throw new Error("Cover upload returned no url");
+  return url;
+}
+
+export type BuiltTrack = { title: string; sha: string; info: any; icon?: string };
+
+/** Creates (or replaces) a whole card in one request: every track, title and icon at once. */
+export async function saveCard(userId: string, opts: { cardId?: string; title: string; tracks: BuiltTrack[]; coverUrl?: string }) {
+  const chapters = opts.tracks.map((t, i) => {
+    const key = String(i + 1).padStart(2, "0");
+    const icon = t.icon || DEFAULT_ICON;
+    const info = t.info || {};
+    return {
+      key, title: t.title, overlayLabel: String(i + 1), display: { icon16x16: icon },
+      tracks: [{
+        key, title: t.title, trackUrl: `yoto:#${t.sha}`, duration: info.duration, fileSize: info.fileSize,
+        channels: info.channels, format: info.format, type: "audio", overlayLabel: String(i + 1), display: { icon16x16: icon },
+      }],
+    };
+  });
+  const duration = opts.tracks.reduce((s, t) => s + (t.info?.duration || 0), 0);
+  const fileSize = opts.tracks.reduce((s, t) => s + (t.info?.fileSize || 0), 0);
+  const body: any = {
+    title: opts.title,
+    content: { chapters },
+    metadata: {
+      media: { duration, fileSize, readableFileSize: Math.round((fileSize / 1024 / 1024) * 10) / 10 },
+      ...(opts.coverUrl ? { cover: { imageL: opts.coverUrl } } : {}),
+    },
+  };
+  if (opts.cardId) body.cardId = opts.cardId;
+  const d = await api(userId, "/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return d.card?.cardId as string;
+}

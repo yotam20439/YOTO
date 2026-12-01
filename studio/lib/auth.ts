@@ -1,0 +1,80 @@
+import { cookies } from "next/headers";
+import { SignJWT, jwtVerify } from "jose";
+import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import { q, one, newId } from "./db";
+
+const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+const COOKIE = "ys_session";
+
+function secret(): Uint8Array {
+  const s = process.env.SESSION_SECRET || process.env.DATABASE_URL || "dev-secret-change-me";
+  return new TextEncoder().encode(s);
+}
+export function internalSecret(): string {
+  return Buffer.from(secret()).toString("base64url").slice(0, 32);
+}
+
+export async function hashPassword(pw: string): Promise<string> {
+  const salt = randomBytes(16);
+  const key = await scryptAsync(pw, salt, 64);
+  return `${salt.toString("base64")}:${key.toString("base64")}`;
+}
+async function checkPassword(pw: string, stored: string): Promise<boolean> {
+  const [s, k] = stored.split(":");
+  const key = await scryptAsync(pw, Buffer.from(s, "base64"), 64);
+  const want = Buffer.from(k, "base64");
+  return key.length === want.length && timingSafeEqual(key, want);
+}
+
+export type User = { id: string; email: string; name: string; helper_key: string };
+
+export async function createUser(email: string, name: string, pw: string): Promise<User> {
+  email = email.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("כתובת המייל לא נראית תקינה");
+  if (pw.length < 6) throw new Error("הסיסמה צריכה להיות באורך 6 תווים לפחות");
+  if (await one("select id from users where email=$1", [email])) throw new Error("כבר קיים משתמש עם המייל הזה – אפשר פשוט להתחבר");
+  const user: User = { id: newId("u_"), email, name: name.trim() || email.split("@")[0], helper_key: newId("hk_") + newId() };
+  await q("insert into users(id,email,name,pass_hash,helper_key) values($1,$2,$3,$4,$5)", [
+    user.id, user.email, user.name, await hashPassword(pw), user.helper_key,
+  ]);
+  return user;
+}
+
+export async function verifyLogin(email: string, pw: string): Promise<User> {
+  const row = await one("select * from users where email=$1", [email.trim().toLowerCase()]);
+  if (!row || !(await checkPassword(pw, row.pass_hash))) throw new Error("המייל או הסיסמה לא נכונים");
+  return { id: row.id, email: row.email, name: row.name, helper_key: row.helper_key };
+}
+
+export async function startSession(userId: string) {
+  const token = await new SignJWT({ sub: userId })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("90d")
+    .sign(secret());
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 90 * 24 * 3600,
+  });
+}
+
+export async function endSession() {
+  (await cookies()).delete(COOKIE);
+}
+
+export async function currentUser(): Promise<User | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    const row = await one("select id,email,name,helper_key from users where id=$1", [payload.sub]);
+    return (row as User) || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function userByHelperKey(key: string | null): Promise<User | null> {
+  if (!key) return null;
+  return ((await one("select id,email,name,helper_key from users where helper_key=$1", [key])) as User) || null;
+}
