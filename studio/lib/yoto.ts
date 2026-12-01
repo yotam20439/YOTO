@@ -170,3 +170,11 @@ export async function saveCard(userId: string, opts: { cardId?: string; title: s
   const d = await api(userId, "/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return d.card?.cardId as string;
 }
+
+/** Deletes a Make-Your-Own card from the user's Yoto account. A card that is already gone counts as deleted. */
+export async function deleteCard(userId: string, cardId: string) {
+  const token = await accessToken(userId);
+  const r = await fetch(`${API_SERVER}/content/${encodeURIComponent(cardId)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+  if (r.status === 401) throw new YotoAuthError("Yoto rejected the login");
+  if (!r.ok && r.status !== 404) throw new Error(`Yoto delete → ${r.status}`);
+}

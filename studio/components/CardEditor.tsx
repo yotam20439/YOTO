@@ -16,6 +16,16 @@ export default function CardEditor({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState(false);
+  const [del, setDel] = useState(false);
+  const [alsoYoto, setAlsoYoto] = useState(true);
+  async function remove() {
+    setBusy(true); setErr("");
+    const r = await fetch(`/api/cards/${id}${alsoYoto ? "" : "?keepYoto=1"}`, { method: "DELETE" });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setDel(false); return setErr(d.error || "המחיקה נכשלה"); }
+    location.href = "/home?deleted=1";
+  }
   useEffect(() => {
     fetch(`/api/cards/${id}`).then(async (r) => {
       if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
@@ -93,6 +103,26 @@ export default function CardEditor({ id }: { id: string }) {
         <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
         <a className="btn ghost" href="/home">חזרה</a>
       </div>
+      <div className="danger">
+        <div><b>מחיקת הכרטיס</b><p className="muted small" style={{ margin: "2px 0 0" }}>מוחק את הכרטיס מהאתר, ואם תבחרו גם מספריית ה-Yoto שלכם.</p></div>
+        <button className="btn ghost dangerbtn" onClick={() => setDel(true)}>🗑️ מחיקת הכרטיס</button>
+      </div>
+      {del && (
+        <div className="modal" onClick={() => !busy && setDel(false)}>
+          <div className="panel" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>למחוק את "{title}"?</h3>
+            <p className="small">הכרטיס יימחק מהאתר. אי אפשר לבטל את זה.</p>
+            <label style={{ display: "flex", flexWrap: "nowrap", fontWeight: 600, gap: 10, alignItems: "flex-start" }}>
+              <input type="checkbox" checked={alsoYoto} onChange={(e) => setAlsoYoto(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "0 0 20px" }} />
+              <span>למחוק גם מספריית ה-Yoto<br /><span className="muted small" style={{ fontWeight: 400 }}>אם הכרטיס מקושר לכרטיס פיזי, הכרטיס הפיזי יפסיק לנגן את התוכן הזה, ואפשר יהיה לקשר אותו לתוכן אחר.</span></span>
+            </label>
+            <div className="row" style={{ marginTop: 16 }}>
+              <button className="btn primary dangerfill" onClick={remove} disabled={busy}>{busy ? <span className="spin" /> : "כן, למחוק"}</button>
+              <button className="btn ghost" onClick={() => setDel(false)} disabled={busy}>ביטול</button>
+            </div>
+          </div>
+        </div>
+      )}
       {picker && (
         <IconPicker title={tracks.find((t) => t.id === picker)?.title || ""} current={tracks.find((t) => t.id === picker)?.icon || undefined}
           onClose={() => setPicker(null)} onPick={(ref) => { set(picker, { icon: ref }); setPicker(null); }} />

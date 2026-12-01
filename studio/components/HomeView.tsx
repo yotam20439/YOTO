@@ -11,7 +11,9 @@ export default function HomeView() {
   const [me, setMe] = useState<Me | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [cards, setCards] = useState<CardData[]>([]);
-  const flash = typeof window !== "undefined" ? new URLSearchParams(location.search).get("yoto") : null;
+  const qs = typeof window !== "undefined" ? new URLSearchParams(location.search) : null;
+  const flash = qs?.get("yoto");
+  const deleted = qs?.get("deleted") === "1";
   useEffect(() => {
     const load = () => {
       fetch("/api/me").then((r) => (r.status === 401 ? (location.href = "/") : r.json())).then((d) => d && setMe(d));
@@ -28,6 +30,7 @@ export default function HomeView() {
   return (
     <div className="wrap">
       {flash === "ok" && <div className="okbox">✅ חשבון ה-Yoto חובר בהצלחה!</div>}
+      {deleted && <div className="okbox">🗑️ הכרטיס נמחק.</div>}
       {flash === "denied" && <div className="err">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}
       {flash === "retry" && <div className="err">החיבור ל-Yoto לא הושלם. לחצו שוב על "חיבור ל-Yoto" (בלי לרענן את המסך של Yoto באמצע).</div>}
 

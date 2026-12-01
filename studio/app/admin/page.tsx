@@ -9,7 +9,7 @@ export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots:
 
 const LABEL: Record<string, string> = {
   pageview: "צפייה בעמוד", signup: "נרשם/ה", login: "התחבר/ה", yoto_connect: "חיבר/ה Yoto",
-  job_create: "הדביק/ה קישורים", job_approve: "אישר/ה כרטיס", card_done: "כרטיס נוצר", card_edit: "ערך/ה כרטיס", helper_download: "הוריד/ה את תוכנת העזר",
+  job_create: "הדביק/ה קישורים", job_approve: "אישר/ה כרטיס", card_done: "כרטיס נוצר", card_edit: "ערך/ה כרטיס", card_delete: "מחק/ה כרטיס", helper_download: "הוריד/ה את תוכנת העזר",
 };
 const TZ = "Asia/Jerusalem";
 const n = (v: any) => Number(v || 0);

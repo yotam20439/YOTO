@@ -3,7 +3,7 @@ import { requireUser, json, fail } from "@/lib/http";
 import { q, one } from "@/lib/db";
 import { cleanPhoto, cleanTheme } from "@/lib/jobs";
 import { publishCard } from "@/lib/publish";
-import { YotoAuthError } from "@/lib/yoto";
+import { YotoAuthError, deleteCard } from "@/lib/yoto";
 import { track } from "@/lib/track";
 
 export const maxDuration = 60;
@@ -61,5 +61,28 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     return fail("העדכון ב-Yoto נכשל, נסו שוב בעוד רגע");
   }
   await track("card_edit", { userId: u.id, meta: { title, tracks: items.length } });
+  return json({ ok: true });
+}
+
+/** Deletes the card from the site and (unless ?keepYoto=1) from the user's Yoto library. */
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const u = await requireUser();
+  if (u instanceof NextResponse) return u;
+  const card = await one("select * from cards where id=$1 and user_id=$2", [(await ctx.params).id, u.id]);
+  if (!card) return fail("הכרטיס לא נמצא", 404);
+  const keepYoto = new URL(req.url).searchParams.get("keepYoto") === "1";
+  if (card.yoto_card_id && !keepYoto) {
+    try { await deleteCard(u.id, card.yoto_card_id); }
+    catch (e: any) {
+      if (e instanceof YotoAuthError) return fail("החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.", 409);
+      console.error("delete card", e);
+      return fail("המחיקה ב-Yoto נכשלה, נסו שוב בעוד רגע");
+    }
+  }
+  await q("update items set included=false where job_id=$1 and card_idx=$2", [card.job_id, card.idx]);
+  await q("delete from cards where id=$1", [card.id]);
+  const left = await one("select count(*)::int as n from cards where job_id=$1", [card.job_id]);
+  if (!Number(left?.n)) await q("delete from jobs where id=$1 and user_id=$2", [card.job_id, u.id]);
+  await track("card_delete", { userId: u.id, meta: { title: card.title, yoto: !keepYoto } });
   return json({ ok: true });
 }
