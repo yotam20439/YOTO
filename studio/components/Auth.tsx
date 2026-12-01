@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 
-export default function Auth() {
-  const [mode, setMode] = useState<"signup" | "login">("signup");
+export default function Auth({ next = "/home" }: { next?: string }) {
+  const [mode, setMode] = useState<"signup" | "login">(next === "/home" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -15,7 +15,7 @@ export default function Auth() {
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(d.error || "משהו השתבש, נסו שוב");
-    location.href = "/home";
+    location.href = next;
   }
   return (
     <form className="panel" onSubmit={submit} style={{ maxWidth: 440, margin: "0 auto" }}>

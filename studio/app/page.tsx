@@ -6,8 +6,10 @@ import { Parade, Px } from "@/components/Doodles";
 
 export const dynamic = "force-dynamic";
 
-export default async function Landing() {
-  if (await currentUser()) redirect("/home");
+export default async function Landing({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const raw = (await searchParams).next || "";
+  const next = /^\/[a-z0-9/_-]*$/i.test(raw) && !raw.startsWith("//") ? raw : "/home";
+  if (await currentUser()) redirect(next);
   return (
     <>
       <Top />
@@ -22,7 +24,7 @@ export default async function Landing() {
           <div className="c2"><Px name="hands" size={44} /><h3>2. בודקים ומאשרים</h3><p className="muted small">רואים את רשימת הרצועות וכמה כרטיסים זה ייתן, ומשנים שמות אם רוצים.</p></div>
           <div className="c3"><Px name="medals" size={44} /><h3>3. הכרטיס מוכן</h3><p className="muted small">עם אייקונים וכריכה, ישר בספרייה שלכם באפליקציית Yoto.</p></div>
         </div>
-        <Auth />
+        <Auth next={next} />
       </div>
     </>
   );

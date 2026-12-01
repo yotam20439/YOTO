@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/track";
 import { q } from "@/lib/db";
@@ -17,7 +17,8 @@ const when = (d: any) => new Date(d).toLocaleString("he-IL", { timeZone: TZ, day
 
 export default async function Admin() {
   const u = await currentUser();
-  if (!u || !isAdmin(u.email)) notFound();
+  if (!u) redirect("/?next=/admin");
+  if (!isAdmin(u.email)) notFound();
 
   const [kpi] = await q(`select
       count(distinct visitor) filter (where type='pageview' and ts > now() - interval '1 day') as v1,

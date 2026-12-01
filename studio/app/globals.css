@@ -95,7 +95,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--brand-2); box-s
 .cardmeta { text-align: center; margin-top: 8px; font-weight: 700; }
 .cardmeta small { display: block; color: var(--muted); font-weight: 400; }
 .hero { text-align: center; padding: 30px 10px 10px; }
-.hero .big { font-size: 44px; }
+.hero div.big { font-size: 44px; }
 .feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0; }
 @media (max-width: 720px) { .feat { grid-template-columns: 1fr; } }
 .feat div { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid var(--line); }
@@ -233,3 +233,7 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .feed { list-style: none; margin: 0; padding: 0; }
 .feed li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-bottom: 1.5px dashed #eadbc2; font-size: 14px; }
 .feed .t { color: var(--muted); font-size: 13px; min-width: 92px; direction: ltr; text-align: right; }
+/* the site is always light, even when the phone is in dark mode */
+:root { color-scheme: light; }
+.bcol { min-width: 0; }
+@media (max-width: 600px) { .bars { gap: 3px; } .bcol .bd { font-size: 8px; } .bcol:nth-child(odd) .bd { visibility: hidden; } }
