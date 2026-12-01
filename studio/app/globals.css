@@ -262,3 +262,19 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .modal { position: fixed; inset: 0; background: rgba(29, 24, 48, .45); z-index: 50; display: grid; place-items: center; padding: 14px; }
 .picker { width: min(620px, 100%); max-height: 86vh; display: flex; flex-direction: column; }
 .icongrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 10px; margin-top: 14px; overflow-y: auto; padding: 4px; }
+
+/* cover & background picker */
+.coverbox { margin-top: 12px; border: 2px dashed #e4d6bd; border-radius: 16px; padding: 10px 14px; background: #fffaf0; }
+.coverbox summary { cursor: pointer; }
+.coverpick { display: grid; grid-template-columns: 150px 1fr; gap: 16px; margin-top: 12px; align-items: start; }
+@media (max-width: 600px) { .coverpick { grid-template-columns: 110px 1fr; gap: 10px; } }
+.cpreview { aspect-ratio: 638 / 1011; border: 3px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 4px 4px 0 var(--line); background: #eee; display: grid; place-items: center; }
+.cpreview img { width: 100%; height: 100%; image-rendering: pixelated; display: block; transition: opacity .2s; }
+.cthemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.sw { border: 2.5px solid var(--line); border-radius: 12px; background: #fff; padding: 5px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 700; color: var(--ink); line-height: 1.15; text-align: center; }
+.sw i { display: block; width: 100%; height: 34px; border-radius: 7px; border: 1.5px solid rgba(43,33,64,.25); }
+.sw.auto, .sw:last-of-type { font-size: 22px; } .sw.auto span, .sw:last-of-type span { font-size: 11px; }
+.sw.on { outline: 3px solid var(--grape); outline-offset: 1px; background: #f2e8ff; }
+.editlink { display: block; text-align: center; margin-top: 6px; font-weight: 700; font-size: 14px; }
+.mobile-only { display: none; }
+@media (hover: none) { .mobile-only { display: inline-flex; } }

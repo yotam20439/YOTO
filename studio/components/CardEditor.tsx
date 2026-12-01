@@ -1,0 +1,102 @@
+"use client";
+import { useEffect, useState } from "react";
+import IconPicker from "./IconPicker";
+import CoverPicker, { type CoverChoice } from "./CoverPicker";
+
+type T = { id: string; title: string; icon: string | null; duration: number; included: boolean };
+const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} שעות` : `${Math.max(1, Math.round(s / 60))} דק׳`);
+
+export default function CardEditor({ id }: { id: string }) {
+  const [title, setTitle] = useState("");
+  const [tracks, setTracks] = useState<T[] | null>(null);
+  const [cover, setCover] = useState<CoverChoice>({});
+  const [hasPhoto, setHasPhoto] = useState(false);
+  const [picker, setPicker] = useState<string | null>(null);
+  const [drag, setDrag] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    fetch(`/api/cards/${id}`).then(async (r) => {
+      if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
+      const d = await r.json();
+      if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
+      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto);
+    });
+  }, [id]);
+  if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
+  if (!tracks) return <div className="wrap"><span className="spin" /></div>;
+  const on = tracks.filter((t) => t.included);
+  const off = tracks.filter((t) => !t.included);
+  const set = (tid: string, p: Partial<T>) => { setTracks((ts) => ts!.map((t) => (t.id === tid ? { ...t, ...p } : t))); setSaved(false); };
+  function moveTo(tid: string, beforeId: string | null) {
+    setTracks((ts) => {
+      const list = [...ts!]; const from = list.findIndex((t) => t.id === tid); const [it] = list.splice(from, 1);
+      const at = beforeId ? list.findIndex((t) => t.id === beforeId) : list.filter((t) => t.included).length;
+      list.splice(at < 0 ? list.length : at, 0, it); return list;
+    });
+    setSaved(false);
+  }
+  async function save() {
+    setBusy(true); setErr(""); setSaved(false);
+    const body: any = { title, theme: cover.theme ?? null, tracks: on.map((t) => ({ id: t.id, title: t.title, icon: t.icon })) };
+    if (cover.photo) body.photo = cover.photo; else if (cover.photo === null) body.photo = null;
+    const r = await fetch(`/api/cards/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setErr(d.error || "השמירה נכשלה");
+    setSaved(true);
+    if (cover.photo) setHasPhoto(true); if (cover.photo === null) setHasPhoto(false);
+  }
+  return (
+    <div className="wrap">
+      <a href="/home" className="small">→ חזרה לכרטיסים שלי</a>
+      <h1 className="ttl">✏️ עריכת כרטיס</h1>
+      <p className="muted">משנים אייקונים, שמות, סדר וכריכה. בשמירה הכרטיס מתעדכן ב-Yoto, וגם הכרטיס הפיזי יתעדכן בפעם הבאה שהנגן יתחבר לרשת. לא צריך לקשר אותו מחדש.</p>
+      <div className="panel">
+        <label style={{ marginTop: 0 }}>שם הכרטיס</label>
+        <input type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
+        <details className="coverbox" open>
+          <summary>🎨 <b>כריכה ורקע</b></summary>
+          <CoverPicker title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto}
+            onChange={(c) => { setCover(c); setSaved(false); }} />
+        </details>
+      </div>
+      <div className="panel">
+        <div className="row between"><h3 style={{ margin: 0 }}>רצועות</h3><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
+        <p className="muted small">גוררים את הידית ⠿ כדי לשנות את הסדר, ולוחצים על אייקון כדי להחליף אותו.</p>
+        <ul className="tracks">
+          {on.map((t, i) => (
+            <li key={t.id} className={drag === t.id ? "dragging" : ""} onDragOver={(e) => { if (drag) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); if (drag && drag !== t.id) moveTo(drag, t.id); setDrag(null); }}>
+              <span className="handle" draggable onDragStart={(e) => { setDrag(t.id); e.dataTransfer.setData("text/plain", t.id); }} onDragEnd={() => setDrag(null)}>⠿</span>
+              <span className="num">{i + 1}</span>
+              <button className="icobtn" title="לבחור אייקון אחר" onClick={() => setPicker(t.id)}><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" /></button>
+              <input type="text" value={t.title} onChange={(e) => set(t.id, { title: e.target.value })} />
+              <span className="dur">{fmt(t.duration || 0)}</span>
+              {i > 0 && <button className="btn ghost mobile-only" style={{ padding: "4px 9px" }} title="למעלה" onClick={() => moveTo(t.id, on[i - 1].id)}>↑</button>}
+              <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => set(t.id, { included: false })}>✕</button>
+            </li>
+          ))}
+        </ul>
+        {off.length > 0 && (
+          <details style={{ marginTop: 10 }}>
+            <summary className="small"><b>{off.length} רצועות שהוצאו</b> (לחצו כדי להחזיר)</summary>
+            <ul className="tracks">{off.map((t) => (
+              <li key={t.id}><span className="t">{t.title}</span><button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => { set(t.id, { included: true }); moveTo(t.id, null); }}>+ החזרה</button></li>
+            ))}</ul>
+          </details>
+        )}
+      </div>
+      {err && <div className="err">{err}</div>}
+      {saved && <div className="okbox">✅ נשמר! הכרטיס עודכן ב-Yoto.</div>}
+      <div className="row" style={{ marginTop: 16 }}>
+        <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
+        <a className="btn ghost" href="/home">חזרה</a>
+      </div>
+      {picker && (
+        <IconPicker title={tracks.find((t) => t.id === picker)?.title || ""} current={tracks.find((t) => t.id === picker)?.icon || undefined}
+          onClose={() => setPicker(null)} onPick={(ref) => { set(picker, { icon: ref }); setPicker(null); }} />
+      )}
+    </div>
+  );
+}

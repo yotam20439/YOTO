@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
+import IconPicker from "./IconPicker";
+import CoverPicker, { type CoverChoice } from "./CoverPicker";
 
 type Source = { id: string; url: string; kind: string; status: string; label: string; error: string };
 type Item = { id: string; source_id: string; pos: number; card_idx: number; title: string; kind: string; duration: number; bytes: number; included: boolean; status: string; error: string; icon: string | null };
@@ -49,7 +51,7 @@ function Helper({ online, needed }: { online: boolean; needed: string }) {
   );
 }
 
-type Group = { key: number; ids: string[]; title?: string };
+type Group = { key: number; ids: string[]; title?: string; cover?: CoverChoice };
 
 function Review({ v, onDone }: { v: View; onDone: () => void }) {
   const labelOf = useMemo(() => Object.fromEntries(v.sources.map((s) => [s.id, (s.label || "").replace(/^פודקאסט:\s*/, "")])), [v.sources]);
@@ -98,6 +100,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
     return (same.length > 1 ? `${base} ${same.indexOf(groups[gi]) + 1}` : base).slice(0, 60);
   };
   const setTitle = (key: number, title: string) => setGroups((gs) => gs.map((g) => (g.key === key ? { ...g, title } : g)));
+  const setCover = (key: number, cover: CoverChoice) => setGroups((gs) => gs.map((g) => (g.key === key ? { ...g, cover } : g)));
   const rename = (id: string, title: string) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, title } : r)));
 
   /** Moves a track to card `to` (a key, or "new") at position `at` (end if omitted). Empty cards disappear. */
@@ -129,7 +132,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
 
   async function approve() {
     setBusy(true); setErr("");
-    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), items: g.ids.map((id) => ({ id, title: byId[id].title, icon: iconOf(id) })) })) };
+    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), theme: g.cover?.theme || undefined, photo: g.cover?.photo || undefined, items: g.ids.map((id) => ({ id, title: byId[id].title, icon: iconOf(id) })) })) };
     const r = await fetch(`/api/jobs/${v.job.id}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
@@ -152,6 +155,11 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
               </div>
               <span className={`pill${tooBig(g) ? " bad" : ""}`}>{g.ids.length} רצועות · {fmt(secs)}{tooBig(g) ? " · יותר מדי!" : ""}</span>
             </div>
+            <details className="coverbox">
+              <summary>🎨 <b>כריכה ורקע</b> <span className="muted small">{g.cover?.photo ? "· תמונה שלי" : g.cover?.theme ? "· נבחר ידנית" : "· אוטומטי לפי התוכן"}</span></summary>
+              <CoverPicker title={g.title ?? defTitle(gi)} icons={g.ids.map(iconOf).filter(Boolean) as string[]} titles={g.ids.map((id) => byId[id].title)}
+                value={g.cover || {}} onChange={(c) => setCover(g.key, c)} />
+            </details>
             <ul className="tracks" style={{ marginTop: 10 }}>
               {g.ids.map((id, i) => {
                 const r = byId[id];
@@ -208,32 +216,6 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
   );
 }
 
-function IconPicker({ title, current, onPick, onClose }: { title: string; current?: string; onPick: (ref: string) => void; onClose: () => void }) {
-  const [text, setText] = useState(title);
-  const [list, setList] = useState<{ ref: string; title: string }[] | null>(null);
-  const [total, setTotal] = useState(0);
-  useEffect(() => {
-    setList(null);
-    const t = setTimeout(() => fetch(`/api/icons/search?q=${encodeURIComponent(text)}`).then((r) => r.json()).then((d) => { setList(d.icons || []); setTotal(d.total || 0); }).catch(() => setList([])), 300);
-    return () => clearTimeout(t);
-  }, [text]);
-  return (
-    <div className="modal" onClick={onClose}>
-      <div className="panel picker" onClick={(e) => e.stopPropagation()}>
-        <div className="row between"><h3 style={{ margin: 0 }}>בחירת אייקון</h3><button className="btn ghost" style={{ padding: "4px 12px" }} onClick={onClose}>✕</button></div>
-        <p className="muted small">"{title}"{total ? ` · חיפוש בתוך ${total} אייקונים רשמיים של Yoto` : ""}</p>
-        <input type="text" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="חפשו: ארנב, ירח, rocket…" />
-        <div className="icongrid">
-          {list === null ? <span className="spin" /> : list.length ? list.map((i) => (
-            <button key={i.ref} className={`icobtn big${i.ref === current ? " mine" : ""}`} title={i.title} onClick={() => onPick(i.ref)}>
-              <img src={`/api/img/icon/${encodeURIComponent(i.ref)}`} alt={i.title} loading="lazy" />
-            </button>
-          )) : <p className="muted small">לא נמצא. נסו מילה אחרת, למשל "חיה", "לילה", "music".</p>}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function JobView({ id }: { id: string }) {
   const [v, setV] = useState<View | null>(null);

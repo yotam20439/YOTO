@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import { requireUser, json, fail } from "@/lib/http";
+import { q, one } from "@/lib/db";
+import { cleanPhoto, cleanTheme } from "@/lib/jobs";
+import { publishCard } from "@/lib/publish";
+import { YotoAuthError } from "@/lib/yoto";
+import { track } from "@/lib/track";
+
+export const maxDuration = 60;
+
+async function load(userId: string, id: string) {
+  const card = await one("select * from cards where id=$1 and user_id=$2", [id, userId]);
+  if (!card) return null;
+  const tracks = await q("select id, title, icon, duration, included, sha, info from items where job_id=$1 and card_idx=$2 and status='ready' order by included desc, pos", [card.job_id, card.idx]);
+  return { card, tracks };
+}
+
+export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const u = await requireUser();
+  if (u instanceof NextResponse) return u;
+  const d = await load(u.id, (await ctx.params).id);
+  if (!d) return fail("הכרטיס לא נמצא", 404);
+  const { card, tracks } = d;
+  return json({
+    id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, status: card.status, updated: Number(card.updated_at || 0),
+    tracks: tracks.map((t) => ({ id: t.id, title: t.title, icon: t.icon, duration: t.duration, included: t.included })),
+  });
+}
+
+/** Saves edits and updates the same card on Yoto (no audio is uploaded again). */
+export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const u = await requireUser();
+  if (u instanceof NextResponse) return u;
+  const d = await load(u.id, (await ctx.params).id);
+  if (!d) return fail("הכרטיס לא נמצא", 404);
+  const { card, tracks } = d;
+  if (card.status !== "done") return fail("אפשר לערוך רק כרטיס שכבר נוצר");
+  const b = await req.json().catch(() => ({}));
+  const byId = new Map(tracks.map((t) => [t.id, t]));
+  const list = (Array.isArray(b.tracks) ? b.tracks : []).filter((t: any) => byId.has(t.id));
+  if (!list.length) return fail("צריך להשאיר לפחות רצועה אחת");
+  if (list.length > 100) return fail("עד 100 רצועות בכרטיס");
+  const title = String(b.title || card.title).trim().slice(0, 80) || card.title;
+  const theme = b.theme === undefined ? card.theme : cleanTheme(b.theme);
+  const photo = b.photo === undefined ? card.photo : b.photo === null ? null : cleanPhoto(b.photo) ?? card.photo;
+  await q("update cards set title=$2, theme=$3, photo=$4 where id=$1", [card.id, title, theme, photo]);
+  await q("update items set included=false where job_id=$1 and card_idx=$2", [card.job_id, card.idx]);
+  const items = [];
+  for (const [i, t] of list.entries()) {
+    const row = byId.get(t.id)!;
+    const icon = typeof t.icon === "string" && /^(y:[\w-]{4,80}|[a-z0-9]{2,20})$/.test(t.icon) ? t.icon : row.icon;
+    const tTitle = String(t.title || row.title).trim().slice(0, 120) || row.title;
+    await q("update items set included=true, pos=$2, title=$3, icon=$4 where id=$1", [t.id, i + 1, tTitle, icon]);
+    items.push({ id: t.id, title: tTitle, sha: row.sha, info: row.info, icon });
+  }
+  try {
+    await publishCard(u.id, { ...card, title, theme, photo }, items);
+  } catch (e: any) {
+    if (e instanceof YotoAuthError) return fail("החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.", 409);
+    console.error("edit card", e);
+    return fail("העדכון ב-Yoto נכשל, נסו שוב בעוד רגע");
+  }
+  await track("card_edit", { userId: u.id, meta: { title, tracks: items.length } });
+  return json({ ok: true });
+}

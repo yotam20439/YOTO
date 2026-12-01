@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export type CardData = { id: string; title: string; tracks: { title: string; icon: string | null; duration: number }[] };
+export type CardData = { id: string; title: string; updated_at?: number; tracks: { title: string; icon: string | null; duration: number }[] };
 const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} ש׳` : `${Math.round(s / 60)} דק׳`);
 
 export default function FlipCard({ card }: { card: CardData }) {
@@ -16,7 +16,7 @@ export default function FlipCard({ card }: { card: CardData }) {
             {noCover ? (
               <div style={{ width: "100%", height: "100%", background: "linear-gradient(160deg,#2b2350,#c483a8)", color: "#ffe14a", display: "grid", placeItems: "center", fontWeight: 800, fontSize: 22, padding: 16, textAlign: "center" }}>{card.title}</div>
             ) : (
-              <img src={`/api/img/cover/${card.id}`} alt={card.title} onError={() => setNoCover(true)} />
+              <img src={`/api/img/cover/${card.id}?v=${card.updated_at || 0}`} alt={card.title} onError={() => setNoCover(true)} />
             )}
             <div className="hint">לחצו כדי להפוך ↻</div>
           </div>
@@ -25,7 +25,7 @@ export default function FlipCard({ card }: { card: CardData }) {
             <ol>
               {card.tracks.map((t, i) => (
                 <li key={i}>
-                  <img src={`/api/img/icon/${t.icon || "star"}`} alt="" />
+                  <img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" />
                   <span>{i + 1}. {t.title}</span>
                 </li>
               ))}
@@ -34,6 +34,7 @@ export default function FlipCard({ card }: { card: CardData }) {
         </div>
       </div>
       <div className="cardmeta">{card.title}<small>{card.tracks.length} רצועות · {fmt(total)}</small></div>
+      <a className="editlink" href={`/cards/${card.id}`}>✏️ עריכה: אייקונים, סדר וכריכה</a>
     </div>
   );
 }

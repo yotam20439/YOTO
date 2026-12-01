@@ -1,0 +1,35 @@
+import { q } from "./db";
+import * as yoto from "./yoto";
+import { chooseIcons, coverPng, iconPng, ICON_NAMES } from "./art";
+import { publicIcons, chooseOfficial } from "./yoto-icons";
+
+type Item = { id: string; title: string; sha: string | null; info: any; icon: string | null };
+const valid = (ref: string | null | undefined) => !!ref && (ref.startsWith("y:") || ICON_NAMES.includes(ref));
+
+/**
+ * Sends a whole card to Yoto (create, or update in place when it already has a Yoto id):
+ * every track keeps its icon if one was chosen, otherwise gets the best official icon, otherwise our pixel art.
+ * Then draws the cover with the card's background (or the user's photo) and stores everything.
+ */
+export async function publishCard(userId: string, card: any, items: Item[]) {
+  const titles = items.map((x) => x.title);
+  const art = chooseIcons(titles, card.title);
+  const lib = await publicIcons(userId).catch(() => []);
+  const auto = chooseOfficial(titles, card.title, lib);
+  const names = items.map((x, i) => (valid(x.icon) ? x.icon! : auto[i] ? `y:${auto[i]!.id}` : art[i]));
+  const refs = new Map<string, string>();
+  for (const n of new Set(names)) refs.set(n, n.startsWith("y:") ? `yoto:#${n.slice(2)}` : await yoto.uploadIcon(userId, iconPng(n)));
+  let cover: Buffer | null = null, coverUrl: string | undefined;
+  try {
+    cover = await coverPng(card.title, "", art, card.title, { theme: card.theme || undefined, photo: card.photo ? Buffer.from(card.photo, "base64") : null, iconRefs: names });
+    coverUrl = await yoto.uploadCover(userId, cover);
+  } catch (e) { console.error("cover", e); }
+  const cardId = await yoto.saveCard(userId, {
+    cardId: card.yoto_card_id || undefined, title: card.title, coverUrl,
+    tracks: items.map((x, i) => ({ title: x.title, sha: x.sha!, info: x.info, icon: refs.get(names[i]) })),
+  });
+  for (const [i, x] of items.entries()) await q("update items set icon=$2 where id=$1", [x.id, names[i]]);
+  await q("update cards set status='done', yoto_card_id=$2, cover_png=coalesce($3, cover_png), icons=$4, updated_at=$5 where id=$1",
+    [card.id, cardId, cover ? cover.toString("base64") : null, JSON.stringify(names), Date.now()]);
+  return cardId;
+}
