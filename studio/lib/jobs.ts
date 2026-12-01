@@ -136,23 +136,46 @@ export async function approve(jobId: string, userId: string, cards: { title: str
     }
   }
   await q("update items set status='waiting_helper' where job_id=$1 and included and kind='youtube' and status='pending'", [jobId]);
+  for (const r of await q("select url from items where job_id=$1 and not included and url like 'blob:%'", [jobId])) dropUpload(r.url);
   await q("update jobs set status='processing', title=$2, updated_at=now() where id=$1", [jobId, cards[0]?.title || job.title]);
+}
+
+/** Removes an uploaded file from private storage (once Yoto has its own copy, or if it was left out). */
+export function dropUpload(ref: string) {
+  import("@vercel/blob").then(({ del }) => del(ref.slice(5))).catch((e) => console.error("drop upload", e));
+}
+
+/** Adds files uploaded from the user's device as a ready source. */
+export async function addUploads(jobId: string, files: { pathname: string; name: string; size: number }[]) {
+  const sid = newId("s_");
+  await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, "upload:", "קבצים מהמכשיר"]);
+  await addItems(jobId, sid, "online", files.map((f) => ({ title: f.name.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim() || "רצועה", url: `blob:${f.pathname}`, duration: 0, bytes: f.size || 0 })));
 }
 
 async function startUpload(userId: string, it: ItemRow) {
   await q("update items set status='uploading', attempts=attempts+1, updated_at=$2 where id=$1", [it.id, Date.now()]);
   try {
-    const src = await fetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, redirect: "follow", signal: AbortSignal.timeout(120_000) });
-    if (!src.ok) throw new Error(`המקור החזיר ${src.status}`);
-    const len = Number(src.headers.get("content-length") || 0);
-    if (len > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");
-    const buf = Buffer.from(await src.arrayBuffer());
+    let buf: Buffer;
+    if (it.url.startsWith("blob:")) {
+      // a file the user uploaded from their device (private storage)
+      const { get } = await import("@vercel/blob");
+      const f = await get(it.url.slice(5), { access: "private" });
+      if (!f?.stream) throw new Error("הקובץ שהועלה לא נמצא");
+      buf = Buffer.from(await new Response(f.stream).arrayBuffer());
+    } else {
+      const src = await fetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, redirect: "follow", signal: AbortSignal.timeout(120_000) });
+      if (!src.ok) throw new Error(`המקור החזיר ${src.status}`);
+      const len = Number(src.headers.get("content-length") || 0);
+      if (len > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");
+      buf = Buffer.from(await src.arrayBuffer());
+    }
     if (buf.length > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");
     const head = buf.subarray(0, 12);
-    const isAudio = head.toString("latin1", 0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) || head.toString("latin1", 4, 8) === "ftyp" || head.toString("latin1", 0, 4) === "OggS" || head.toString("latin1", 0, 4) === "RIFF";
+    const isAudio = head.toString("latin1", 0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) || head.toString("latin1", 4, 8) === "ftyp" || head.toString("latin1", 0, 4) === "OggS" || head.toString("latin1", 0, 4) === "RIFF" || head.toString("latin1", 0, 4) === "fLaC";
     if (!isAudio) throw new Error("מה שהורד הוא לא קובץ שמע (אולי דף שגיאה)");
     const { uploadUrl, uploadId } = await yoto.getUploadUrl(userId);
-    const ct = head.toString("latin1", 4, 8) === "ftyp" ? "audio/mp4" : "audio/mpeg";
+    const magic = head.toString("latin1", 0, 4);
+    const ct = head.toString("latin1", 4, 8) === "ftyp" ? "audio/mp4" : magic === "RIFF" ? "audio/wav" : magic === "OggS" ? "audio/ogg" : magic === "fLaC" ? "audio/flac" : "audio/mpeg";
     await yoto.putAudio(uploadUrl, buf, ct);
     await q("update items set status='transcoding', upload_id=$2, bytes=$3, updated_at=$4 where id=$1", [it.id, uploadId, buf.length, Date.now()]);
   } catch (e: any) {
@@ -169,6 +192,7 @@ async function pollTranscodes(userId: string, jobId: string) {
     try {
       const t = await yoto.checkTranscode(userId, it.upload_id!);
       if (t) {
+        if (it.url.startsWith("blob:")) dropUpload(it.url);
         await q("update items set status='ready', sha=$2, info=$3, duration=$4, updated_at=$5 where id=$1", [it.id, t.transcodedSha256, JSON.stringify(t.transcodedInfo || {}), Math.round(t.transcodedInfo?.duration || it.duration || 0), Date.now()]);
       } else if (Date.now() - Number(it.updated_at) > TRANSCODE_TIMEOUT_MS) {
         await q("update items set status='error', error='ההמרה ב-Yoto לקחה יותר מדי זמן' where id=$1", [it.id]);

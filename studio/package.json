@@ -10,6 +10,7 @@
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
     "@resvg/resvg-js": "2.6.2",
+    "@vercel/blob": "2.9.0",
     "fast-xml-parser": "5.12.1",
     "jose": "6.2.19",
     "next": "16.4.6",

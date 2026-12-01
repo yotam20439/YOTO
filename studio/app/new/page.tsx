@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 export default async function NewPage() {
   const u = await currentUser();
   if (!u) redirect("/");
-  return (<><Top name={u.name} /><NewView yoto={await isConnected(u.id)} /></>);
+  return (<><Top name={u.name} /><NewView yoto={await isConnected(u.id)} uid={u.id} /></>);
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail, originOf } from "@/lib/http";
-import { createJob } from "@/lib/jobs";
+import { createJob, addUploads } from "@/lib/jobs";
 import { kick } from "@/lib/kick";
 import { q } from "@/lib/db";
 import { track } from "@/lib/track";
@@ -8,14 +8,16 @@ import { track } from "@/lib/track";
 export async function POST(req: Request) {
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
-  const { links, title } = await req.json();
+  const { links, title, files } = await req.json();
+  const ups = (Array.isArray(files) ? files : []).filter((f: any) => typeof f?.pathname === "string" && f.pathname.startsWith(`u/${u.id}/`)).slice(0, 100);
   const urls = String(links || "")
     .split(/[\s,]+/)
     .map((s) => s.trim())
     .filter((s) => /^https?:\/\//i.test(s));
-  if (!urls.length) return fail("לא מצאתי קישורים. הדביקו כתובת שמתחילה ב-https://");
+  if (!urls.length && !ups.length) return fail("לא מצאתי קישורים. הדביקו כתובת שמתחילה ב-https://, או בחרו קבצים מהמכשיר");
   if (urls.length > 40) return fail("עד 40 קישורים בכל פעם");
-  const id = await createJob(u.id, [...new Set(urls)], String(title || ""));
+  const id = await createJob(u.id, [...new Set(urls)], String(title || (ups.length && !urls.length ? "הקבצים שלי" : "")));
+  if (ups.length) await addUploads(id, ups.map((f: any) => ({ pathname: f.pathname, name: String(f.name || "רצועה").slice(0, 120), size: Number(f.size) || 0 })));
   await track("job_create", { userId: u.id, meta: { job: id, links: urls.length, hosts: [...new Set(urls.map((x) => { try { return new URL(x).hostname.replace(/^www\./, ""); } catch { return ""; } }))] } });
   kick(originOf(req), id);
   return json({ id });

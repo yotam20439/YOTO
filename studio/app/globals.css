@@ -281,3 +281,6 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .danger { margin-top: 34px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 2.5px dashed #e0245e; border-radius: 18px; padding: 14px 16px; background: #fff3f6; }
 .btn.dangerbtn { color: #b0123f; border-color: #b0123f; box-shadow: 3px 3px 0 #b0123f; }
 .btn.dangerfill { background: #e0245e; }
+.dropzone { border: 3px dashed var(--sky); background: #eaf8ff; border-radius: 18px; padding: 22px; text-align: center; cursor: pointer; }
+.dropzone.over { background: #d2f0ff; border-color: var(--grape); }
+.uplist li { gap: 8px; }

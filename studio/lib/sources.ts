@@ -162,11 +162,75 @@ async function mapLimit<T, R>(arr: T[], n: number, fn: (t: T) => Promise<R>): Pr
   return out;
 }
 
+
+type Dir = { name: string; feed: string };
+/** Looks a podcast up in Apple's public podcast directory (free, no key) and returns its RSS feed. */
+async function findFeed(name: string): Promise<Dir | null> {
+  const clean = name.replace(/\s*\|\s*Podcast on Spotify.*$/i, "").replace(/\s+[-–|]\s+.*$/, "").trim();
+  for (const country of ["IL", "US"]) {
+    try {
+      const r = await fetch(`https://itunes.apple.com/search?media=podcast&entity=podcast&limit=8&country=${country}&term=${encodeURIComponent(clean)}`, { signal: AbortSignal.timeout(10_000) });
+      if (!r.ok) continue;
+      const d: any = await r.json();
+      const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+      const hits = (d.results || []).filter((x: any) => x.feedUrl);
+      const best = hits.find((x: any) => norm(x.collectionName) === norm(clean)) || hits.find((x: any) => norm(x.collectionName).includes(norm(clean)) || norm(clean).includes(norm(x.collectionName)));
+      if (best) return { name: best.collectionName, feed: best.feedUrl };
+    } catch {}
+  }
+  return null;
+}
+
+/** Spotify / Apple Podcasts links → the podcast's own public RSS feed (Spotify audio itself is DRM-protected). */
+async function viaDirectory(url: string): Promise<{ feed: string; name: string; episode?: string } | { error: string } | null> {
+  const sp = url.match(/open\.spotify\.com\/(?:intl-\w+\/)?(show|episode|track|album|playlist|artist)\//);
+  if (sp) {
+    if (sp[1] !== "show" && sp[1] !== "episode") return { error: "שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם. אפשר להעלות קבצי מוזיקה שיש לכם בעזרת \"קבצים מהמכשיר\"." };
+    try {
+      const o: any = await (await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(10_000) })).json();
+      let show = String(o.title || "");
+      let episode: string | undefined;
+      if (sp[1] === "episode") {
+        episode = show;
+        // the episode page names its show in the page title: "<episode> - <show> | Podcast on Spotify"
+        try { const t = (await fetchText(url)).text.match(/<title>([^<]+)<\/title>/i)?.[1] || ""; const m = t.split(/\s+[-–|]\s+/); if (m.length > 1) show = m[1]; } catch {}
+      }
+      const f = show && (await findFeed(show));
+      if (f) return { feed: f.feed, name: f.name, episode };
+      return { error: `לא מצאתי פיד ציבורי לפודקאסט "${show || "הזה"}". כנראה שהוא בלעדי ל-Spotify, ותוכן כזה מוגן בהגנת העתקה.` };
+    } catch { return { error: "לא הצלחתי לקרוא את הקישור מ-Spotify. נסו להדביק קישור לעמוד של הפודקאסט עצמו." }; }
+  }
+  const ap = url.match(/podcasts\.apple\.com\/.*\/id(\d+)/);
+  if (ap) {
+    try {
+      const d: any = await (await fetch(`https://itunes.apple.com/lookup?id=${ap[1]}`, { signal: AbortSignal.timeout(10_000) })).json();
+      const r = (d.results || [])[0];
+      const ep = url.match(/[?&]i=(\d+)/);
+      if (r?.feedUrl) return { feed: r.feedUrl, name: r.collectionName, episode: ep ? undefined : undefined };
+    } catch {}
+    return { error: "לא מצאתי את הפיד של הפודקאסט הזה ב-Apple Podcasts." };
+  }
+  return null;
+}
+
 export async function resolveSource(input: string): Promise<Resolved> {
   const url = input.trim();
   if (isYouTube(url)) {
     const label = /list=RD/.test(url) ? "מיקס רדיו ביוטיוב" : /list=/.test(url) ? "פלייליסט ביוטיוב" : /\/(@|channel\/|c\/|user\/)/.test(url) ? "ערוץ יוטיוב" : "סרטון יוטיוב";
     return { kind: "youtube", label };
+  }
+  const dir = await viaDirectory(url);
+  if (dir && "error" in dir) return { kind: "online", label: "Spotify", items: [], note: dir.error };
+  if (dir) {
+    const feed = parseFeed((await fetchText(dir.feed)).text);
+    let items = feed?.items || [];
+    if (dir.episode) {
+      // an episode link: keep just that episode when we can find it in the feed
+      const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+      const one = items.filter((x) => norm(x.title) === norm(dir.episode!) || norm(x.title).includes(norm(dir.episode!)));
+      if (one.length) items = one.slice(0, 1);
+    }
+    return { kind: "online", label: `פודקאסט: ${feed?.title || dir.name}`, items, note: items.length ? undefined : "הפיד של הפודקאסט ריק." };
   }
   if (isAudioUrl(url)) {
     return { kind: "online", label: "קובץ שמע", items: [{ title: titleFromUrl(url), url, duration: 0, bytes: await headSize(url) }] };
