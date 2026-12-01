@@ -57,6 +57,8 @@ const SCHEMA = [
      id bigserial primary key, ts timestamptz not null default now(), type text not null,
      user_id text, visitor text, path text, meta jsonb)`,
   `create index if not exists events_ts on events(ts)`,
+  `create table if not exists yoto_icons (
+     media_id text primary key, title text not null default '', tags jsonb, url text, fetched bigint not null)`,
   `create index if not exists items_job on items(job_id, pos)`,
   `create index if not exists cards_user on cards(user_id, created_at)`,
 ];

@@ -2,7 +2,8 @@ import { track } from "./track";
 import { q, one, newId } from "./db";
 import { resolveSource, estSeconds, isYouTube } from "./sources";
 import * as yoto from "./yoto";
-import { chooseIcons, coverPng, iconPng } from "./art";
+import { chooseIcons, coverPng, iconPng, ICON_NAMES } from "./art";
+import { publicIcons, chooseOfficial } from "./yoto-icons";
 
 const TICK_BUDGET_MS = 45_000;
 const CONCURRENT_UPLOADS = 3;
@@ -106,7 +107,7 @@ async function maybeReview(jobId: string) {
   await q("update jobs set status='review', updated_at=now() where id=$1", [jobId]);
 }
 
-export async function approve(jobId: string, userId: string, cards: { title: string; items: { id: string; title: string }[] }[]) {
+export async function approve(jobId: string, userId: string, cards: { title: string; items: { id: string; title: string; icon?: string }[] }[]) {
   const job = await one("select * from jobs where id=$1 and user_id=$2", [jobId, userId]);
   if (!job) throw new Error("not found");
   if (job.status !== "review") throw new Error("already approved");
@@ -121,7 +122,8 @@ export async function approve(jobId: string, userId: string, cards: { title: str
     if (!c.items.length) continue;
     await q("insert into cards(id,job_id,user_id,idx,title) values($1,$2,$3,$4,$5)", [newId("c_"), jobId, userId, ci, c.title.trim().slice(0, 80) || `כרטיס ${ci + 1}`]);
     for (const it of c.items) {
-      await q("update items set included=true, card_idx=$3, pos=$4, title=$5 where id=$1 and job_id=$2", [it.id, jobId, ci, pos++, (it.title || "").trim().slice(0, 120) || "רצועה"]);
+      const icon = typeof it.icon === "string" && /^(y:[\w-]{4,80}|[a-z0-9]{2,20})$/.test(it.icon) ? it.icon : null;
+      await q("update items set included=true, card_idx=$3, pos=$4, title=$5, icon=$6 where id=$1 and job_id=$2", [it.id, jobId, ci, pos++, (it.title || "").trim().slice(0, 120) || "רצועה", icon]);
     }
   }
   await q("update items set status='waiting_helper' where job_id=$1 and included and kind='youtube' and status='pending'", [jobId]);
@@ -176,12 +178,16 @@ async function buildCards(userId: string, jobId: string) {
     const ready = items.filter((x) => x.status === "ready");
     if (!ready.length) { await q("update cards set status='error', error='אף רצועה לא עלתה' where id=$1", [c.id]); continue; }
     await q("update cards set status='building' where id=$1", [c.id]);
-    const names = chooseIcons(ready.map((x) => x.title), c.title);
+    const art = chooseIcons(ready.map((x) => x.title), c.title); // our pixel art, used on the cover
+    const lib = await publicIcons(userId).catch(() => []);
+    const auto = chooseOfficial(ready.map((x) => x.title), c.title, lib);
+    // a track keeps the icon chosen in the review step; otherwise the best official icon; otherwise our own art
+    const names = ready.map((x, i) => (x.icon && (x.icon.startsWith("y:") || ICON_NAMES.includes(x.icon)) ? x.icon : auto[i] ? `y:${auto[i]!.id}` : art[i]));
     const refs = new Map<string, string>();
-    for (const n of new Set(names)) refs.set(n, await yoto.uploadIcon(userId, iconPng(n)));
+    for (const n of new Set(names)) refs.set(n, n.startsWith("y:") ? `yoto:#${n.slice(2)}` : await yoto.uploadIcon(userId, iconPng(n)));
     let cover: Buffer | null = null;
     let coverUrl: string | undefined;
-    try { cover = await coverPng(c.title, "", names, c.title); coverUrl = await yoto.uploadCover(userId, cover); } catch (e) { console.error("cover", e); }
+    try { cover = await coverPng(c.title, "", art, c.title); coverUrl = await yoto.uploadCover(userId, cover); } catch (e) { console.error("cover", e); }
     const cardId = await yoto.saveCard(userId, {
       cardId: c.yoto_card_id || undefined, title: c.title, coverUrl,
       tracks: ready.map((x, i) => ({ title: x.title, sha: x.sha!, info: x.info, icon: refs.get(names[i]) })),

@@ -71,6 +71,20 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [drag, setDrag] = useState<string | null>(null);
+  const [icons, setIcons] = useState<Record<string, { ref: string; title: string }>>({});
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [picker, setPicker] = useState<string | null>(null);
+  const iconOf = (id: string) => picked[id] || icons[id]?.ref;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      fetch("/api/icons/suggest", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cards: groups.map((g, gi) => ({ title: g.title ?? defTitle(gi), items: g.ids.map((id) => ({ id, title: byId[id].title })) })) }) })
+        .then((r) => r.json()).then((d) => d.icons && setIcons(d.icons)).catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+    // re-suggest when tracks move, get renamed or cards are renamed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(groups.map((g) => [g.title, g.ids])), JSON.stringify(rows.map((r) => r.title))]);
   const [over, setOver] = useState<{ g: number | "new"; i: number } | null>(null);
   const skipped = v.items.filter((i) => i.status === "skipped");
   const inCard = new Set(groups.flatMap((g) => g.ids));
@@ -115,7 +129,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
 
   async function approve() {
     setBusy(true); setErr("");
-    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), items: g.ids.map((id) => ({ id, title: byId[id].title })) })) };
+    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), items: g.ids.map((id) => ({ id, title: byId[id].title, icon: iconOf(id) })) })) };
     const r = await fetch(`/api/jobs/${v.job.id}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
@@ -126,7 +140,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
     <>
       <h1>בדיקה ואישור</h1>
       <p className="muted">מצאנו {rows.length} רצועות. זה ייתן <b>{groups.length} {groups.length === 1 ? "כרטיס" : "כרטיסים"}</b>. כרטיס מחזיק עד 5 שעות ו-100 רצועות.</p>
-      <div className="note small dndtip">✋ אפשר <b>לגרור רצועה</b> בעזרת הידית <b>⠿</b>, כדי לשנות את הסדר או להעביר אותה לכרטיס אחר. בטלפון משתמשים בכפתור <b>⇄</b>. אפשר גם לשנות שמות ולהוריד רצועות.</div>
+      <div className="note small dndtip">✋ אפשר <b>לגרור רצועה</b> בעזרת הידית <b>⠿</b>, כדי לשנות את הסדר או להעביר אותה לכרטיס אחר. בטלפון משתמשים בכפתור <b>⇄</b>. לחיצה על <b>האייקון</b> פותחת בחירה מתוך ספריית האייקונים הרשמית של Yoto. אפשר גם לשנות שמות ולהוריד רצועות.</div>
       {groups.map((g, gi) => {
         const secs = secsOf(g);
         return (
@@ -146,6 +160,9 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
                     {...dropProps(g.key, i)}>
                     <span className="handle" draggable title="גררו כדי להזיז" onDragStart={(e) => { setDrag(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => { setDrag(null); setOver(null); }}>⠿</span>
                     <span className="num">{i + 1}</span>
+                    <button className={`icobtn${picked[id] ? " mine" : ""}`} title="לבחור אייקון אחר" onClick={() => setPicker(id)}>
+                      {iconOf(id) ? <img src={`/api/img/icon/${encodeURIComponent(iconOf(id)!)}`} alt="" /> : <span className="spin" />}
+                    </button>
                     <input type="text" value={r.title} onChange={(e) => rename(id, e.target.value)} />
                     <span className="dur">{r.duration ? fmt(r.duration) : "~" + fmt(est(r))}</span>
                     {r.kind === "youtube" && <span className="pill">▶️</span>}
@@ -183,7 +200,38 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
         <button className="btn primary big" onClick={approve} disabled={busy || !groups.length || bad}>{busy ? <span className="spin" /> : `מאשרים, ליצור ${groups.length === 1 ? "את הכרטיס" : `${groups.length} כרטיסים`} ✓`}</button>
         <button className="btn ghost" onClick={async () => { await fetch(`/api/jobs/${v.job.id}`, { method: "DELETE" }); location.href = "/home"; }}>ביטול</button>
       </div>
+      {picker && byId[picker] && (
+        <IconPicker title={byId[picker].title} current={iconOf(picker)} onClose={() => setPicker(null)}
+          onPick={(ref) => { setPicked((p) => ({ ...p, [picker]: ref })); setPicker(null); }} />
+      )}
     </>
+  );
+}
+
+function IconPicker({ title, current, onPick, onClose }: { title: string; current?: string; onPick: (ref: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(title);
+  const [list, setList] = useState<{ ref: string; title: string }[] | null>(null);
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    setList(null);
+    const t = setTimeout(() => fetch(`/api/icons/search?q=${encodeURIComponent(text)}`).then((r) => r.json()).then((d) => { setList(d.icons || []); setTotal(d.total || 0); }).catch(() => setList([])), 300);
+    return () => clearTimeout(t);
+  }, [text]);
+  return (
+    <div className="modal" onClick={onClose}>
+      <div className="panel picker" onClick={(e) => e.stopPropagation()}>
+        <div className="row between"><h3 style={{ margin: 0 }}>בחירת אייקון</h3><button className="btn ghost" style={{ padding: "4px 12px" }} onClick={onClose}>✕</button></div>
+        <p className="muted small">"{title}"{total ? ` · חיפוש בתוך ${total} אייקונים רשמיים של Yoto` : ""}</p>
+        <input type="text" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="חפשו: ארנב, ירח, rocket…" />
+        <div className="icongrid">
+          {list === null ? <span className="spin" /> : list.length ? list.map((i) => (
+            <button key={i.ref} className={`icobtn big${i.ref === current ? " mine" : ""}`} title={i.title} onClick={() => onPick(i.ref)}>
+              <img src={`/api/img/icon/${encodeURIComponent(i.ref)}`} alt={i.title} loading="lazy" />
+            </button>
+          )) : <p className="muted small">לא נמצא. נסו מילה אחרת, למשל "חיה", "לילה", "music".</p>}
+        </div>
+      </div>
+    </div>
   );
 }
 
