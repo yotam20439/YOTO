@@ -1,10 +1,12 @@
 import { currentUser } from "@/lib/auth";
 import { helperCmd } from "@/lib/helper-script";
 import { originOf } from "@/lib/http";
+import { track } from "@/lib/track";
 
 export async function GET(req: Request) {
   const u = await currentUser();
   if (!u) return new Response("Please log in first", { status: 401 });
+  await track("helper_download", { userId: u.id });
   const server = (process.env.APP_URL || originOf(req)).replace(/\/$/, "");
   return new Response(helperCmd(server, u.helper_key), {
     headers: {

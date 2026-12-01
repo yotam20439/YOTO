@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { exchangeCode } from "@/lib/yoto";
 import { originOf } from "@/lib/http";
 import { q } from "@/lib/db";
+import { track } from "@/lib/track";
 
 export async function GET(req: Request) {
   const origin = originOf(req);
@@ -19,6 +20,7 @@ export async function GET(req: Request) {
   if (!p.get("code") || p.get("state") !== saved.s) return NextResponse.redirect(`${origin}${back}?yoto=retry`);
   try {
     await exchangeCode(u.id, p.get("code")!, saved.v, origin);
+    await track("yoto_connect", { userId: u.id });
     await q("update jobs set status='processing' where user_id=$1 and status='needs_yoto'", [u.id]);
     return NextResponse.redirect(`${origin}${back}?yoto=ok`);
   } catch (e) {

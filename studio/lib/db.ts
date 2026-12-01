@@ -12,7 +12,8 @@ async function getQuery(): Promise<Query> {
   if (!url) throw new Error("DATABASE_URL is not set");
   if (url.startsWith("pglite:")) {
     const { PGlite } = await import("@electric-sql/pglite");
-    const db = new PGlite(url.slice("pglite:".length) || undefined);
+    const g = globalThis as any; // one shared local DB per process (pages and API routes are separate bundles)
+    const db = (g.__pglite ??= new PGlite(url.slice("pglite:".length) || undefined));
     queryFn = async (text, params = []) => (await db.query(text, params)).rows as Row[];
   } else {
     const { neon } = await import("@neondatabase/serverless");
@@ -52,6 +53,10 @@ const SCHEMA = [
      cover_png text, icons jsonb, created_at timestamptz default now())`,
   `create table if not exists icon_png (
      id text primary key, png text not null)`,
+  `create table if not exists events (
+     id bigserial primary key, ts timestamptz not null default now(), type text not null,
+     user_id text, visitor text, path text, meta jsonb)`,
+  `create index if not exists events_ts on events(ts)`,
   `create index if not exists items_job on items(job_id, pos)`,
   `create index if not exists cards_user on cards(user_id, created_at)`,
 ];

@@ -3,6 +3,7 @@ import { requireUser, json, fail, originOf } from "@/lib/http";
 import { createJob } from "@/lib/jobs";
 import { kick } from "@/lib/kick";
 import { q } from "@/lib/db";
+import { track } from "@/lib/track";
 
 export async function POST(req: Request) {
   const u = await requireUser();
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
   if (!urls.length) return fail("לא מצאתי קישורים. הדביקו כתובת שמתחילה ב-https://");
   if (urls.length > 40) return fail("עד 40 קישורים בכל פעם");
   const id = await createJob(u.id, [...new Set(urls)], String(title || ""));
+  await track("job_create", { userId: u.id, meta: { job: id, links: urls.length, hosts: [...new Set(urls.map((x) => { try { return new URL(x).hostname.replace(/^www\./, ""); } catch { return ""; } }))] } });
   kick(originOf(req), id);
   return json({ id });
 }

@@ -69,7 +69,9 @@ export async function currentUser(): Promise<User | null> {
     const { payload } = await jwtVerify(token, secret());
     const row = await one("select id,email,name,helper_key from users where id=$1", [payload.sub]);
     return (row as User) || null;
-  } catch {
+  } catch (e) {
+    if ((e as any)?.digest === "DYNAMIC_SERVER_USAGE") throw e;
+    console.error("currentUser", e);
     return null;
   }
 }

@@ -3,6 +3,7 @@ import { requireUser, json, fail, originOf } from "@/lib/http";
 import { approve } from "@/lib/jobs";
 import { kick } from "@/lib/kick";
 import { isConnected } from "@/lib/yoto";
+import { track } from "@/lib/track";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
@@ -16,6 +17,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } catch (e: any) {
     return fail(e.message);
   }
+  await track("job_approve", { userId: u.id, meta: { job: id, cards: cards.length, tracks: cards.reduce((n: number, c: any) => n + (c.items?.length || 0), 0) } });
   kick(originOf(req), id);
   return json({ ok: true });
 }

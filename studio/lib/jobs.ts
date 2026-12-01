@@ -1,3 +1,4 @@
+import { track } from "./track";
 import { q, one, newId } from "./db";
 import { resolveSource, estSeconds, isYouTube } from "./sources";
 import * as yoto from "./yoto";
@@ -182,6 +183,7 @@ async function buildCards(userId: string, jobId: string) {
     });
     for (const [i, x] of ready.entries()) await q("update items set icon=$2 where id=$1", [x.id, names[i]]);
     await q("update cards set status='done', yoto_card_id=$2, cover_png=$3, icons=$4 where id=$1", [c.id, cardId, cover ? cover.toString("base64") : null, JSON.stringify(names)]);
+    await track("card_done", { userId, meta: { title: c.title, tracks: ready.length } });
   }
 }
 
