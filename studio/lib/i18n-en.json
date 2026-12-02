@@ -572,5 +572,13 @@
 "המחיקה מוחקת מהאתר את המשתמש, את הכרטיס שיצרתם כאן, את {0} הכרטיסים ששיתפתם בספרייה, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.": "Deleting removes from the site your user, the card you made here, the {0} cards you shared in the library, your hearts, requests and notifications, and the Yoto connection. This can't be undone.",
 "המחיקה מוחקת מהאתר את המשתמש, את {0} הכרטיסים שיצרתם כאן, את הכרטיס ששיתפתם בספרייה, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.": "Deleting removes from the site your user, the {0} cards you made here, the card you shared in the library, your hearts, requests and notifications, and the Yoto connection. This can't be undone.",
 "המחיקה מוחקת מהאתר את המשתמש, את מה שיצרתם כאן, את הכרטיס ששיתפתם בספרייה, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.": "Deleting removes from the site your user, what you made here, the card you shared in the library, your hearts, requests and notifications, and the Yoto connection. This can't be undone.",
-"המחיקה מוחקת מהאתר את המשתמש, את מה שיצרתם כאן, את {0} הכרטיסים ששיתפתם בספרייה, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.": "Deleting removes from the site your user, what you made here, the {0} cards you shared in the library, your hearts, requests and notifications, and the Yoto connection. This can't be undone."
+"המחיקה מוחקת מהאתר את המשתמש, את מה שיצרתם כאן, את {0} הכרטיסים ששיתפתם בספרייה, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.": "Deleting removes from the site your user, what you made here, the {0} cards you shared in the library, your hearts, requests and notifications, and the Yoto connection. This can't be undone.",
+"🎲 בא לי הפתעה": "🎲 Feeling lucky",
+"כרטיס אחד בהפתעה": "One surprise card",
+"🎲 מגרילים…": "🎲 Picking…",
+"🎁 ההפתעה שלכם!": "🎁 Your surprise!",
+"🎲 עוד הפתעה": "🎲 Another surprise",
+"רצועה אחת": "One track",
+"{0} רצועות · {1} הוסיפו": "{0} tracks · {1} added",
+"רצועה אחת · {0} הוסיפו": "One track · {0} added"
 }

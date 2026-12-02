@@ -58,8 +58,53 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     await fetch(`/api/library/${e.id}`, { method: "DELETE" }); load();
   }
   const picked = picker ? picker.on.filter(Boolean).length : 0;
+
+  /* "I'm feeling lucky": a quick shuffle through covers, then one surprise card. Loved cards come up a little more often. */
+  const [lucky, setLucky] = useState<{ e: Entry; rolling: boolean } | null>(null);
+  const luckyPool = () => (list || []).filter((e) => !e.hidden);
+  function feelingLucky() {
+    const pool = luckyPool();
+    if (!pool.length) return;
+    const prev = lucky?.e.id;
+    const weighted = pool.flatMap((e) => Array(1 + Math.min(4, e.likes)).fill(e)).filter((e) => pool.length < 2 || e.id !== prev);
+    const pick = weighted[Math.floor(Math.random() * weighted.length)];
+    let n = 0;
+    const spin = () => {
+      n++;
+      if (n < 9 && pool.length > 1) {
+        setLucky({ e: pool[Math.floor(Math.random() * pool.length)], rolling: true });
+        setTimeout(spin, 60 + n * 18);
+      } else setLucky({ e: pick, rolling: false });
+    };
+    spin();
+  }
+  const luckyNow = lucky ? (list || []).find((x) => x.id === lucky.e.id) || lucky.e : null;
   return (
     <div className="wrap">
+      {luckyNow && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setLucky(null); }}>
+          <div className="modalbox luckybox">
+            <button className="x" onClick={() => setLucky(null)} aria-label="סגירה">✕</button>
+            <h3>{lucky!.rolling ? "🎲 מגרילים…" : "🎁 ההפתעה שלכם!"}</h3>
+            <div className={`luckycard${lucky!.rolling ? " rolling" : " landed"}`}>
+              <img src={`/api/img/library/${luckyNow.id}?v=${luckyNow.updated_at}`} alt={luckyNow.title} />
+            </div>
+            <p className="luckytitle" translate="no"><b>{luckyNow.title}</b></p>
+            {!lucky!.rolling && <>
+              {luckyNow.about && <p className="small muted" style={{ textAlign: "center", margin: "0 0 8px" }}>{luckyNow.about}</p>}
+              {luckyNow.tracks.length > 0 && <p className="small muted" style={{ textAlign: "center", margin: "0 0 10px" }}>{`${luckyNow.tracks.length === 1 ? "רצועה אחת" : `${luckyNow.tracks.length} רצועות`}${luckyNow.adds ? ` · ${luckyNow.adds} הוסיפו` : ""}`}</p>}
+              <div className="row" style={{ justifyContent: "center", gap: 8, marginBottom: 12 }}>
+                <button className={`heart${luckyNow.liked ? " on" : ""}${burst === luckyNow.id ? " burst" : ""}`} onClick={() => like(luckyNow)} aria-pressed={luckyNow.liked} aria-label={luckyNow.liked ? "ביטול אהבתי" : "אהבתי"}>
+                  <span className="h">{luckyNow.liked ? "❤️" : "🤍"}</span>{luckyNow.likes > 0 && <span>{luckyNow.likes}</span>}
+                </button>
+                <button className="share" onClick={() => share(luckyNow)}>{copied === luckyNow.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>
+              </div>
+              <button className="btn primary big" style={{ width: "100%" }} onClick={() => { setLucky(null); add(luckyNow); }} disabled={busy === luckyNow.id}>➕ להוסיף ל-Yoto שלי</button>
+              {luckyPool().length > 1 && <button className="btn ghost" style={{ width: "100%", marginTop: 8 }} onClick={feelingLucky}>🎲 עוד הפתעה</button>}
+            </>}
+          </div>
+        </div>
+      )}
       {picker && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setPicker(null); }}>
           <div className="modalbox">
@@ -98,6 +143,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
             <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}>{l}</button>
           ))}
+          <button className="chipbtn lucky" onClick={feelingLucky} disabled={!luckyPool().length} title="כרטיס אחד בהפתעה">🎲 בא לי הפתעה</button>
         </div>
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
