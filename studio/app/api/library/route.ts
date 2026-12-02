@@ -6,6 +6,7 @@ import { isAdmin, track } from "@/lib/track";
 import { listLibrary, publishCard, publishLinks, myLikes } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
 import { guessAges, isAge } from "@/lib/ages";
+import { overLimit } from "@/lib/limits";
 import { one } from "@/lib/db";
 
 export const maxDuration = 60;
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
       kind: e.tracks?.length ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
       hidden: e.hidden, links: admin ? e.links || [] : undefined,
-      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), pick: !!e.pick,
+      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), pick: !!e.pick, reports: admin ? e.reports || 0 : undefined,
       preview: !!e.hasStored || !!(e.tracks?.[0]?.url && /^https?:\/\//.test(e.tracks[0].url) && !/youtu/.test(e.tracks[0].url)),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
@@ -53,6 +54,8 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   try {
     if (b.cardId) {
+      const limit = await overLimit(u, "library_share");
+      if (limit) return fail(limit, 429);
       const id = await publishCard(u.id, String(b.cardId), String(b.about || ""));
       await track("library_share", { userId: u.id, meta: { entry: id } });
       kickStore(originOf(req));

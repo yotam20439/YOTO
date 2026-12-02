@@ -1,3 +1,4 @@
+import { overLimit } from "@/lib/limits";
 import { NextResponse } from "next/server";
 import { requireUser, json, fail, originOf } from "@/lib/http";
 import { createJob, addUploads } from "@/lib/jobs";
@@ -8,6 +9,8 @@ import { track } from "@/lib/track";
 export async function POST(req: Request) {
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
+  const limit = await overLimit(u, "job_create");
+  if (limit) return fail(limit, 429);
   const { links, title, files } = await req.json();
   const ups = (Array.isArray(files) ? files : []).filter((f: any) => typeof f?.pathname === "string" && f.pathname.startsWith(`u/${u.id}/`)).slice(0, 100);
   const urls = String(links || "")

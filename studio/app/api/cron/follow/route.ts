@@ -15,6 +15,10 @@ export async function GET(req: Request) {
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || req.headers.get("x-internal") === internalSecret();
   if (!ok) return fail("forbidden", 403);
   const origin = new URL(req.url).origin;
+  // keeping data only as long as the privacy page says
+  await q("delete from events where type='login_fail' and ts < now() - interval '30 days'").catch(() => {});
+  await q("delete from presence where ts < now() - interval '7 days'").catch(() => {});
+  await q("delete from events where ts < now() - interval '24 months'").catch(() => {});
   const t0 = Date.now();
   let checked = 0, added = 0;
   for (const c of await dueCards()) {

@@ -125,7 +125,7 @@ export async function stats(includeAdmin: boolean) {
     ) x group by host order by count(*) desc limit 8`, [ids]);
 
   // ---- where each person is stuck
-  const people = await W(`select us.name, us.email, us.created_at,
+  const people = await W(`select us.id, us.blocked, us.name, us.email, us.created_at,
       (select max(ts) from ev e where e.user_id=us.id) as seen,
       exists(select 1 from yoto_tokens t where t.user_id=us.id and t.refresh_token is not null) as yoto,
       (select count(*) from cards c where c.user_id=us.id and c.status='done') as cards,

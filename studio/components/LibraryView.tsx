@@ -7,7 +7,7 @@ import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 
-type Entry = { preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -52,6 +52,17 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     <button className={`share play${playing?.id === e.id ? " on" : ""}`} onClick={() => preview(e)} title="האזנה לחצי דקה מהרצועה הראשונה">
       {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : `⏸ ${playing.left}`) : "▶️ האזנה"}
     </button>) : null;
+  async function report(e: Entry) {
+    const reason = prompt(`מה הבעיה בכרטיס "${e.title}"?\nלמשל: לא מתאים לילדים, זכויות יוצרים, לא עובד`);
+    if (reason === null) return;
+    const r = await fetch(`/api/library/${e.id}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
+    const d = await r.json().catch(() => ({}));
+    setErr(r.ok ? "🚩 תודה! הדיווח נשלח, ונבדוק את הכרטיס." : d.error || "משהו השתבש");
+  }
+  async function clearReports(e: Entry) {
+    await fetch(`/api/library/${e.id}/report`, { method: "DELETE" });
+    setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, reports: 0, hidden: false } : x)));
+  }
   const SHOW_FROM = 3; // hearts and adds are counted from the first, but shown from 3 on
   async function togglePick(e: Entry) {
     setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, pick: !e.pick } : x)));
@@ -235,12 +246,14 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                       <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
                     {playBtn(e)}
+                    {!e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס">🚩</button>}
                     {!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בוואטסאפ או בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>}
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
                   {(e.mine || admin) && (
                     <details className="cardtools" open={e.hidden || undefined}>
-                      <summary>⚙️ ניהול</summary>
+                      <summary>⚙️ ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
+                      {admin && !!e.reports && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => clearReports(e)}>{`✓ ${e.reports} דיווחים נבדקו, להחזיר לספרייה`}</button>}
                       {admin && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? "⭐ להוריד מ'בחירה שלנו'" : "⭐ לסמן כבחירה שלנו"}</button>}
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
                   {(e.mine || admin) && !e.hidden && (

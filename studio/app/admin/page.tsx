@@ -8,6 +8,7 @@ import StoreRetry from "@/components/StoreRetry";
 import Tip from "@/components/Tip";
 import Pager from "@/components/Pager";
 import LiveNow from "@/components/LiveNow";
+import BlockBtn from "@/components/BlockBtn";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots: { index: false, follow: false } };
@@ -210,11 +211,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
 
         <div className="panel">
           <h3>משתמשים ואיפה כל אחד עומד<Tip text="המשתמשים לפי מי שהיה פעיל לאחרונה, 10 בכל עמוד, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
-          <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th></tr></thead>}
+          <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th><th></th></tr></thead>}
             empty={<p className="muted small">עוד אין משתמשים.</p>}
             rows={people.map((p) => (
               <tr key={p.email}><td title={p.email}>{p.name}</td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
-                <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td></tr>
+                <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td>
+                <td>{!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}</td></tr>
             ))} />
         </div>
 

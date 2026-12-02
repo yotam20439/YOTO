@@ -524,3 +524,12 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .lnote.n1 { --dx: -10px; } .lnote.n3 { --dx: 12px; }
 @keyframes lbob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .lnote, .lbox { animation: none; } .lnote { opacity: .8; } }
+
+/* legal pages and the site footer */
+.legal .panel { margin-bottom: 14px; }
+.legal .panel h3 { margin-top: 0; }
+.legal ul { padding-inline-start: 20px; margin: 0; }
+.legal li { margin-bottom: 8px; line-height: 1.6; }
+.legal p { line-height: 1.7; }
+.sitefoot { text-align: center; color: var(--muted); padding: 26px 0 34px; }
+.sitefoot a { color: var(--muted); }

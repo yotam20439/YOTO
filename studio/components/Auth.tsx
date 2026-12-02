@@ -54,6 +54,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
         </div>
       )}
       <p className="muted small" style={{ marginTop: 10 }}>{mode === "signup" ? "מיד אחרי ההרשמה נחבר את חשבון ה-Yoto שלכם, כדי שהכרטיסים יגיעו ישר לנגן." : "כל הכרטיסים שתיצרו נשמרים במשתמש שלכם."}</p>
+      {mode === "signup" && <p className="muted small" style={{ marginTop: 4 }}>בהרשמה אתם מסכימים ל<a href="/terms" target="_blank">תנאי השימוש</a> ול<a href="/privacy" target="_blank">מדיניות הפרטיות</a>.</p>}
     </form>
   );
 }

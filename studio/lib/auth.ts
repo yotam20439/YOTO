@@ -51,6 +51,7 @@ export async function verifyLogin(email: string, pw: string): Promise<User> {
     await q("insert into events(type,path) values('login_fail',$1)", [email]).catch(() => {});
     throw new Error("המייל או הסיסמה לא נכונים");
   }
+  if (row.blocked) throw new Error("החשבון הזה חסום. לפרטים אפשר לכתוב למפעיל האתר.");
   return { id: row.id, email: row.email, name: row.name, helper_key: row.helper_key };
 }
 
@@ -74,7 +75,7 @@ export async function currentUser(): Promise<User | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
-    const row = await one("select id,email,name,helper_key,lang from users where id=$1", [payload.sub]);
+    const row = await one("select id,email,name,helper_key,lang from users where id=$1 and not blocked", [payload.sub]);
     return (row as User) || null;
   } catch (e) {
     if ((e as any)?.digest === "DYNAMIC_SERVER_USAGE") throw e;

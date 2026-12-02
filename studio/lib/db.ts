@@ -104,6 +104,8 @@ const SCHEMA = [
   `alter table users add column if not exists kid_age text`,
   `alter table library add column if not exists ages jsonb`,
   `alter table library add column if not exists pick boolean not null default false`,
+  `create table if not exists library_reports (entry_id text not null, user_id text not null, reason text, created_at timestamptz default now(), primary key (entry_id, user_id))`,
+  `alter table users add column if not exists blocked boolean not null default false`,
   `alter table yoto_tokens add column if not exists yoto_sub text`,
   `create table if not exists kv (k text primary key, v bigint not null default 0)`,
   `create table if not exists presence (visitor text primary key, user_id text, path text, mobile boolean, lang text, ts timestamptz not null default now())`,
