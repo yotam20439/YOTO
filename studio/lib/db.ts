@@ -69,6 +69,11 @@ const SCHEMA = [
      source_card text unique, created_at timestamptz default now(), updated_at bigint default 0)`,
   `alter table library add column if not exists preview jsonb`,
   `alter table library add column if not exists yoto_card text`,
+  `alter table library add column if not exists stored jsonb`,
+  `alter table library add column if not exists stored_bytes bigint default 0`,
+  `alter table library add column if not exists store_state text default 'pending'`,
+  `alter table library add column if not exists store_at bigint default 0`,
+  `alter table library add column if not exists store_error text`,
   `create table if not exists yoto_icons (
      media_id text primary key, title text not null default '', tags jsonb, url text, fetched bigint not null)`,
   `create index if not exists items_job on items(job_id, pos)`,

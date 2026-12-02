@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireUser, json, fail } from "@/lib/http";
+import { requireUser, json, fail, originOf } from "@/lib/http";
+import { kickStore } from "@/lib/shelf-store";
 import { isAdmin } from "@/lib/track";
 import { importFromYoto } from "@/lib/library";
 import { isConnected } from "@/lib/yoto";
@@ -14,7 +15,9 @@ export async function POST(req: Request) {
   if (!(await isConnected(u.id))) return fail("צריך לחבר קודם את חשבון ה-Yoto", 409);
   const b = await req.json().catch(() => ({}));
   try {
-    return json(await importFromYoto(u.id, String(b.links || "").split(/\s+/)));
+    const report = await importFromYoto(u.id, String(b.links || "").split(/\s+/));
+    kickStore(originOf(req));
+    return json(report);
   } catch (e: any) {
     return fail(e?.message || "הייבוא נכשל");
   }

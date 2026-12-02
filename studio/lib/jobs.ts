@@ -1,3 +1,4 @@
+import { readStored } from "./shelf-store";
 import { autoThemes } from "./variety";
 import { track } from "./track";
 import { q, one, newId } from "./db";
@@ -180,6 +181,9 @@ async function startUpload(userId: string, it: ItemRow) {
       const r = await fetch(src.url, { signal: AbortSignal.timeout(120_000) });
       if (!r.ok) throw new Error(`הקובץ מהכרטיס המקורי החזיר ${r.status}`);
       buf = Buffer.from(await r.arrayBuffer());
+    } else if (it.url.startsWith("libblob:")) {
+      // a library card: our own saved copy of the audio
+      buf = await readStored(it.url.slice(8));
     } else if (it.url.startsWith("blob:")) {
       // a file the user uploaded from their device (private storage)
       const { get } = await import("@vercel/blob");

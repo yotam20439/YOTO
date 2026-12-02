@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireUser, json, fail } from "@/lib/http";
+import { requireUser, json, fail, originOf } from "@/lib/http";
+import { kickStore } from "@/lib/shelf-store";
 import { currentUser } from "@/lib/auth";
 import { isAdmin, track } from "@/lib/track";
 import { listLibrary, publishCard, publishLinks } from "@/lib/library";
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   const u = await currentUser().catch(() => null);
   const admin = !!u && isAdmin(u.email);
   const list = await listLibrary(text, admin);
+  kickStore(originOf(req));
   return json({
     me: u ? { id: u.id, admin: isAdmin(u.email) } : null,
     cards: list.map((e) => ({
@@ -35,6 +37,7 @@ export async function POST(req: Request) {
     if (b.cardId) {
       const id = await publishCard(u.id, String(b.cardId), String(b.about || ""));
       await track("library_share", { userId: u.id, meta: { entry: id } });
+      kickStore(originOf(req));
       return json({ id });
     }
     if (!isAdmin(u.email)) return fail("אין הרשאה", 403);

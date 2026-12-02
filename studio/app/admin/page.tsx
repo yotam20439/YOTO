@@ -3,6 +3,8 @@ import { currentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/track";
 import { q } from "@/lib/db";
 import Top from "@/components/Top";
+import { storeStats } from "@/lib/shelf-store";
+import StoreRetry from "@/components/StoreRetry";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots: { index: false, follow: false } };
@@ -53,6 +55,8 @@ export default async function Admin() {
   const recent = await q(`select e.ts, e.type, e.path, e.meta, e.visitor, u.name from events e left join users u on u.id=e.user_id
     order by e.ts desc limit 60`);
 
+  const st = await storeStats();
+  const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
   const maxV = Math.max(1, ...days.map((d) => n(d.v)));
   const funnel = [["ביקרו", fun.visit], ["נרשמו", fun.signup], ["חיברו Yoto", fun.yoto], ["הדביקו קישור", fun.job], ["יצרו כרטיס", fun.card]] as const;
   const top = Math.max(1, n(fun.visit));
@@ -109,6 +113,22 @@ export default async function Admin() {
               <tbody>{hosts.map((h) => <tr key={h.host}><td dir="ltr">{h.host}</td><td>{n(h.n)}</td></tr>)}</tbody></table>
               : <p className="muted small">עוד אין נתונים.</p>}
           </div>
+        </div>
+
+        <div className="panel">
+          <h3>אחסון כרטיסי הספרייה ב-Vercel</h3>
+          {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
+            <div className="frow">
+              <span>{mb(st.used)} מתוך {mb(st.budget)}MB</span>
+              <div className="bar"><i style={{ width: `${Math.min(100, (st.used / st.budget) * 100)}%` }} /></div>
+              <b>{Math.round((st.used / st.budget) * 100)}%</b>
+            </div>
+            <p className="small">
+              ✅ שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו (מועתקים מה-Yoto שלך): {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}
+            </p>
+            {st.errors.map((e: any, i: number) => <p key={i} className="muted small">⚠️ {e.title}: {e.store_error}</p>)}
+            <StoreRetry />
+          </>}
         </div>
 
         <div className="panel">

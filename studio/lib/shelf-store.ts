@@ -1,0 +1,147 @@
+import { after } from "next/server";
+import { promises as fs } from "fs";
+import path from "path";
+import { q, one } from "./db";
+import * as yoto from "./yoto";
+import { internalSecret } from "./auth";
+
+/**
+ * Library cards keep their own copy of the audio in Vercel Blob (private), so a friend's card is built from
+ * our copy: no need for the source link, nor for the creator's Yoto to stay connected.
+ * The free plan has 1GB for the whole store (uploads use it too), so the shelf keeps under a budget;
+ * a card that doesn't fit stays "full" and is copied from the creator's Yoto card instead.
+ */
+export const BUDGET = Number(process.env.LIBRARY_STORE_MB || 800) * 1024 * 1024;
+const STALE_MS = 8 * 60_000;
+const SLICE_MS = 240_000;
+
+export type Stored = { path: string; bytes: number; title: string; duration: number };
+
+/* ---- tiny storage layer: Vercel Blob in production, a folder for local tests ---- */
+const localDir = () => process.env.LOCAL_BLOB_DIR || "";
+export const storeAvailable = () => !!(process.env.BLOB_READ_WRITE_TOKEN || localDir());
+
+async function put(name: string, buf: Buffer, contentType: string): Promise<string> {
+  if (localDir()) {
+    const p = path.join(localDir(), name.replace(/[^\w.-]/g, "_"));
+    await fs.mkdir(localDir(), { recursive: true });
+    await fs.writeFile(p, buf);
+    return "local:" + path.basename(p);
+  }
+  const { put } = await import("@vercel/blob");
+  const r = await put(name, buf, { access: "private", contentType, addRandomSuffix: true, multipart: buf.length > 20 * 1024 * 1024 });
+  return r.pathname;
+}
+
+export async function readStored(p: string): Promise<Buffer> {
+  if (p.startsWith("local:")) return fs.readFile(path.join(localDir(), p.slice(6)));
+  const { get } = await import("@vercel/blob");
+  const f = await get(p, { access: "private" });
+  if (!f?.stream) throw new Error("העותק השמור של הרצועה לא נמצא");
+  return Buffer.from(await new Response(f.stream).arrayBuffer());
+}
+
+async function drop(paths: string[]) {
+  for (const p of paths) {
+    try {
+      if (p.startsWith("local:")) await fs.unlink(path.join(localDir(), p.slice(6)));
+      else { const { del } = await import("@vercel/blob"); await del(p); }
+    } catch (e) { console.error("shelf drop", p, e); }
+  }
+}
+
+const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
+export const storedOf = (r: any): Stored[] => parse(r?.stored) || [];
+
+/** The creator's Yoto card behind a shelf entry (imported from Yoto, or shared from the site). */
+export async function ownerCard(r: any): Promise<string | null> {
+  if (r.yoto_card) return r.yoto_card;
+  if (r.source_card) return (await one("select yoto_card_id from cards where id=$1 and status='done'", [r.source_card]))?.yoto_card_id || null;
+  return null;
+}
+
+export async function usedBytes(except = "") {
+  return Number((await one("select coalesce(sum(stored_bytes),0) as n from library where store_state='saved' and id<>$1", [except]))?.n || 0);
+}
+
+/** Frees an entry's copy (when it leaves the shelf). */
+export async function forget(entryId: string) {
+  const r = await one("select stored from library where id=$1", [entryId]);
+  await q("update library set stored=null, stored_bytes=0, store_state='none' where id=$1", [entryId]);
+  await drop(storedOf(r).map((s) => s.path));
+}
+
+const ext = (b: Buffer) => b.toString("latin1", 4, 8) === "ftyp" ? ["m4a", "audio/mp4"] : b.toString("latin1", 0, 4) === "OggS" ? ["ogg", "audio/ogg"] : ["mp3", "audio/mpeg"];
+
+/** Copies one entry's audio from the creator's Yoto card into our storage. */
+async function saveOne(r: any): Promise<void> {
+  const cardId = await ownerCard(r);
+  if (!cardId || !(await yoto.isConnected(r.owner))) { await q("update library set store_state='none' where id=$1", [r.id]); return; }
+  const tracks = await yoto.playableTracks(r.owner, cardId);
+  if (!tracks.length) { await q("update library set store_state='none' where id=$1", [r.id]); return; }
+  const names: any[] = parse(r.tracks) || parse(r.preview) || [];
+  let room = BUDGET - (await usedBytes(r.id));
+  const out: Stored[] = [];
+  const t0 = Date.now();
+  try {
+    for (const [i, t] of tracks.entries()) {
+      if (Date.now() - t0 > SLICE_MS) throw new Error("לקח יותר מדי זמן");
+      const res = await fetch(t.url, { signal: AbortSignal.timeout(120_000) });
+      if (!res.ok) throw new Error(`הקובץ החזיר ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > room) {
+        await drop(out.map((s) => s.path));
+        await q("update library set store_state='full', store_at=$2 where id=$1", [r.id, Date.now()]);
+        return;
+      }
+      const [x, ct] = ext(buf);
+      const p = await put(`library/${r.id}/${String(i + 1).padStart(3, "0")}.${x}`, buf, ct);
+      room -= buf.length;
+      out.push({ path: p, bytes: buf.length, title: names[i]?.title || t.title || `רצועה ${i + 1}`, duration: Math.round(t.duration || 0) });
+    }
+  } catch (e) {
+    await drop(out.map((s) => s.path));
+    throw e;
+  }
+  const old = storedOf(r);
+  await q("update library set stored=$2, stored_bytes=$3, store_state='saved', store_at=$4, store_error=null where id=$1",
+    [r.id, JSON.stringify(out), out.reduce((a, s) => a + s.bytes, 0), Date.now()]);
+  await drop(old.map((s) => s.path));
+}
+
+/** Saves the next waiting entry; returns whether more are waiting. One entry per call keeps each call short. */
+export async function saveNext(): Promise<boolean> {
+  if (!storeAvailable()) return false;
+  const now = Date.now();
+  const r = await one(`update library set store_state='saving', store_at=$1
+     where id = (select id from library where not hidden and (store_state='pending' or (store_state='saving' and store_at < $2))
+                 order by adds desc, created_at limit 1)
+     returning *`, [now, now - STALE_MS]);
+  if (!r) return false;
+  try { await saveOne(r); }
+  catch (e: any) {
+    console.error("shelf save", r.id, e);
+    await q("update library set store_state='error', store_error=$2 where id=$1", [r.id, String(e?.message || e).slice(0, 300)]);
+  }
+  return !!(await one("select 1 from library where not hidden and store_state='pending' limit 1"));
+}
+
+/** Starts (or continues) saving waiting entries in the background. */
+export function kickStore(origin: string) {
+  if (!storeAvailable()) return;
+  const base = (process.env.APP_URL || origin).replace(/\/$/, "");
+  after(async () => {
+    const busy = await one("select 1 from library where store_state='saving' and store_at > $1 limit 1", [Date.now() - STALE_MS]);
+    const waiting = await one("select 1 from library where not hidden and store_state='pending' limit 1");
+    if (busy || !waiting) return;
+    try { await fetch(`${base}/api/library/store`, { method: "POST", headers: { "x-internal": internalSecret() }, signal: AbortSignal.timeout(8000) }); } catch {}
+  });
+}
+
+export async function storeStats() {
+  const rows = await q("select store_state as s, count(*) as n, coalesce(sum(stored_bytes),0) as b from library where not hidden group by store_state");
+  const by: Record<string, { n: number; b: number }> = {};
+  for (const r of rows) by[r.s || "none"] = { n: Number(r.n), b: Number(r.b) };
+  const errors = await q("select title, store_error from library where not hidden and store_state='error' order by updated_at desc limit 5");
+  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable() };
+}
