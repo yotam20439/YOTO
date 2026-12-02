@@ -9,7 +9,7 @@ import { isYouTube } from "./sources";
 import { ownerCard, storedOf, forget } from "./shelf-store";
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
-export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; owner: string; updated_at: number; hidden: boolean };
+export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean };
 
 /** YouTube content can't go on the shelf: YouTube's terms forbid downloading and redistributing it. */
 export const isYtUrl = (u: string) => /(^|\/\/|\.)(youtube\.com|youtu\.be|music\.youtube\.com)\b/i.test(String(u || ""));
@@ -20,7 +20,7 @@ export const isYtEntry = (r: { tracks?: any; links?: any }) => {
 const NO_YT = "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. את הכרטיס עצמו אפשר להמשיך לשמוע אצלכם.";
 
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
-const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), owner: r.owner, updated_at: Number(r.updated_at || 0) });
+const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0) });
 
 async function drawCover(title: string, theme: string | null, icons: string[], titles: string[]) {
   const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean) });
@@ -70,10 +70,22 @@ export async function publishLinks(userId: string, title: string, about: string,
 }
 
 export async function listLibrary(text = "", withHidden = false): Promise<LibEntry[]> {
-  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, updated_at, hidden from library ${withHidden ? "" : "where not hidden"} order by hidden desc, adds desc, created_at desc limit 300`);
+  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden from library ${withHidden ? "" : "where not hidden"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`);
   const all = rows.map(row);
   const t = text.trim();
   return t ? all.filter((e) => (e.title + " " + e.about + " " + (e.tracks || []).map((x) => x.title).join(" ")).includes(t)) : all;
+}
+
+/** ❤️ on a library card: one per person; returns the new count. */
+export async function setLike(entryId: string, userId: string, on: boolean) {
+  if (!(await one("select 1 from library where id=$1 and not hidden", [entryId]))) throw new Error("הכרטיס כבר לא בספרייה");
+  if (on) await q("insert into library_likes(entry_id, user_id) values($1,$2) on conflict do nothing", [entryId, userId]);
+  else await q("delete from library_likes where entry_id=$1 and user_id=$2", [entryId, userId]);
+  const r = await one("update library set likes=(select count(*) from library_likes where entry_id=$1) where id=$1 returning likes", [entryId]);
+  return Number(r?.likes || 0);
+}
+export async function myLikes(userId: string) {
+  return new Set((await q("select entry_id from library_likes where user_id=$1", [userId])).map((r) => r.entry_id as string));
 }
 
 export async function unpublish(entryId: string, userId: string, admin: boolean) {

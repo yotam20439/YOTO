@@ -4,7 +4,7 @@ import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 
-type Entry = { hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -12,6 +12,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [sort, setSort] = useState<"likes" | "adds" | "new">("likes");
+  const [burst, setBurst] = useState<string | null>(null);
   const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => setList(d.cards || [])).catch(() => setList([]));
   useEffect(() => { const h = setTimeout(() => load(text), 250); return () => clearTimeout(h); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [text]);
 
@@ -25,6 +27,16 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (!r.ok) return setErr(d.error || "ההוספה נכשלה");
     location.href = `/jobs/${d.jobId}`;
   }
+  async function like(e: Entry) {
+    const on = !e.liked;
+    setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) } : x)));
+    if (on) { setBurst(e.id); setTimeout(() => setBurst((b) => (b === e.id ? null : b)), 700); }
+    const r = await fetch(`/api/library/${e.id}/like`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
+  }
+  const shown = (list || []).slice().sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) ||
+    (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   async function remove(e: Entry) {
     if (!confirm(`להוריד את "${e.title}" מהספרייה? מי שכבר הוסיף אותו ישאיר אותו אצלו.`)) return;
     await fetch(`/api/library/${e.id}`, { method: "DELETE" }); load();
@@ -38,6 +50,11 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       </div>
       <div className="panel" style={{ padding: 14 }}>
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, שבת, חיות, שירים…" />
+        <div className="sorts" role="group" aria-label="מיון">
+          {([["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"], ["new", "🆕 חדשים"]] as const).map(([k, l]) => (
+            <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}>{l}</button>
+          ))}
+        </div>
       </div>
       {err && <div className="err">{err}</div>}
       {admin && <AdminImport onDone={() => load()} />}
@@ -49,7 +66,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         </div>
       ) : (
         <div className="gallery libgrid">
-          {list.map((e) => (
+          {shown.map((e) => (
             <div key={e.id} className={e.hidden ? "libhidden" : ""}>
             <FlipCard noEdit coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
               card={{ id: e.id, title: e.title, tracks: e.tracks }}
@@ -61,6 +78,9 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}
                     {e.adds > 0 && <span className="pill ok">{e.adds} הוסיפו</span>}
+                    <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={e.hidden} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
+                      <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes > 0 && <span>{e.likes}</span>}
+                    </button>
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}

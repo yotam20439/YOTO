@@ -376,3 +376,17 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .alt div b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
 .helpbar { text-align: center; margin: 0 0 10px; } a.choice { text-decoration: none; }
+
+/* ❤️ on library cards */
+.sorts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chipbtn { border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 14px; font: 700 14px "Rubik", sans-serif; color: var(--line); cursor: pointer; }
+.chipbtn.on { background: var(--sun, #ffd23f); box-shadow: 2px 2px 0 var(--line); }
+.heart { position: relative; display: inline-flex; align-items: center; gap: 5px; border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 12px; font: 800 14px "Rubik", sans-serif; color: var(--line); cursor: pointer; }
+.heart.on { background: #ffe1ea; }
+.heart .h { display: inline-block; transition: transform .15s; }
+.heart:active .h { transform: scale(.8); }
+.heart.burst .h { animation: heartpop .55s cubic-bezier(.2, 1.6, .4, 1); }
+.heart.burst::after { content: "❤️"; position: absolute; left: 50%; top: -4px; font-size: 16px; animation: heartfly .7s ease-out forwards; pointer-events: none; }
+@keyframes heartpop { 0% { transform: scale(.6); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes heartfly { 0% { opacity: 1; transform: translate(-50%, 0) scale(.8); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1.4); } }
+@media (max-width: 600px) { .heart { font-size: 12px; padding: 2px 9px; } .chipbtn { font-size: 12px; padding: 5px 10px; } }

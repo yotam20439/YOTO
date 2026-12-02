@@ -13,7 +13,7 @@ export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots:
 
 const LABEL: Record<string, string> = {
   pageview: "צפייה בעמוד", signup: "נרשם/ה", login: "התחבר/ה", yoto_connect: "חיבר/ה Yoto",
-  job_create: "הדביק/ה קישורים", job_approve: "אישר/ה כרטיס", card_done: "כרטיס נוצר", card_edit: "ערך/ה כרטיס", card_delete: "מחק/ה כרטיס", library_share: "שיתף/ה בספרייה", library_add: "הוסיף/ה מהספרייה", helper_download: "הוריד/ה את תוכנת העזר", yt_alternatives: "חיפש/ה חלופה ליוטיוב",
+  job_create: "הדביק/ה קישורים", job_approve: "אישר/ה כרטיס", card_done: "כרטיס נוצר", card_edit: "ערך/ה כרטיס", card_delete: "מחק/ה כרטיס", library_share: "שיתף/ה בספרייה", library_add: "הוסיף/ה מהספרייה", library_like: "אהב/ה כרטיס ❤️", helper_download: "הוריד/ה את תוכנת העזר", yt_alternatives: "חיפש/ה חלופה ליוטיוב",
 };
 const TZ = "Asia/Jerusalem";
 const n = (v: any) => Number(v || 0);
@@ -35,7 +35,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   };
 
   const S = await stats(all);
-  const { kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, libAdds, ret, people } = S;
+  const { kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, loved, libAdds, ret, people } = S;
   const recent = await S.recent(views);
   const st = await storeStats();
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
@@ -147,6 +147,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             {favs.length ? <><p className="small"><b>הכי פופולריים:</b></p>
               <ol className="small favs">{favs.map((f, i) => <li key={i}>{f.title} <span className="muted">({n(f.n)})</span></li>)}</ol></>
               : <p className="muted small">עוד אף אחד לא הוסיף מהספרייה.</p>}
+            {loved.length > 0 && <><p className="small"><b>❤️ הכי אהובים:</b></p>
+              <ol className="small favs">{loved.map((f, i) => <li key={i}>{f.title} <span className="muted">({n(f.likes)} ❤️)</span></li>)}</ol></>}
             <h3 style={{ marginTop: 18 }}>חוזרים או חד-פעמיים<Tip text="&quot;יצרו שוב&quot; הם מי שיצרו כרטיסים ביותר משבוע אחד: הם משתמשים באתר באמת, לא רק ניסו. &quot;חזרו לאתר&quot; הם מי שנכנסו מחוברים ביותר מיום אחד." /></h3>
             <div className="kpis mini">
               <div className="kpi c1"><b>{n(ret.made)}</b><span>יצרו כרטיס</span></div>

@@ -136,6 +136,7 @@ export async function stats(includeAdmin: boolean) {
     from cards c where c.status='done' and c.user_id <> all($1::text[])`, [ids]);
   const favs = await q(`select l.title, count(e.*) as n from library l join events e on e.type='library_add' and e.meta->>'entry' = l.id
       and coalesce(e.user_id,'') <> all($1::text[]) group by l.id, l.title order by n desc limit 6`, [ids]);
+  const loved = await q(`select title, likes from library where not hidden and likes > 0 order by likes desc limit 6`);
   const [libAdds] = await W(`select count(*) filter (where ts > now() - interval '30 days') as m, count(*) as all from ev where type='library_add'`);
 
   // ---- coming back
@@ -150,7 +151,7 @@ export async function stats(includeAdmin: boolean) {
     ${views ? "" : "where e.type <> 'pageview'"} order by e.ts desc limit 200`);
 
   return {
-    kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, libAdds, ret,
+    kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, loved, libAdds, ret,
     people: people.map((p: any) => ({ ...p, stage: stage(p) }) as any), recent, excluded: ids.length > 0,
   };
 }

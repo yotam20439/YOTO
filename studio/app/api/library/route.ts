@@ -3,7 +3,7 @@ import { requireUser, json, fail, originOf } from "@/lib/http";
 import { kickStore } from "@/lib/shelf-store";
 import { currentUser } from "@/lib/auth";
 import { isAdmin, track } from "@/lib/track";
-import { listLibrary, publishCard, publishLinks } from "@/lib/library";
+import { listLibrary, publishCard, publishLinks, myLikes } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
 
 export const maxDuration = 60;
@@ -15,11 +15,12 @@ export async function GET(req: Request) {
   if (!u) return fail("צריך להתחבר כדי לראות את הספרייה", 401);
   const admin = !!u && isAdmin(u.email);
   const list = await listLibrary(text, admin);
+  const liked = await myLikes(u.id);
   kickStore(originOf(req));
   return json({
     me: u ? { id: u.id, admin: isAdmin(u.email) } : null,
     cards: list.map((e) => ({
-      id: e.id, title: e.title, about: e.about, adds: e.adds, updated_at: e.updated_at, mine: !!u && e.owner === u.id,
+      id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
       hidden: e.hidden, links: admin ? e.links || [] : undefined,
