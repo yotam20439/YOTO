@@ -1,6 +1,7 @@
 "use client";
 import { Px } from "./Doodles";
 import { useRef, useState } from "react";
+import Recorder from "./Recorder";
 
 type Alt = { kind: "show" | "episode" | "library"; title: string; show?: string; art?: string; link: string; why: string };
 type AltRes = { url: string; title: string; author: string; alts: Alt[] };
@@ -153,6 +154,9 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
           <b>גררו לכאן קבצי שמע</b>, או לחצו לבחירה מהמחשב או מהטלפון
           <div className="muted small">MP3, M4A, WAV, OGG, FLAC · עד 100MB לקובץ · הקלטות שלכם, שירים שקניתם, סיפורים של סבתא 💛</div>
         </div>
+        <label>🎙️ הקלטה</label>
+        <p className="muted small" style={{ margin: "0 0 6px" }}>מקליטים ישר מהטלפון: סבא וסבתא מספרים סיפור, שיר לפני השינה, ברכה ליום הולדת.</p>
+        <Recorder onFile={(f) => addFiles([f])} />
         <input ref={pick} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
         {ups.length > 0 && (
           <ul className="tracks uplist">

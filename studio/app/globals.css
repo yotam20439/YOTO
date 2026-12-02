@@ -395,3 +395,13 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .landcard { width: min(300px, 70vw); margin: 10px auto 6px; }
 .share { display: inline-flex; align-items: center; gap: 5px; border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 12px; font: 800 14px "Rubik", sans-serif; color: var(--line); cursor: pointer; }
 @media (max-width: 600px) { .share { font-size: 12px; padding: 2px 9px; } }
+
+/* recorder */
+.recorder { margin: 0 0 6px; }
+.rec-btn { display: inline-flex; align-items: center; gap: 10px; }
+.recorder .dot { width: 14px; height: 14px; border-radius: 50%; background: #ef4444; border: 2px solid var(--line); display: inline-block; }
+.recorder .dot.live { width: 18px; height: 18px; transition: transform .08s; }
+.rec-live { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 14px; border: 2.5px dashed #ef4444; border-radius: 16px; background: #fff5f5; }
+.rec-time { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 60px; }
+.rec-done { display: grid; gap: 10px; padding: 12px; border: 2.5px solid var(--line); border-radius: 16px; background: #fff; }
+.rec-done audio { width: 100%; }
