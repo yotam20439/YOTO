@@ -1,0 +1,13 @@
+import { currentUser } from "@/lib/auth";
+import { isAdmin } from "@/lib/track";
+import { isConnected } from "@/lib/yoto";
+import Top from "@/components/Top";
+import LibraryView from "@/components/LibraryView";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "ספריית כרטיסים מוכנים – Yoto Studio" };
+
+export default async function Library() {
+  const u = await currentUser().catch(() => null);
+  return (<><Top name={u?.name} admin={u ? isAdmin(u.email) : false} /><LibraryView loggedIn={!!u} yoto={u ? await isConnected(u.id) : false} admin={u ? isAdmin(u.email) : false} /></>);
+}

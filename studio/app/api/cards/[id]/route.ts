@@ -5,6 +5,7 @@ import { cleanPhoto, cleanTheme } from "@/lib/jobs";
 import { publishCard } from "@/lib/publish";
 import { YotoAuthError, deleteCard } from "@/lib/yoto";
 import { track } from "@/lib/track";
+import { shareInfo } from "@/lib/library";
 
 export const maxDuration = 60;
 
@@ -21,7 +22,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const d = await load(u.id, (await ctx.params).id);
   if (!d) return fail("הכרטיס לא נמצא", 404);
   const { card, tracks } = d;
+  const share = await shareInfo(u.id, card.id).catch(() => null);
   return json({
+    share: share ? { shareable: share.shareable, privateCount: share.privateCount, shared: share.shared } : null,
     id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, status: card.status, updated: Number(card.updated_at || 0),
     tracks: tracks.map((t) => ({ id: t.id, title: t.title, icon: t.icon, duration: t.duration, included: t.included })),
   });

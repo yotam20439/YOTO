@@ -25,6 +25,10 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <div className="c3"><Px name="medals" size={44} /><h3>3. הכרטיס מוכן</h3><p className="muted small">עם אייקונים וכריכה, ישר בספרייה שלכם באפליקציית Yoto.</p></div>
         </div>
         <Auth next={next} />
+        <a className="sharebox" href="/library" style={{ textDecoration: "none", color: "inherit" }}>
+          <div><b>📚 רוצים משהו מוכן?</b><p className="muted small" style={{ margin: "2px 0 0" }}>בספריית הכרטיסים יש כרטיסים שאנשים כבר הכינו. מוסיפים ל-Yoto שלכם בלחיצה.</p></div>
+          <span className="btn primary">לספרייה ←</span>
+        </a>
       </div>
     </>
   );

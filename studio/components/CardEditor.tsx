@@ -18,6 +18,18 @@ export default function CardEditor({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [del, setDel] = useState(false);
   const [alsoYoto, setAlsoYoto] = useState(true);
+  const [share, setShare] = useState<{ shareable: boolean; privateCount: number; shared: string | null } | null>(null);
+  const [about, setAbout] = useState("");
+  const [shareMsg, setShareMsg] = useState("");
+  async function doShare(on: boolean) {
+    setShareMsg("");
+    const r = on ? await fetch("/api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cardId: id, about }) })
+                 : await fetch(`/api/library/${share!.shared}`, { method: "DELETE" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return setShareMsg(d.error || "נכשל");
+    setShare({ ...share!, shared: on ? d.id : null });
+    setShareMsg(on ? "🎉 הכרטיס בספרייה! כל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו." : "הכרטיס הורד מהספרייה.");
+  }
   async function remove() {
     setBusy(true); setErr("");
     const r = await fetch(`/api/cards/${id}${alsoYoto ? "" : "?keepYoto=1"}`, { method: "DELETE" });
@@ -31,7 +43,7 @@ export default function CardEditor({ id }: { id: string }) {
       if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
       const d = await r.json();
       if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
-      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto);
+      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setShare(d.share);
     });
   }, [id]);
   if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
@@ -103,6 +115,26 @@ export default function CardEditor({ id }: { id: string }) {
         <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
         <a className="btn ghost" href="/home">חזרה</a>
       </div>
+      {share && (
+        <div className="sharebox">
+          <div style={{ flex: "1 1 260px" }}>
+            <b>🌍 שיתוף בספרייה</b>
+            <p className="muted small" style={{ margin: "2px 0 6px" }}>
+              {share.shared ? <>הכרטיס מופיע ב<a href="/library">ספריית הכרטיסים המוכנים</a>. אחרי שמירה של שינויים לוחצים "עדכון בספרייה".</>
+                : share.shareable ? "הכרטיס עבד לכם? שתפו אותו, וכל אחד יוכל להוסיף אותו ל-Yoto שלו בלחיצה. משותפים רק השמות, האייקונים, הכריכה והקישורים. תמונה אישית לא משותפת."
+                : share.privateCount ? `אי אפשר לשתף את הכרטיס הזה: ${share.privateCount} מהרצועות הן קבצים שהעליתם מהמכשיר.` : "אפשר לשתף אחרי שהכרטיס נוצר."}
+            </p>
+            {share.shareable && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}
+            {shareMsg && <p className="small" style={{ margin: "6px 0 0" }}><b>{shareMsg}</b></p>}
+          </div>
+          {share.shareable && (
+            <div className="row">
+              <button className="btn primary" onClick={() => doShare(true)}>{share.shared ? "🔄 עדכון בספרייה" : "🌍 שיתוף בספרייה"}</button>
+              {share.shared && <button className="btn ghost" onClick={() => doShare(false)}>הסרה</button>}
+            </div>
+          )}
+        </div>
+      )}
       <div className="danger">
         <div><b>מחיקת הכרטיס</b><p className="muted small" style={{ margin: "2px 0 0" }}>מוחק את הכרטיס מהאתר, ואם תבחרו גם מספריית ה-Yoto שלכם.</p></div>
         <button className="btn ghost dangerbtn" onClick={() => setDel(true)}>🗑️ מחיקת הכרטיס</button>

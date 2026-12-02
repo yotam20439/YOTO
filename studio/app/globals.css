@@ -284,3 +284,9 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .dropzone { border: 3px dashed var(--sky); background: #eaf8ff; border-radius: 18px; padding: 22px; text-align: center; cursor: pointer; }
 .dropzone.over { background: #d2f0ff; border-color: var(--grape); }
 .uplist li { gap: 8px; }
+
+/* library */
+.libgrid .flip { cursor: pointer; }
+.libfoot { margin-top: 6px; text-align: center; }
+.sharebox { margin-top: 18px; border: 2.5px solid var(--line); border-radius: 18px; padding: 14px 16px; background: #e3f7ff; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.navlink { font-weight: 700; padding: 6px 12px; }
