@@ -507,3 +507,5 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .cardtools[open] summary { color: var(--ink); }
 
 .pill.pick { background: #fff1c4; border-color: #e0b400; color: #6a4a00; }
+
+.share.play.on { background: #d5f9e6; font-variant-numeric: tabular-nums; }

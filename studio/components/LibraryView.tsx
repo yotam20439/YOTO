@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AGES } from "@/lib/ages";
 import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 
-type Entry = { pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -25,6 +25,32 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kidAge: a || "" }) }).catch(() => {});
   }
   const fits = (e: Entry) => !!kid && e.ages.includes(kid);
+  /* a 30-second taste of a card's first track; one at a time */
+  const [playing, setPlaying] = useState<{ id: string; left: number; loading: boolean } | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const timer = useRef<any>(null);
+  function stopPreview() { audio.current?.pause(); clearInterval(timer.current); setPlaying(null); }
+  function preview(e: Entry) {
+    if (playing?.id === e.id) return stopPreview();
+    stopPreview();
+    const a = audio.current || (audio.current = new Audio());
+    a.src = `/api/library/${e.id}/preview`; a.currentTime = 0;
+    setPlaying({ id: e.id, left: 30, loading: true });
+    a.oncanplay = () => setPlaying((p) => (p && p.id === e.id ? { ...p, loading: false } : p));
+    a.onended = stopPreview;
+    a.onerror = () => { stopPreview(); setErr("לא הצלחתי לנגן את הקטע הזה"); };
+    a.play().catch(() => stopPreview());
+    const t0 = Date.now();
+    timer.current = setInterval(() => {
+      const left = 30 - Math.floor((Date.now() - t0) / 1000);
+      if (left <= 0) stopPreview(); else setPlaying((p) => (p && p.id === e.id ? { ...p, left } : p));
+    }, 500);
+  }
+  useEffect(() => () => { audio.current?.pause(); clearInterval(timer.current); }, []);
+  const playBtn = (e: Entry) => e.preview && !e.hidden ? (
+    <button className={`share play${playing?.id === e.id ? " on" : ""}`} onClick={() => preview(e)} title="האזנה לחצי דקה מהרצועה הראשונה">
+      {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : `⏸ ${playing.left}`) : "▶️ האזנה"}
+    </button>) : null;
   const SHOW_FROM = 3; // hearts and adds are counted from the first, but shown from 3 on
   async function togglePick(e: Entry) {
     setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, pick: !e.pick } : x)));
@@ -101,7 +127,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {luckyNow && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setLucky(null); }}>
           <div className="modalbox luckybox">
-            <button className="x" onClick={() => setLucky(null)} aria-label="סגירה">✕</button>
+            <button className="x" onClick={() => { setLucky(null); stopPreview(); }} aria-label="סגירה">✕</button>
             <h3>{lucky!.rolling ? "🎲 מגרילים…" : "🎁 ההפתעה שלכם!"}</h3>
             <div className={`luckycard${lucky!.rolling ? " rolling" : " landed"}`}>
               <img src={`/api/img/library/${luckyNow.id}?v=${luckyNow.updated_at}`} alt={luckyNow.title} />
@@ -114,6 +140,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <button className={`heart${luckyNow.liked ? " on" : ""}${burst === luckyNow.id ? " burst" : ""}`} onClick={() => like(luckyNow)} aria-pressed={luckyNow.liked} aria-label={luckyNow.liked ? "ביטול אהבתי" : "אהבתי"}>
                   <span className="h">{luckyNow.liked ? "❤️" : "🤍"}</span>{luckyNow.likes >= SHOW_FROM && <span>{luckyNow.likes}</span>}
                 </button>
+                {playBtn(luckyNow)}
                 <button className="share" onClick={() => share(luckyNow)}>{copied === luckyNow.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>
               </div>
               <button className="btn primary big" style={{ width: "100%" }} onClick={() => { setLucky(null); add(luckyNow); }} disabled={busy === luckyNow.id}>➕ להוסיף ל-Yoto שלי</button>
@@ -200,6 +227,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={e.hidden} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
                       <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
+                    {playBtn(e)}
                     {!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בוואטסאפ או בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>}
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
