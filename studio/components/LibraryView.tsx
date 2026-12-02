@@ -197,6 +197,9 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     {!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בוואטסאפ או בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>}
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
+                  {(e.mine || admin) && (
+                    <details className="cardtools" open={e.hidden || undefined}>
+                      <summary>⚙️ ניהול</summary>
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
                   {(e.mine || admin) && !e.hidden && (
                     <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
@@ -205,6 +208,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     </div>
                   )}
                   {admin && e.kind === "links" && <LinksEdit e={e} onDone={() => load()} />}
+                    </details>
+                  )}
                 </div>
               } />
             </div>

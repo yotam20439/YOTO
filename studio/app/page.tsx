@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import Top from "@/components/Top";
 import Auth from "@/components/Auth";
 import { Parade, Px } from "@/components/Doodles";
+import { one } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const raw = (await searchParams).next || "";
   const next = /^\/[a-z0-9/_-]*$/i.test(raw) && !raw.startsWith("//") ? raw : "/home";
   if (await currentUser()) redirect(next);
+  // a real count of cards made here, shown once there are enough to mean something
+  const made = Number((await one("select count(*)::int as n from cards where status='done'").catch(() => null))?.n || 0);
   return (
     <>
       <Top />
@@ -18,6 +21,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <Parade names={["sheep", "star", "rainbow", "frog", "moon", "bear", "balloon"]} />
           <h1>מדביקים קישור – מקבלים כרטיס Yoto מוכן</h1>
           <p className="muted">פודקאסטים, סיפורים ושירים: אנחנו מורידים, מעלים לחשבון ה-Yoto שלכם, ומציירים אייקון לכל רצועה וכריכה לכרטיס.</p>
+          <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth">✨ מתחילים בחינם</a></p>
+          {made >= 25 && <p className="small muted">{`🎧 כבר ${made} כרטיסים נוצרו כאן`}</p>}
         </div>
         <div className="feat">
           <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>

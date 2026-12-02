@@ -605,5 +605,8 @@
 "✕ ביטול ההכנה": "✕ Cancel",
 "לבטל את ההכנה של \"{0}\"?": "Cancel making \"{0}\"?",
 "לבטל את ההכנה של \"{0}\"? כרטיסים שכבר הגיעו ל-Yoto יישארו.": "Cancel making \"{0}\"? Cards that already reached Yoto will stay.",
-"הכרטיס כבר מוכן. אפשר למחוק אותו מעמוד הכרטיס.": "The card is already done. You can delete it from the card's page."
+"הכרטיס כבר מוכן. אפשר למחוק אותו מעמוד הכרטיס.": "The card is already done. You can delete it from the card's page.",
+"⚙️ ניהול": "⚙️ Manage",
+"✨ מתחילים בחינם": "✨ Start for free",
+"🎧 כבר {0} כרטיסים נוצרו כאן": "🎧 {0} cards already made here"
 }

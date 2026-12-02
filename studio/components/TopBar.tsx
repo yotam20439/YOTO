@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Avatar from "./Avatar";
+import { switchLang } from "./LangSwitch";
 
 export default function TopBar({ name, seed, admin }: { name?: string; seed?: string; admin?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -18,6 +19,9 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
     location.href = "/";
   }
   const here = usePathname() || "";
+  const [lang, setLang] = useState("he");
+  useEffect(() => { setLang(document.documentElement.lang === "en" ? "en" : "he"); }, []);
+  const other = lang === "en" ? "he" : "en";
   // back: to the previous page on this site, or else to "my cards"
   const showBack = !!name && here !== "/home" && here !== "/";
   function goBack() {
@@ -32,6 +36,7 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
       {showBack && <button className="backbtn" onClick={goBack} aria-label="חזרה" title="חזרה"><span className="arr">→</span><span className="bt">חזרה</span></button>}
       <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Yoto <b>Studio</b></span></a>
       </div>
+      {!name && <button className="langbtn" translate="no" onClick={() => switchLang(other)} aria-label={other === "en" ? "English" : "עברית"}>{other === "en" ? "EN" : "עב"}</button>}
       {name && (
         <div className="usermenu" ref={box}>
           <button className="userbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="התפריט שלי">
@@ -47,6 +52,7 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
               {item("/library", "📚 ספרייה")}
               {admin && item("/admin", "📊 סטטיסטיקות")}
               {item("/account", "👤 החשבון שלי")}
+              <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}>🌐 {other === "en" ? "English" : "עברית"}</button>
               <button className="menuitem" role="menuitem" onClick={logout}>🚪 יציאה</button>
             </div>
           )}

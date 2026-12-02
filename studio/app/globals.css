@@ -496,3 +496,12 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .jobstate { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
 .jobx { border: 2px solid var(--line); background: #fff; border-radius: 50%; width: 30px; height: 30px; flex: 0 0 30px; cursor: pointer; font-weight: 800; color: var(--ink); margin-inline-start: 8px; }
 .jobx:hover { background: #ffe1ea; }
+
+/* track lists: the name takes the free room; on a phone the running number makes way for it */
+.tracks li input[type=text] { flex: 1 1 auto; min-width: 0; width: auto; }
+@media (max-width: 520px) { .tracks li { gap: 6px; } .tracks .num { display: none; } .tracks .dur { font-size: 12px; } }
+.langbtn { border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font: 800 13px "Rubik", sans-serif; color: var(--line); box-shadow: 3px 3px 0 var(--line); cursor: pointer; }
+.cardtools { margin-top: 6px; }
+.cardtools summary { cursor: pointer; font-size: 12px; color: var(--muted); text-align: center; list-style: none; padding: 4px; }
+.cardtools summary::-webkit-details-marker { display: none; }
+.cardtools[open] summary { color: var(--ink); }

@@ -4,7 +4,7 @@ import Tip from "./Tip";
 
 type P = { name: string; email: string; path: string; mobile: boolean; lang: string; ago: number; me: boolean };
 const PLACE: [RegExp, string][] = [[/^\/home/, "הכרטיסים שלי"], [/^\/new/, "יוצר/ת כרטיס חדש"], [/^\/jobs/, "בתהליך יצירה"], [/^\/cards/, "עורך/ת כרטיס"],
-  [/^\/library/, "בספרייה"], [/^\/c\//, "בעמוד כרטיס משותף"], [/^\/admin/, "בסטטיסטיקות"], [/^\/$/, "בדף הפתיחה"]];
+  [/^\/library/, "בספרייה"], [/^\/c\//, "בעמוד כרטיס משותף"], [/^\/admin/, "בסטטיסטיקות"], [/^\/account/, "בעמוד החשבון"], [/^\/reset/, "מאפס/ת סיסמה"], [/^\/$/, "בדף הפתיחה"]];
 const place = (p: string) => PLACE.find(([r]) => r.test(p || ""))?.[1] || p;
 const ago = (s: number) => (s < 15 ? "עכשיו" : s < 60 ? `לפני ${s} שניות` : "לפני דקה");
 
