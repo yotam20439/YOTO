@@ -206,7 +206,15 @@ async function viaDirectory(url: string): Promise<{ feed: string; name: string; 
       const d: any = await (await fetch(`https://itunes.apple.com/lookup?id=${ap[1]}`, { signal: AbortSignal.timeout(10_000) })).json();
       const r = (d.results || [])[0];
       const ep = url.match(/[?&]i=(\d+)/);
-      if (r?.feedUrl) return { feed: r.feedUrl, name: r.collectionName, episode: ep ? undefined : undefined };
+      let episode: string | undefined;
+      if (ep) {
+        // an episode link: find the episode's name, so only that episode is taken from the feed
+        try {
+          const e: any = await (await fetch(`https://itunes.apple.com/lookup?id=${ap[1]}&entity=podcastEpisode&limit=300`, { signal: AbortSignal.timeout(10_000) })).json();
+          episode = (e.results || []).find((x: any) => String(x.trackId) === ep[1])?.trackName;
+        } catch {}
+      }
+      if (r?.feedUrl) return { feed: r.feedUrl, name: r.collectionName, episode };
     } catch {}
     return { error: "לא מצאתי את הפיד של הפודקאסט הזה ב-Apple Podcasts." };
   }

@@ -358,3 +358,21 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
   .parade .tile { width: 36px !important; height: 36px !important; }
   .hero h1 { font-size: 30px; line-height: 1.2; }
 }
+
+/* popup */
+.modal { position: fixed; inset: 0; z-index: 100; background: rgba(30, 22, 48, .45); display: grid; place-items: center; padding: 16px; }
+.modalbox { position: relative; width: min(560px, 100%); max-height: 88vh; overflow-y: auto; background: #fffdf5; border: 3px solid var(--line); border-radius: 22px; box-shadow: 6px 6px 0 var(--line); padding: 22px 20px 18px; }
+.modalbox h3 { margin: 0 0 8px; padding-inline-end: 30px; }
+.modalbox .x { position: absolute; top: 12px; left: 12px; border: 2px solid var(--line); background: #fff; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-weight: 800; }
+.choices { display: grid; gap: 10px; margin-top: 12px; }
+.choice { text-align: right; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 2.5px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 3px 3px 0 var(--line); cursor: pointer; font: inherit; color: inherit; }
+.choice:hover { background: #fff6e0; transform: translate(-1px, -1px); }
+.choice b { font-size: 16px; } .choice span { font-size: 13px; color: var(--muted); }
+.howto { padding-inline-start: 20px; line-height: 1.7; }
+.altgroup { border-top: 2px dashed #eadbc2; padding-top: 8px; margin-top: 8px; }
+.alt { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; }
+.alt img, .alt .noart { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--line); object-fit: cover; display: grid; place-items: center; background: #fff; }
+.alt div { display: flex; flex-direction: column; min-width: 0; }
+.alt div b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+.helpbar { text-align: center; margin: 0 0 10px; } a.choice { text-decoration: none; }

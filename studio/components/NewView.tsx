@@ -2,6 +2,9 @@
 import { Px } from "./Doodles";
 import { useRef, useState } from "react";
 
+type Alt = { kind: "show" | "episode" | "library"; title: string; show?: string; art?: string; link: string; why: string };
+type AltRes = { url: string; title: string; author: string; alts: Alt[] };
+const YT = /^https?:\/\/(?:[\w-]+\.)?(youtube\.com|youtu\.be)\//i;
 type Up = { key: string; name: string; size: number; pct: number; pathname?: string; error?: string; ctl?: AbortController };
 const MB = (n: number) => (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + "MB";
 
@@ -12,6 +15,10 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
+  const [ytPop, setYtPop] = useState<null | "ask" | "local" | "search">(null);
+  const [alts, setAlts] = useState<AltRes[] | null>(null);
+  const [altErr, setAltErr] = useState("");
+  const ytLinks = links.split(/\s+/).filter((x) => YT.test(x));
   const yt = /youtu/i.test(links);
   const sp = /open\.spotify\.com\/(track|album|playlist|artist)/i.test(links);
   const uploading = ups.some((u) => !u.pathname && !u.error);
@@ -39,16 +46,87 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   }
   const removeUp = (key: string) => setUps((u) => { u.find((x) => x.key === key)?.ctl?.abort(); return u.filter((x) => x.key !== key); });
 
-  async function go() {
-    setErr(""); setBusy(true);
+  async function go(force = false) {
+    if (!force && ytLinks.length) { setYtPop("ask"); return; }
+    setYtPop(null); setErr(""); setBusy(true);
     const files = done.map((u) => ({ pathname: u.pathname, name: u.name, size: u.size }));
     const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links, files }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setBusy(false); return setErr(d.error || "משהו השתבש"); }
     location.href = `/jobs/${d.id}`;
   }
+  async function searchAlts() {
+    setYtPop("search"); setAlts(null); setAltErr("");
+    const r = await fetch("/api/alternatives", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: ytLinks.join("\n") }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return setAltErr(d.error || "החיפוש נכשל");
+    setAlts(d.results || []);
+  }
+  /** Puts the chosen source in place of the YouTube link. */
+  function useAlt(ytUrl: string, a: Alt) {
+    if (a.kind === "library") { window.open(a.link, "_blank"); return; }
+    setLinks((l) => l.split("\n").map((line) => (line.trim() === ytUrl ? a.link : line)).join("\n"));
+    setAlts((x) => (x || []).filter((r) => r.url !== ytUrl));
+  }
+  const left = (alts || []).length;
+
   return (
     <div className="wrap">
+      {ytPop && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) setYtPop(null); }}>
+          <div className="modalbox">
+            <button className="x" onClick={() => setYtPop(null)} aria-label="סגירה">✕</button>
+            {ytPop === "ask" && <>
+              <h3>▶️ את התוכן מיוטיוב אי אפשר להוריד דרך האתר</h3>
+              <p className="muted small">יוטיוב חוסמת הורדות משרתים, והתנאים שלה לא מאפשרים להוריד את התוכן. {ytLinks.length > 1 ? `יש כאן ${ytLinks.length} קישורים מיוטיוב.` : ""} יש שתי דרכים להמשיך:</p>
+              <div className="choices">
+                <button className="choice" onClick={searchAlts}>
+                  <b>🔎 לחפש במקורות אחרים</b>
+                  <span>נחפש את אותו תוכן בפודקאסטים ובספרייה, במקורות שמאפשרים הורדה. עובד גם מהטלפון.</span>
+                </button>
+                <button className="choice" onClick={() => setYtPop("local")}>
+                  <b>💻 להוריד מקומית</b>
+                  <span>תוכנה קטנה שרצה על המחשב שלכם ומורידה משם. צריך מחשב Windows. התוכן נשאר רק אצלכם.</span>
+                </button>
+              </div>
+            </>}
+            {ytPop === "local" && <>
+              <h3>💻 הורדה מקומית</h3>
+              <ol className="howto">
+                <li>ממשיכים ליצירת הכרטיס. בעמוד הבא יופיע כפתור <b>"⬇️ הורדת העוזר"</b>.</li>
+                <li>מורידים את הקובץ במחשב Windows ולוחצים עליו לחיצה כפולה. אם Windows שואל, בוחרים "הפעל בכל זאת".</li>
+                <li>נפתח חלון שחור קטן. משאירים אותו פתוח, והעמוד באתר יראה "העוזר מחובר" ויתחיל להוריד.</li>
+                <li>כשהכל עלה ל-Yoto אפשר לסגור את החלון. בפעם הבאה אותו קובץ עובד שוב.</li>
+              </ol>
+              <p className="muted small">🔒 ההורדה נעשית מהמחשב שלכם, לשימוש שלכם. כרטיסים מיוטיוב לא נכנסים לספרייה המשותפת.</p>
+              <div className="row"><button className="btn primary" onClick={() => go(true)}>להמשיך →</button><button className="btn ghost" onClick={() => setYtPop("ask")}>חזרה</button></div>
+            </>}
+            {ytPop === "search" && <>
+              <h3>🔎 חיפוש במקורות אחרים</h3>
+              {altErr && <div className="err">{altErr}</div>}
+              {!alts && !altErr && <p className="muted"><span className="spin" /> מחפשים בפודקאסטים ובספרייה…</p>}
+              {alts && left === 0 && <div className="okbox small">✅ כל הקישורים מיוטיוב הוחלפו במקורות שאפשר להוריד מהם.</div>}
+              {alts?.map((r) => (
+                <div key={r.url} className="altgroup">
+                  <p className="small"><b dir="auto">{r.title}</b>{r.author && <span className="muted"> · {r.author}</span>}</p>
+                  {r.alts.length ? r.alts.map((a) => (
+                    <div key={a.link} className="alt">
+                      {a.art ? <img src={a.art} alt="" /> : <span className="noart">{a.kind === "library" ? "📚" : "🎙️"}</span>}
+                      <div><b dir="auto">{a.title}</b><span className="muted small" dir="auto">{a.show ? `${a.show} · ` : ""}{a.why}</span></div>
+                      <button className="btn sm primary" onClick={() => useAlt(r.url, a)}>{a.kind === "library" ? "לספרייה ↗" : "להשתמש"}</button>
+                    </div>
+                  )) : <p className="muted small">😕 לא מצאתי את זה במקור אחר. אפשר להוריד מקומית, או להסיר את הקישור.</p>}
+                </div>
+              ))}
+              <div className="row" style={{ marginTop: 10 }}>
+                {alts && left === 0 ? <button className="btn primary" onClick={() => go(true)}>מצאו לי את התוכן →</button>
+                  : <button className="btn ghost" onClick={() => setYtPop("local")}>💻 להוריד מקומית את מה שנשאר</button>}
+                <button className="btn ghost" onClick={() => setYtPop(null)}>סגירה</button>
+              </div>
+            </>}
+          </div>
+        </div>
+      )}
       <div className="steps">
         <div className="step now"><div className="b">1</div>קישורים</div>
         <div className="step"><div className="b">2</div>איסוף</div>
@@ -65,7 +143,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
         <div className="chips">
           <span>🎙️ פודקאסט: RSS, Spotify או Apple Podcasts</span><span>📖 עמוד עם סיפורים להאזנה</span><span>🎵 קישור לקובץ MP3</span><span>▶️ יוטיוב: סרטון, פלייליסט, ערוץ</span>
         </div>
-        {yt && <div className="note small">▶️ <b>לקישורי יוטיוב</b> צריך את "העוזר" הקטן במחשב שלכם (Windows). בשלב הבא תוכלו להוריד אותו בלחיצה ולהפעיל אותו בלחיצה כפולה.</div>}
+        {yt && <div className="note small">▶️ <b>יוטיוב:</b> את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים, או להוריד אותו מקומית מהמחשב. <button className="linkbtn" onClick={searchAlts}>לחפש עכשיו</button></div>}
         {sp && <div className="note small">🎧 שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
 
         <label>📁 קבצים מהמכשיר</label>
@@ -92,7 +170,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
         <p className="muted small">🔒 הקבצים נשמרים באחסון פרטי, ונמחקים מיד אחרי שהם עולים ל-Yoto.</p>
         {err && <div className="err">{err}</div>}
         <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn primary big" onClick={go} disabled={busy || uploading || (!links.trim() && !done.length) || !yoto}>
+          <button className="btn primary big" onClick={() => go()} disabled={busy || uploading || (!links.trim() && !done.length) || !yoto}>
             {busy ? <span className="spin" /> : uploading ? "מחכים שההעלאה תסתיים…" : "מצאו לי את התוכן →"}
           </button>
           <a className="btn ghost" href="/home">ביטול</a>

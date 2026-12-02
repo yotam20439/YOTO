@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import HelpPopup, { type Trouble } from "./HelpPopup";
 import FlipCard, { type CardData } from "./FlipCard";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
@@ -238,6 +239,10 @@ export default function JobView({ id }: { id: string }) {
   const [done, setDone] = useState<CardData[]>([]);
   const [missing, setMissing] = useState(false);
   const reviewing = useRef(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const progress = useRef({ sig: "", at: Date.now() });
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
   async function load() {
     const r = await fetch(`/api/jobs/${id}`);
     if (r.status === 401) return (location.href = "/");
@@ -267,10 +272,28 @@ export default function JobView({ id }: { id: string }) {
   const inc = v.items.filter((i) => i.included);
   const ready = inc.filter((i) => i.status === "ready").length;
   const failed = inc.filter((i) => i.status === "error").length;
+  // trouble: no files, failures once everything settled, or no progress for 15 minutes (unless waiting for the helper)
+  const sig = `${st}|${v.items.map((i) => i.status).join(",")}|${v.cards.map((c) => c.status).join(",")}|${v.sources.map((s) => s.status).join(",")}`;
+  if (progress.current.sig !== sig) progress.current = { sig, at: Date.now() };
+  const settled = inc.length > 0 && inc.every((i) => ["ready", "error"].includes(i.status)) && !v.cards.some((c) => c.status === "building");
+  const errs = [...new Set([...v.sources.filter((s) => s.status === "error").map((s) => s.error), ...inc.filter((i) => i.status === "error").map((i) => `${i.title}: ${i.error}`), ...v.cards.filter((c) => c.status === "error").map((c) => `${c.title}: ${c.error}`)].filter(Boolean))] as string[];
   const ytOpen = st === "resolving" ? v.sources.filter((s) => s.kind === "youtube" && ["needs_helper", "listing"].includes(s.status)).length : inc.filter((i) => i.kind === "youtube" && !["ready", "error"].includes(i.status)).length;
+
+  const waitingHelper = ytOpen > 0;
+  const stuck = ["resolving", "processing"].includes(st) && !waitingHelper && now - progress.current.at > 15 * 60_000;
+  const reason: Trouble["reason"] | null = st === "empty" ? "empty" : (settled && failed > 0) || v.cards.some((c) => c.status === "error") ? "failed" : stuck ? "stuck" : null;
+  const trouble: Trouble = { reason: reason || "failed", jobId: id, title: v.job.title, errors: errs };
+  if (reason && !helpOpen) {
+    const k = `ys_help_${id}_${reason}`;
+    let seen = false;
+    try { seen = !!localStorage.getItem(k); if (!seen) localStorage.setItem(k, "1"); } catch {}
+    if (!seen) setTimeout(() => setHelpOpen(true), 600);
+  }
 
   return (
     <div className="wrap">
+      <HelpPopup trouble={trouble} open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {reason && <p className="helpbar"><button className="linkbtn" onClick={() => setHelpOpen(true)}>💬 משהו לא עבד? כתבו לי</button></p>}
       <Steps at={at} />
       {st === "needs_yoto" && (
         <div className="err">החיבור ל-Yoto פג. <a href={`/api/yoto/connect?back=/jobs/${id}`}><b>לחצו כאן כדי להתחבר מחדש</b></a>, וההעלאה תמשיך מאיפה שעצרה.</div>
