@@ -42,8 +42,15 @@ export async function createUser(email: string, name: string, pw: string): Promi
 }
 
 export async function verifyLogin(email: string, pw: string): Promise<User> {
-  const row = await one("select * from users where email=$1", [email.trim().toLowerCase()]);
-  if (!row || !(await checkPassword(pw, row.pass_hash))) throw new Error("המייל או הסיסמה לא נכונים");
+  email = email.trim().toLowerCase();
+  // guessing passwords: after 8 wrong tries for one email, wait 15 minutes
+  const fails = await one("select count(*)::int as n from events where type='login_fail' and path=$1 and ts > now() - interval '15 minutes'", [email]);
+  if (Number(fails?.n) >= 8) throw new Error("יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה");
+  const row = await one("select * from users where email=$1", [email]);
+  if (!row || !(await checkPassword(pw, row.pass_hash))) {
+    await q("insert into events(type,path) values('login_fail',$1)", [email]).catch(() => {});
+    throw new Error("המייל או הסיסמה לא נכונים");
+  }
   return { id: row.id, email: row.email, name: row.name, helper_key: row.helper_key };
 }
 

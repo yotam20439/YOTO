@@ -153,7 +153,7 @@ export async function stats(includeAdmin: boolean) {
         from us) x`);
 
   const recent = (views: boolean) => W(`select e.ts, e.type, e.path, e.meta, e.visitor, u.name from ev e left join users u on u.id=e.user_id
-    ${views ? "" : "where e.type <> 'pageview'"} order by e.ts desc limit 200`);
+    ${views ? "" : "where e.type not in ('pageview','login_fail')"} order by e.ts desc limit 200`);
 
   return {
     kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, loved, libAdds, ret,

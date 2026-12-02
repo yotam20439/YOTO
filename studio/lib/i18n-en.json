@@ -508,5 +508,6 @@
 "סיסמה": "Password",
 "סיסמה (לפחות 6 תווים)": "Password (at least 6 characters)",
 "נתקעתם? כתבו לי ואעזור לכם לפתור את הבעיה. ההודעה כבר תכלול את הפרטים שצריך.": "Stuck? Write to me and I'll help you sort it out. The message already includes the details needed.",
-"היי,": "Hi,"
+"היי,": "Hi,",
+"יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה": "Too many tries. You can try again in 15 minutes"
 }

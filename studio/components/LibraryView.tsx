@@ -176,7 +176,7 @@ function LinksEdit({ e, onDone }: { e: Entry; onDone: () => void }) {
   async function save() { await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: v }) }); onDone(); }
   if (!open) return <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: 6 }} onClick={() => setOpen(true)}>🔒 קישורים</button>;
   return (
-    <div style={{ marginTop: 8, textAlign: "right" }}>
+    <div style={{ marginTop: 8, textAlign: "start" }}>
       {e.hidden && <p className="small" style={{ margin: "0 0 4px" }}><b>🔒 מוסתר: לא נמצא קישור מקור.</b></p>}
       <textarea value={v} onChange={(x) => setV(x.target.value)} placeholder="קישור למקור של הכרטיס" style={{ minHeight: 60, direction: "ltr", fontSize: 12 }} />
       <button className="btn primary small" style={{ width: "100%", marginTop: 4, padding: 6 }} onClick={save}>שמירה ופרסום</button>

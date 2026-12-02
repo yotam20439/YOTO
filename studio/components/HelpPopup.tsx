@@ -31,7 +31,7 @@ export default function HelpPopup({ trouble, open, onClose }: { trouble: Trouble
         {trouble.errors.length > 0 && <div className="note small">{trouble.errors.slice(0, 3).map((e, i) => <div key={i}>• {e}</div>)}</div>}
         <div className="choices">
           {!c && <p className="muted"><span className="spin" /></p>}
-          {mail && <a className="choice" href={mail}><b>✉️ לכתוב לי במייל</b><span dir="ltr" style={{ textAlign: "right" }}>{c!.email}</span></a>}
+          {mail && <a className="choice" href={mail}><b>✉️ לכתוב לי במייל</b><span dir="ltr" style={{ alignSelf: "flex-start" }}>{c!.email}</span></a>}
           {c?.facebook && <a className="choice" href={c.facebook} target="_blank" rel="noopener"><b>💬 לכתוב לי בפייסבוק</b><span>נפתח בחלון חדש</span></a>}
         </div>
         <div className="row" style={{ marginTop: 12 }}><button className="btn ghost" onClick={onClose}>לא עכשיו</button></div>
