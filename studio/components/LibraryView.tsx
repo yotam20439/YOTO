@@ -19,11 +19,14 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => setList(d.cards || [])).catch(() => setList([]));
   useEffect(() => { const h = setTimeout(() => load(text), 250); return () => clearTimeout(h); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [text]);
 
-  async function add(e: Entry) {
+  const [picker, setPicker] = useState<{ e: Entry; on: boolean[] } | null>(null);
+  async function add(e: Entry, only?: number[]) {
     if (!loggedIn) return (location.href = "/?next=/library");
     if (!yoto) return (location.href = "/api/yoto/connect?back=/library");
-    setBusy(e.id); setErr("");
-    const r = await fetch(`/api/library/${e.id}/add`, { method: "POST" });
+    // a ready card with several tracks: choose which to take first
+    if (!only && e.kind === "ready" && e.tracks.length > 1) return setPicker({ e, on: e.tracks.map(() => true) });
+    setPicker(null); setBusy(e.id); setErr("");
+    const r = await fetch(`/api/library/${e.id}/add`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(only && only.length < e.tracks.length ? { only } : {}) });
     const d = await r.json().catch(() => ({}));
     setBusy(null);
     if (!r.ok) return setErr(d.error || "ההוספה נכשלה");
@@ -53,8 +56,36 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (!confirm(`להוריד את "${e.title}" מהספרייה? מי שכבר הוסיף אותו ישאיר אותו אצלו.`)) return;
     await fetch(`/api/library/${e.id}`, { method: "DELETE" }); load();
   }
+  const picked = picker ? picker.on.filter(Boolean).length : 0;
   return (
     <div className="wrap">
+      {picker && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setPicker(null); }}>
+          <div className="modalbox">
+            <button className="x" onClick={() => setPicker(null)} aria-label="סגירה">✕</button>
+            <h3>אילו רצועות להוסיף?</h3>
+            <p className="muted small">"{picker.e.title}" · אפשר להוריד רצועות שלא מתאימות לכם, והכרטיס ייבנה רק עם השאר.</p>
+            <div className="row" style={{ gap: 8, margin: "6px 0" }}>
+              <button className="chipbtn" onClick={() => setPicker({ ...picker, on: picker.on.map(() => true) })}>לבחור הכל</button>
+              <button className="chipbtn" onClick={() => setPicker({ ...picker, on: picker.on.map(() => false) })}>לנקות</button>
+            </div>
+            <ul className="tracks pick">
+              {picker.e.tracks.map((t, i) => (
+                <li key={i} onClick={() => setPicker({ ...picker, on: picker.on.map((v, k) => (k === i ? !v : v)) })} className={picker.on[i] ? "" : "off"}>
+                  <input type="checkbox" checked={picker.on[i]} readOnly />
+                  {t.icon && <img src={`/api/img/icon/${encodeURIComponent(t.icon)}`} alt="" />}
+                  <span className="t">{t.title}</span>
+                  {t.duration > 0 && <span className="dur">{Math.round(t.duration / 60)} דק׳</span>}
+                </li>
+              ))}
+            </ul>
+            <div className="row" style={{ marginTop: 12 }}>
+              <button className="btn primary" disabled={!picked} onClick={() => add(picker.e, picker.on.map((v, i) => (v ? i : -1)).filter((i) => i >= 0))}>➕ להוסיף {picked === picker.on.length ? "את כל הכרטיס" : `${picked} רצועות`}</button>
+              <button className="btn ghost" onClick={() => setPicker(null)}>ביטול</button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="hero" style={{ paddingTop: 4 }}>
         <Parade names={["chest", "star", "bear", "moon", "rabbit", "notes", "rainbow"]} size={46} />
         <h1>ספריית כרטיסים מוכנים 📚</h1>

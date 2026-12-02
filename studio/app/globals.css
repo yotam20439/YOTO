@@ -426,3 +426,7 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .reqlist .a { display: flex; gap: 6px; }
 .pickrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pickrow select { flex: 1 1 200px; padding: 8px; border: 2px solid var(--line); border-radius: 10px; font: inherit; }
+.tracks.pick li { cursor: pointer; gap: 10px; }
+.tracks.pick li.off { opacity: .45; }
+.tracks.pick li img { width: 26px; height: 26px; image-rendering: pixelated; }
+.tracks.pick input { width: 18px; height: 18px; accent-color: #ff5c8a; }

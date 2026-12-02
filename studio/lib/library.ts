@@ -101,16 +101,17 @@ export async function unpublish(entryId: string, userId: string, admin: boolean)
  * Adds a library card to the user's own Yoto: a snapshot goes straight to processing (no questions asked),
  * a links entry starts the usual flow with a review step. Returns the new job id.
  */
-export async function addToUser(entryId: string, userId: string): Promise<{ jobId: string; review: boolean }> {
+export async function addToUser(entryId: string, userId: string, only?: number[]): Promise<{ jobId: string; review: boolean }> {
+  const keep = only?.length ? new Set(only.map(Number)) : null;
   const r = await one("select * from library where id=$1 and not hidden", [entryId]);
   if (!r) throw new Error("הכרטיס כבר לא בספרייה");
   const e = row(r);
   await q("update library set adds=adds+1 where id=$1", [entryId]);
   // Best: our own saved copy of the audio (Vercel Blob)
-  const saved = await fromStored(r, e, userId).catch((err) => { console.error("from stored", err); return null; });
+  const saved = await fromStored(r, e, userId, keep).catch((err) => { console.error("from stored", err); return null; });
   if (saved) return { jobId: saved, review: false };
   // Next: copy the audio straight from the creator's own card in Yoto — nothing is fetched from the source again
-  const copied = await copyFromOwner(r, e, userId).catch((err) => { console.error("copy from owner", err); return null; });
+  const copied = await copyFromOwner(r, e, userId, keep).catch((err) => { console.error("copy from owner", err); return null; });
   if (copied) return { jobId: copied, review: false };
   if (!e.tracks?.length) {
     const jobId = await createJob(userId, e.links || [], e.title);
@@ -122,6 +123,7 @@ export async function addToUser(entryId: string, userId: string): Promise<{ jobI
   const sid = newId("s_");
   await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `library:${entryId}`, `מהספרייה: ${e.title}`]);
   for (const [i, t] of e.tracks.entries()) {
+    if (keep && !keep.has(i)) continue;
     const yt = t.kind === "youtube" || isYouTube(t.url);
     const icon = t.icon && (t.icon.startsWith("y:") || ICON_NAMES.includes(t.icon)) ? t.icon : null;
     await q(`insert into items(id,job_id,source_id,pos,card_idx,title,url,kind,duration,included,status,icon)
@@ -133,36 +135,38 @@ export async function addToUser(entryId: string, userId: string): Promise<{ jobI
 }
 
 /** A ready job + card for a library entry, with one track per given url (icons by position, the entry's cover). */
-async function snapshotJob(r: any, e: LibEntry, userId: string, list: { url: string; title?: string; duration?: number }[]) {
+async function snapshotJob(r: any, e: LibEntry, userId: string, list: { url: string; title?: string; duration?: number }[], keep: Set<number> | null = null) {
   const names = e.tracks?.length ? e.tracks : e.preview || [];
   const jobId = newId("j_");
   await q("insert into jobs(id,user_id,title,status) values($1,$2,$3,'processing')", [jobId, userId, e.title]);
   const sid = newId("s_");
   await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `library:${e.id}`, `מהספרייה: ${e.title}`]);
+  let pos = 0;
   for (const [i, t] of list.entries()) {
+    if (keep && !keep.has(i)) continue;
     const ic = (names[i] as any)?.icon as string | null | undefined;
     const icon = ic && (ic.startsWith("y:") || ic.startsWith("p:") || ICON_NAMES.includes(ic)) ? ic : null;
     await q(`insert into items(id,job_id,source_id,pos,card_idx,title,url,kind,duration,included,status,icon)
              values($1,$2,$3,$4,0,$5,$6,'online',$7,true,'pending',$8)`,
-      [newId("i_"), jobId, sid, i + 1, (names[i] as any)?.title || t.title || `רצועה ${i + 1}`, t.url, Math.round(t.duration || 0), icon]);
+      [newId("i_"), jobId, sid, ++pos, (names[i] as any)?.title || t.title || `רצועה ${i + 1}`, t.url, Math.round(t.duration || 0), icon]);
   }
   await q("insert into cards(id,job_id,user_id,idx,title,theme,photo,exact_cover) values($1,$2,$3,0,$4,$5,$6,true)", [newId("c_"), jobId, userId, e.title, e.theme, r.cover_png]);
   return jobId;
 }
 
-async function fromStored(r: any, e: LibEntry, userId: string): Promise<string | null> {
+async function fromStored(r: any, e: LibEntry, userId: string, keep: Set<number> | null = null): Promise<string | null> {
   const st = storedOf(r);
   if (r.store_state !== "saved" || !st.length) return null;
-  return snapshotJob(r, e, userId, st.map((s) => ({ url: `libblob:${s.path}`, title: s.title, duration: s.duration })));
+  return snapshotJob(r, e, userId, st.map((s) => ({ url: `libblob:${s.path}`, title: s.title, duration: s.duration })), keep);
 }
 
-async function copyFromOwner(r: any, e: LibEntry, userId: string): Promise<string | null> {
+async function copyFromOwner(r: any, e: LibEntry, userId: string, keep: Set<number> | null = null): Promise<string | null> {
   const cardId = await ownerCard(r);
   if (!cardId || !(await yoto.isConnected(r.owner))) return null;
   const tracks = await yoto.playableTracks(r.owner, cardId);
   if (!tracks.length || tracks.some((t) => !/^https?:\/\//.test(t.url))) return null;
   // the signed URL expires, so each item points at the creator's card and the upload step asks Yoto for a fresh one
-  return snapshotJob(r, e, userId, tracks.map((t, i) => ({ url: `yotocopy:${r.owner}:${cardId}:${i}`, title: t.title, duration: t.duration })));
+  return snapshotJob(r, e, userId, tracks.map((t, i) => ({ url: `yotocopy:${r.owner}:${cardId}:${i}`, title: t.title, duration: t.duration })), keep);
 }
 
 export async function libraryCover(id: string) {
