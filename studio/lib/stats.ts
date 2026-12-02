@@ -107,6 +107,16 @@ export async function stats(includeAdmin: boolean) {
       select s.error, substring(s.url from '^https?://(?:www\\.)?([^/:]+)') from sources s join jobs j on j.id=s.job_id
       where s.status='error' and j.created_at > now() - interval '30 days' and j.user_id <> all($1::text[])
     ) x where coalesce(e,'') <> '' group by 1 order by n desc limit 8`, [ids]);
+  // the links themselves, so each failure can be looked at and fixed
+  const failedLinks = await q(`select s.url, s.error, to_char(j.created_at at time zone '${TZ}', 'DD/MM HH24:MI') as at, us.name from sources s join jobs j on j.id=s.job_id left join users us on us.id=j.user_id
+      where s.status='error' and j.created_at > now() - interval '30 days' and j.user_id <> all($1::text[]) order by j.created_at desc limit 40`, [ids]);
+  const stuckJobs = await q(`select j.id, j.status, to_char(j.created_at at time zone '${TZ}', 'DD/MM HH24:MI') as at, us.name,
+      (select string_agg(s.url, ' ') from sources s where s.job_id=j.id) as urls,
+      (select count(*) from items i where i.job_id=j.id and i.included) as n,
+      (select string_agg(distinct i.status, ', ') from items i where i.job_id=j.id and i.included) as item_states,
+      (select max(i.error) from items i where i.job_id=j.id and i.status='error') as err
+    from jobs j left join users us on us.id=j.user_id where j.status not in ('done','empty','review') and j.updated_at < now() - interval '2 hours'
+      and j.created_at > now() - interval '30 days' and j.user_id <> all($1::text[]) order by j.created_at desc limit 20`, [ids]);
   const hostOk = await q(`select host, count(*) filter (where status='ready') as ok, count(*) filter (where status='error') as bad from (
       select i.status, case when i.url like 'libblob:%' or i.url like 'yotocopy:%' then 'ספרייה' when i.url like 'blob:%' then 'קובץ מהטלפון'
         else substring(i.url from '^https?://(?:www\\.)?([^/:]+)') end as host
@@ -156,7 +166,7 @@ export async function stats(includeAdmin: boolean) {
     ${views ? "" : "where e.type not in ('pageview','login_fail')"} order by e.ts desc limit 200`);
 
   return {
-    kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, loved, libAdds, ret,
+    kpi, users, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret,
     people: people.map((p: any) => ({ ...p, stage: stage(p) }) as any), recent, excluded: ids.length > 0,
   };
 }

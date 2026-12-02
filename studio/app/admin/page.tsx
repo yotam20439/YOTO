@@ -36,7 +36,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   };
 
   const S = await stats(all);
-  const { kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, loved, libAdds, ret, people } = S;
+  const { kpi, users, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret, people } = S;
   const recent = await S.recent(views);
   const st = await storeStats();
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
@@ -146,6 +146,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             {errors.length ? <table className="tbl"><thead><tr><th>שגיאה</th><th>פעמים</th><th>איפה</th></tr></thead>
               <tbody>{errors.map((e, i) => <tr key={i}><td dir="auto" className="small">{e.msg}</td><td>{n(e.n)}</td><td dir="ltr" className="small">{(e.hosts || []).filter(Boolean).join(", ")}</td></tr>)}</tbody></table>
               : <p className="muted small">🎉 אין שגיאות בחודש האחרון.</p>}
+            {failedLinks.length > 0 && <details style={{ marginTop: 12 }}><summary className="small"><b>🔗 הקישורים שנכשלו ({failedLinks.length})</b></summary>
+              <table className="tbl"><tbody>{failedLinks.map((f: any, i: number) => <tr key={i}><td className="small">
+                <a href={f.url} target="_blank" rel="noreferrer" dir="ltr" style={{ wordBreak: "break-all" }}>{String(f.url).slice(0, 110)}</a>
+                <div className="muted">{f.at} · {f.name || "?"} · {String(f.error || "").slice(0, 90)}</div></td></tr>)}</tbody></table></details>}
+            {stuckJobs.length > 0 && <details style={{ marginTop: 8 }}><summary className="small"><b>⏳ הניסיונות שנתקעו ({stuckJobs.length})</b></summary>
+              <table className="tbl"><tbody>{stuckJobs.map((j: any) => <tr key={j.id}><td className="small">
+                <b>{j.status}</b> · {j.at} · {j.name || "?"} · {j.n} רצועות ({j.item_states || "—"})
+                <div dir="ltr" className="muted" style={{ wordBreak: "break-all" }}>{String(j.urls || "").slice(0, 140)}</div>
+                {j.err && <div className="muted">{String(j.err).slice(0, 100)}</div>}</td></tr>)}</tbody></table></details>}
           </div>
         </div>
 
