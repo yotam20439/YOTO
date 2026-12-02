@@ -4,6 +4,8 @@ import { dueCards, checkCard } from "@/lib/follow";
 import { internalSecret } from "@/lib/auth";
 import { kick } from "@/lib/kick";
 import { track } from "@/lib/track";
+import { q } from "@/lib/db";
+import { alertTrouble } from "@/lib/push";
 
 export const maxDuration = 300;
 
@@ -23,6 +25,9 @@ export async function GET(req: Request) {
       if (n) kick(origin, c.job_id);
     } catch (e) { console.error("follow check", c.id, e); }
   }
+  // creations stuck for over two hours: let the admin know (once per job)
+  for (const j of await q("select id from jobs where status in ('resolving','processing') and updated_at < now() - interval '2 hours' and not coalesce(alerted,false) limit 20"))
+    await alertTrouble(j.id, "היצירה נתקעה כבר יותר משעתיים");
   after(() => track("follow_round", { visitor: null, meta: { checked, added } }));
   return json({ checked, added });
 }

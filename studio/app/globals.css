@@ -405,3 +405,10 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .rec-time { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 60px; }
 .rec-done { display: grid; gap: 10px; padding: 12px; border: 2.5px solid var(--line); border-radius: 16px; background: #fff; }
 .rec-done audio { width: 100%; }
+
+/* app install + notifications */
+.install { position: relative; display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; margin: 0 0 16px; padding: 12px 44px 12px 14px; background: #fff; border: 2.5px solid var(--line); border-radius: 18px; box-shadow: 4px 4px 0 var(--line); }
+.install img { width: 52px; height: 52px; border-radius: 12px; }
+.install div { display: flex; flex-direction: column; gap: 2px; }
+.install .x { position: absolute; top: 8px; left: 8px; border: 0; background: none; font-weight: 800; cursor: pointer; font-size: 16px; }
+.notify { margin: 4px 0 12px; }

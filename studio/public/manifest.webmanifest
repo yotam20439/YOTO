@@ -1,0 +1,17 @@
+{
+  "name": "Yoto Studio",
+  "short_name": "Yoto Studio",
+  "description": "כרטיסי Yoto מפודקאסטים, סיפורים ושירים – בלחיצה",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/home?from=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff6e4",
+  "theme_color": "#ff5c8a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

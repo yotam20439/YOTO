@@ -1,4 +1,5 @@
 import { readStored } from "./shelf-store";
+import { notify, alertTrouble } from "./push";
 import { autoThemes } from "./variety";
 import { track } from "./track";
 import { q, one, newId } from "./db";
@@ -105,7 +106,12 @@ async function maybeReview(jobId: string) {
   const job = await one("select status from jobs where id=$1", [jobId]);
   if (job?.status !== "resolving") return;
   const items = await one("select count(*)::int as n from items where job_id=$1 and status<>'skipped'", [jobId]);
-  if (!Number(items?.n)) { await q("update jobs set status='empty' where id=$1", [jobId]); return; }
+  if (!Number(items?.n)) {
+    await q("update jobs set status='empty' where id=$1", [jobId]);
+    const err = (await one("select error from sources where job_id=$1 and status='error' and error<>'' limit 1", [jobId]))?.error;
+    await alertTrouble(jobId, `לא נמצאו קבצים${err ? ` (${err})` : ""}`);
+    return;
+  }
   await planCards(jobId);
   await q("update jobs set status='review', updated_at=now() where id=$1", [jobId]);
 }
@@ -237,10 +243,15 @@ async function buildCards(userId: string, jobId: string) {
     const items = (await q("select * from items where job_id=$1 and included and card_idx=$2 order by pos", [jobId, c.idx])) as ItemRow[];
     if (items.some((x) => !["ready", "error"].includes(x.status))) continue;
     const ready = items.filter((x) => x.status === "ready");
-    if (!ready.length) { await q("update cards set status='error', error='אף רצועה לא עלתה' where id=$1", [c.id]); continue; }
+    if (!ready.length) { await q("update cards set status='error', error='אף רצועה לא עלתה' where id=$1", [c.id]); await alertTrouble(jobId, "אף רצועה לא עלתה"); continue; }
     await q("update cards set status='building' where id=$1", [c.id]);
     await publishCard(userId, c, ready);
     await track("card_done", { userId, meta: { title: c.title, tracks: ready.length } });
+    const bad = items.filter((x) => x.status === "error");
+    if (bad.length) await alertTrouble(jobId, `${bad.length} רצועות נכשלו: ${bad[0].error || ""}`);
+    await notify(userId, c.follow
+      ? { title: "🎧 פרק חדש בכרטיס!", body: `"${c.title}" התעדכן ב-Yoto עם פרקים חדשים.`, url: `/cards/${c.id}`, tag: `card-${c.id}` }
+      : { title: "הכרטיס מוכן! 🎉", body: `"${c.title}" מחכה לכם באפליקציית Yoto.${bad.length ? ` (${bad.length} רצועות לא עלו)` : ""}`, url: `/jobs/${jobId}`, tag: `card-${c.id}` });
     const j = await one("select share from jobs where id=$1", [jobId]);
     if (j?.share) {
       // the user ticked "share with the community": the finished card goes straight to the library

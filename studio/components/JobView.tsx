@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import HelpPopup, { type Trouble } from "./HelpPopup";
+import { NotifyButton } from "./AppBits";
 import FlipCard, { type CardData } from "./FlipCard";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
@@ -331,6 +332,7 @@ export default function JobView({ id }: { id: string }) {
         <>
           <h1>{st === "done" ? "הכרטיס מוכן! 🎉" : "מעלים ל-Yoto ומעצבים…"}</h1>
           {st !== "done" && <p className="muted">אפשר לסגור את הדף ולחזור אחר כך. העבודה ממשיכה ברקע{ytOpen ? ", חוץ מהורדות היוטיוב שצריכות את העוזר במחשב" : ""}.</p>}
+          {st !== "done" && <NotifyButton />}
           {st !== "done" && (
             <div className="panel">
               <div className="row between"><b>{ready} מתוך {inc.length} רצועות עלו</b>{failed > 0 && <span className="pill bad">{failed} נכשלו</span>}</div>

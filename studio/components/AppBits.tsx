@@ -1,0 +1,80 @@
+"use client";
+import { useEffect, useState } from "react";
+
+const isIOS = () => typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = () => typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as any).standalone === true);
+const pushable = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+/** Registers the service worker once per page load (notifications, install as an app). */
+export function SW() {
+  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
+  return null;
+}
+
+function b64ToBytes(s: string) {
+  const pad = "=".repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+
+/** 🔔 "Tell me when it's ready": turns on notifications for this device. */
+export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס מוכן", compact = false }: { label?: string; compact?: boolean }) {
+  const [st, setSt] = useState<"loading" | "off" | "on" | "busy" | "blocked" | "ios" | "none">("loading");
+  useEffect(() => {
+    (async () => {
+      if (!pushable()) return setSt(isIOS() && !standalone() ? "ios" : "none");
+      if (Notification.permission === "denied") return setSt("blocked");
+      const d = await fetch("/api/push").then((r) => r.json()).catch(() => ({}));
+      if (!d.key) return setSt("none");
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      setSt(sub && d.on ? "on" : "off");
+    })();
+  }, []);
+  async function on() {
+    setSt("busy");
+    try {
+      const { key } = await fetch("/api/push").then((r) => r.json());
+      const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("/sw.js"));
+      await navigator.serviceWorker.ready;
+      if ((await Notification.requestPermission()) !== "granted") return setSt("blocked");
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
+      const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON() }) });
+      setSt(r.ok ? "on" : "off");
+    } catch { setSt("off"); }
+  }
+  if (st === "loading" || st === "none") return null;
+  if (st === "on") return compact ? null : <p className="small muted notify">🔔 ההתראות פועלות במכשיר הזה.</p>;
+  if (st === "blocked") return compact ? null : <p className="small muted notify">🔕 ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר.</p>;
+  if (st === "ios") return compact ? null : <p className="small muted notify">🔔 באייפון אפשר לקבל התראות אחרי שמוסיפים את האתר למסך הבית (שיתוף ← "הוספה למסך הבית").</p>;
+  return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" /> : label}</button>;
+}
+
+/** 📲 Install as an app: the browser's own prompt where there is one, a short how-to on iPhone. */
+export function InstallBanner() {
+  const [evt, setEvt] = useState<any>(null);
+  const [ios, setIos] = useState(false);
+  const [hide, setHide] = useState(true);
+  useEffect(() => {
+    if (standalone()) return;
+    try { if (localStorage.getItem("ys_install_hide")) return; } catch {}
+    setHide(false);
+    setIos(isIOS());
+    const h = (e: any) => { e.preventDefault(); setEvt(e); };
+    window.addEventListener("beforeinstallprompt", h);
+    return () => window.removeEventListener("beforeinstallprompt", h);
+  }, []);
+  const close = () => { setHide(true); try { localStorage.setItem("ys_install_hide", "1"); } catch {} };
+  if (hide || (!evt && !ios)) return null;
+  return (
+    <div className="install">
+      <img src="/icon-192.png" alt="" />
+      <div>
+        <b>📲 Yoto Studio כאפליקציה</b>
+        <span className="small muted">{ios ? <>בספארי: לוחצים על כפתור השיתוף <b>⬆️</b> ← <b>"הוספה למסך הבית"</b>. ככה גם מקבלים התראות.</> : "אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
+      </div>
+      {evt && <button className="btn primary sm" onClick={async () => { evt.prompt(); await evt.userChoice.catch(() => null); setEvt(null); close(); }}>להתקין</button>}
+      <button className="x" onClick={close} aria-label="סגירה">✕</button>
+    </div>
+  );
+}

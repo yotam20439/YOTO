@@ -1,4 +1,5 @@
 "use client";
+import { InstallBanner, NotifyButton } from "./AppBits";
 import { Px } from "./Doodles";
 import { useEffect, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
@@ -58,6 +59,7 @@ export default function HomeView() {
         </div>
       )}
 
+      {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && (
         <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/library">📚 מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
