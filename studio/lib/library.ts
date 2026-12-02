@@ -11,6 +11,14 @@ import { ownerCard, storedOf, forget } from "./shelf-store";
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
 export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; owner: string; updated_at: number; hidden: boolean };
 
+/** YouTube content can't go on the shelf: YouTube's terms forbid downloading and redistributing it. */
+export const isYtUrl = (u: string) => /(^|\/\/|\.)(youtube\.com|youtu\.be|music\.youtube\.com)\b/i.test(String(u || ""));
+export const isYtEntry = (r: { tracks?: any; links?: any }) => {
+  const p = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
+  return p(r.tracks).some((t) => t?.kind === "youtube" || isYtUrl(t?.url)) || p(r.links).some((l) => isYtUrl(l));
+};
+const NO_YT = "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. את הכרטיס עצמו אפשר להמשיך לשמוע אצלכם.";
+
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
 const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), owner: r.owner, updated_at: Number(r.updated_at || 0) });
 
@@ -25,14 +33,16 @@ export async function shareInfo(userId: string, cardId: string) {
   if (!card) return null;
   const items = await q("select title, url, kind, icon, duration from items where job_id=$1 and card_idx=$2 and included and status='ready' order by pos", [card.job_id, card.idx]);
   const private_ = items.filter((i) => String(i.url).startsWith("blob:")).length;
+  const youtube = items.filter((i) => i.kind === "youtube" || isYtUrl(i.url)).length;
   const entry = await one("select id, hidden from library where source_card=$1", [cardId]);
-  return { card, items, shareable: card.status === "done" && items.length > 0 && private_ === 0, privateCount: private_, shared: entry && !entry.hidden ? entry.id : null };
+  return { card, items, shareable: card.status === "done" && items.length > 0 && private_ === 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null };
 }
 
 /** Publishes (or refreshes) a snapshot of one of the user's cards. Uploaded files and personal photos are never shared. */
 export async function publishCard(userId: string, cardId: string, about = "") {
   const info = await shareInfo(userId, cardId);
   if (!info) throw new Error("הכרטיס לא נמצא");
+  if (info.youtubeCount) throw new Error(NO_YT);
   if (!info.shareable) throw new Error(info.privateCount ? "בכרטיס יש קבצים שהעליתם מהמכשיר, ואותם אי אפשר לשתף. אפשר לשתף רק כרטיסים שכל הרצועות שלהם מגיעות ממקור ציבורי." : "אפשר לשתף רק כרטיס שכבר נוצר");
   const { card, items } = info;
   const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
@@ -49,6 +59,8 @@ export async function publishCard(userId: string, cardId: string, about = "") {
 
 /** An entry made from links (for cards made outside the site): adding it runs the normal flow with a review step. */
 export async function publishLinks(userId: string, title: string, about: string, theme: string | null, links: string[]) {
+  links = links.filter((l) => !isYtUrl(l));
+  if (!links.length) throw new Error(NO_YT);
   const id = newId("l_");
   theme = theme || (await autoThemes(userId, [title]))[0];
   const cover = await drawCover(title, theme, [], [title, about]);
@@ -146,7 +158,7 @@ export async function libraryCover(id: string) {
 }
 
 export async function setLinks(entryId: string, links: string[], title?: string, about?: string) {
-  const clean = links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x)).slice(0, 20);
+  const clean = links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x) && !isYtUrl(x)).slice(0, 20);
   await q("update library set links=$2, hidden=$3, title=coalesce($4,title), about=coalesce($5,about), updated_at=$6 where id=$1",
     [entryId, JSON.stringify(clean), clean.length === 0, title?.trim() || null, about ?? null, Date.now()]);
 }
@@ -269,7 +281,7 @@ export async function importFromYoto(userId: string, links: string[]): Promise<I
   })).filter(Boolean) as PC[];
 
   // match each link to the card whose track names it shares the most words with
-  const todo = [...new Set(links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x) && !used.has(x)))];
+  const todo = [...new Set(links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x) && !used.has(x) && !isYtUrl(x)))];
   const described = await pool(todo, 4, describeLink);
   const cardWords = pcs.map((p) => [p.title, ...p.preview.map((x) => x.title)].map(words));
   const extra: { url: string; title: string }[] = [];

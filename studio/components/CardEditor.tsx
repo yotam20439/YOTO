@@ -18,7 +18,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [del, setDel] = useState(false);
   const [alsoYoto, setAlsoYoto] = useState(true);
-  const [share, setShare] = useState<{ shareable: boolean; privateCount: number; shared: string | null } | null>(null);
+  const [share, setShare] = useState<{ shareable: boolean; privateCount: number; youtubeCount?: number; shared: string | null } | null>(null);
   const [about, setAbout] = useState("");
   const [shareMsg, setShareMsg] = useState("");
   async function doShare(on: boolean) {
@@ -121,7 +121,8 @@ export default function CardEditor({ id }: { id: string }) {
             <b>🌍 שיתוף בספרייה</b>
             <p className="muted small" style={{ margin: "2px 0 6px" }}>
               {share.shared ? <>הכרטיס מופיע ב<a href="/library">ספריית הכרטיסים המוכנים</a>. אחרי שמירה של שינויים לוחצים "עדכון בספרייה".</>
-                : share.shareable ? "הכרטיס עבד לכם? שתפו אותו, וכל אחד יוכל להוסיף אותו ל-Yoto שלו בלחיצה. משותפים רק השמות, האייקונים, הכריכה והקישורים. תמונה אישית לא משותפת."
+                : share.shareable ? <>הכרטיס עבד לכם? שתפו אותו, וחברים רשומים באתר יוכלו להוסיף אותו ל-Yoto שלהם בלחיצה. תמונה אישית לא משותפת.<br /><b>שתפו רק תוכן שמותר להפיץ:</b> פודקאסטים ציבוריים, תוכן שיצרתם בעצמכם, או תוכן שקיבלתם עליו אישור. לא מוזיקה מסחרית.</>
+                : share.youtubeCount ? "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. הכרטיס נשאר אצלכם כרגיל."
                 : share.privateCount ? `אי אפשר לשתף את הכרטיס הזה: ${share.privateCount} מהרצועות הן קבצים שהעליתם מהמכשיר.` : "אפשר לשתף אחרי שהכרטיס נוצר."}
             </p>
             {share.shareable && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}

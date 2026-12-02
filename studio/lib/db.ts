@@ -74,6 +74,7 @@ const SCHEMA = [
   `alter table library add column if not exists store_state text default 'pending'`,
   `alter table library add column if not exists store_at bigint default 0`,
   `alter table library add column if not exists store_error text`,
+  `update library set hidden=true where not hidden and (coalesce(tracks::text,'') ~* '"kind": ?"youtube"|youtube\\.com|youtu\\.be' or coalesce(links::text,'') ~* 'youtube\\.com|youtu\\.be')`,
   `create table if not exists yoto_icons (
      media_id text primary key, title text not null default '', tags jsonb, url text, fetched bigint not null)`,
   `create index if not exists items_job on items(job_id, pos)`,

@@ -71,7 +71,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           ))}
         </div>
       )}
-      <p className="muted small" style={{ marginTop: 20, textAlign: "center" }}>🔒 בספרייה משותפים רק השמות, האייקונים, הכריכה והקישורים למקורות ציבוריים. קבצים שהעליתם ותמונות אישיות לא משותפים אף פעם.</p>
+      <p className="muted small" style={{ marginTop: 20, textAlign: "center" }}>🔒 הספרייה פתוחה רק למשתמשים רשומים. נכנסים אליה רק פודקאסטים ציבוריים ותוכן שמותר לשתף. כרטיסים מיוטיוב, קבצים שהעליתם ותמונות אישיות לא משותפים. רואים כאן משהו שלא אמור להיות? כתבו לנו ונוריד אותו.</p>
     </div>
   );
 }

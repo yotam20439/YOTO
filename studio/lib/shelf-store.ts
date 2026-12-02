@@ -111,6 +111,7 @@ async function saveOne(r: any): Promise<void> {
 
 /** Keeps the shelf under the budget: the least added cards give their copy back (they're then copied from Yoto). */
 export async function trim() {
+  for (const r of await q("select id from library where hidden and stored is not null")) await forget(r.id);
   let used = await usedBytes();
   if (used <= BUDGET) return;
   for (const r of await q("select id, stored_bytes from library where store_state='saved' order by adds asc, created_at desc")) {
@@ -146,7 +147,8 @@ export function kickStore(origin: string) {
   after(async () => {
     const busy = await one("select 1 from library where store_state='saving' and store_at > $1 limit 1", [Date.now() - STALE_MS]);
     const waiting = await one("select 1 from library where not hidden and store_state='pending' limit 1");
-    if (busy || (!waiting && (await usedBytes()) <= BUDGET)) return;
+    const orphan = await one("select 1 from library where hidden and stored is not null limit 1");
+    if (busy || (!waiting && !orphan && (await usedBytes()) <= BUDGET)) return;
     try { await fetch(`${base}/api/library/store`, { method: "POST", headers: { "x-internal": internalSecret() }, signal: AbortSignal.timeout(8000) }); } catch {}
   });
 }

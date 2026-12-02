@@ -12,6 +12,7 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   const text = new URL(req.url).searchParams.get("q") || "";
   const u = await currentUser().catch(() => null);
+  if (!u) return fail("צריך להתחבר כדי לראות את הספרייה", 401);
   const admin = !!u && isAdmin(u.email);
   const list = await listLibrary(text, admin);
   kickStore(originOf(req));

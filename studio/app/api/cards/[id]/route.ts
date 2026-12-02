@@ -24,7 +24,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const { card, tracks } = d;
   const share = await shareInfo(u.id, card.id).catch(() => null);
   return json({
-    share: share ? { shareable: share.shareable, privateCount: share.privateCount, shared: share.shared } : null,
+    share: share ? { shareable: share.shareable, privateCount: share.privateCount, youtubeCount: share.youtubeCount, shared: share.shared } : null,
     id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, status: card.status, updated: Number(card.updated_at || 0),
     tracks: tracks.map((t) => ({ id: t.id, title: t.title, icon: t.icon, duration: t.duration, included: t.included })),
   });
