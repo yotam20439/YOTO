@@ -10,3 +10,23 @@ export function kick(origin: string, jobId: string) {
     } catch {}
   });
 }
+
+/**
+ * Work that stopped: a job with server-side work left (links to read, uploads, Yoto still converting)
+ * that nothing has touched for 3 minutes, because the chain of background slices broke. Any visit to the
+ * site wakes up one such job, at most once a minute for the whole site.
+ */
+export async function kickStale(origin: string) {
+  const { one } = await import("./db");
+  const now = Date.now();
+  const gate = await one(`insert into kv(k,v) values('stale_kick',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 60_000]);
+  if (!gate) return;
+  const j = await one(`select j.id from jobs j where j.status in ('resolving','processing') and coalesce(j.ticked_at,0) < $1 and j.last_tick < $2
+      and j.created_at > now() - interval '3 days'
+      and ((j.status='resolving' and exists (select 1 from sources s where s.job_id=j.id and s.status='pending'))
+        or (j.status='processing' and exists (select 1 from items i where i.job_id=j.id and i.included and (i.status in ('uploading','transcoding') or (i.kind='online' and i.status='pending'))))
+        or (j.status='processing' and exists (select 1 from cards c where c.job_id=j.id and c.status in ('planned','building'))
+            and not exists (select 1 from items i where i.job_id=j.id and i.included and i.status not in ('ready','error'))))
+      order by coalesce(j.ticked_at,0) limit 1`, [now - 180_000, now - 55_000]);
+  if (j) kick(origin, j.id);
+}

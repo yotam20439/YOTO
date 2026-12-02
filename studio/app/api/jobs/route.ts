@@ -29,6 +29,7 @@ export async function GET() {
   const jobs = await q(
     `select j.id, j.title, j.status, j.created_at,
        (select count(*)::int from items i where i.job_id=j.id and i.included) as total,
+       (exists (select 1 from sources s where s.job_id=j.id and s.status in ('needs_helper','listing')) or exists (select 1 from items i where i.job_id=j.id and i.included and i.status in ('waiting_helper','downloading','uploading_local'))) as helper,
        (select count(*)::int from items i where i.job_id=j.id and i.included and i.status in ('ready','error')) as done
      from jobs j where j.user_id=$1 order by j.created_at desc limit 30`,
     [u.id],

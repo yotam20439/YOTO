@@ -135,6 +135,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                 ["🔌 לא חיברו Yoto", n(jobs.needs_yoto), "wait"],
                 ["🔍 לא נמצא שמע בקישור", n(jobs.empty), "bad"],
                 ["⏳ נתקעו", n(jobs.stuck), "bad"],
+                ["▶️ מחכים לעוזר יוטיוב במחשב", n(jobs.helper_wait), "wait"],
                 ["🔄 עדיין רצים", n(jobs.running), "run"],
               ];
               const tech = n(jobs.done) + n(jobs.empty) + n(jobs.stuck);

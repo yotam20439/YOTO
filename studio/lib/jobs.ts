@@ -269,7 +269,7 @@ async function finishIfDone(jobId: string) {
 /** One slice of work. Returns true if more work can be done right away (the caller schedules another tick). */
 export async function tick(jobId: string): Promise<boolean> {
   const start = Date.now();
-  const lock = await one("update jobs set last_tick=$2 where id=$1 and last_tick < $3 returning *", [jobId, start, start - 55_000]);
+  const lock = await one("update jobs set last_tick=$2, ticked_at=$2 where id=$1 and last_tick < $3 returning *", [jobId, start, start - 55_000]);
   if (!lock) return false;
   const job = lock;
   try {

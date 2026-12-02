@@ -95,7 +95,8 @@ export async function stats(includeAdmin: boolean) {
       count(*) filter (where j.status in ('resolving','processing') and j.updated_at >= now() - interval '2 hours') as running,
       count(*) filter (where j.status='done' and exists (select 1 from items i where i.job_id=j.id and i.included and i.status='error')) as done_partial,
       count(*) filter (where j.status='done' and exists (select 1 from cards c where c.job_id=j.id and c.status='error')) as done_card_err,
-      count(*) filter (where j.status not in ('done','empty','review') and j.updated_at < now() - interval '2 hours') as stuck,
+      count(*) filter (where j.status not in ('done','empty','review') and j.updated_at < now() - interval '2 hours' and not (exists (select 1 from sources s where s.job_id=j.id and s.status in ('needs_helper','listing')) or exists (select 1 from items i where i.job_id=j.id and i.included and i.status in ('waiting_helper','downloading','uploading_local')))) as stuck,
+      count(*) filter (where j.status not in ('done','empty','review') and (exists (select 1 from sources s where s.job_id=j.id and s.status in ('needs_helper','listing')) or exists (select 1 from items i where i.job_id=j.id and i.included and i.status in ('waiting_helper','downloading','uploading_local')))) as helper_wait,
       (select count(*) from cards c where c.status='error' and c.created_at > now() - interval '30 days' and c.user_id <> all($1::text[])) as card_err,
       (select count(*) from items i join jobs jj on jj.id=i.job_id where i.status='error' and jj.created_at > now() - interval '30 days' and jj.user_id <> all($1::text[])) as item_err
     from jobs j where j.created_at > now() - interval '30 days' and j.user_id <> all($1::text[])`, [ids]);
@@ -115,7 +116,7 @@ export async function stats(includeAdmin: boolean) {
       (select count(*) from items i where i.job_id=j.id and i.included) as n,
       (select string_agg(distinct i.status, ', ') from items i where i.job_id=j.id and i.included) as item_states,
       (select max(i.error) from items i where i.job_id=j.id and i.status='error') as err
-    from jobs j left join users us on us.id=j.user_id where j.status not in ('done','empty','review') and j.updated_at < now() - interval '2 hours'
+    from jobs j left join users us on us.id=j.user_id where j.status not in ('done','empty','review') and j.updated_at < now() - interval '2 hours' and not (exists (select 1 from sources s where s.job_id=j.id and s.status in ('needs_helper','listing')) or exists (select 1 from items i where i.job_id=j.id and i.included and i.status in ('waiting_helper','downloading','uploading_local')))
       and j.created_at > now() - interval '30 days' and j.user_id <> all($1::text[]) order by j.created_at desc limit 20`, [ids]);
   const hostOk = await q(`select host, count(*) filter (where status='ready') as ok, count(*) filter (where status='error') as bad from (
       select i.status, case when i.url like 'libblob:%' or i.url like 'yotocopy:%' then 'ספרייה' when i.url like 'blob:%' then 'קובץ מהטלפון'

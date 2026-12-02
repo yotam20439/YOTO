@@ -9,7 +9,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const AUDIO_RE = /\.(mp3|m4a|aac|ogg|oga|wav)(\?|#|$)/i;
 
 export function isYouTube(url: string) {
-  return /(^|\.)youtube\.com\/|youtu\.be\//i.test(url);
+  return /(^|[./])youtube\.com\/|youtu\.be\//i.test(url);
 }
 export function isAudioUrl(url: string) {
   try { return AUDIO_RE.test(new URL(url).pathname) || /\/audio\.mp3/i.test(url); } catch { return false; }
@@ -163,6 +163,42 @@ async function mapLimit<T, R>(arr: T[], n: number, fn: (t: T) => Promise<R>): Pr
 }
 
 
+/**
+ * Links we know a better address for:
+ * - Pijama Library's old age-group pages (now empty) → the podcasts page, keeping that age's stories
+ * - an Omny playlist page → its RSS feed
+ */
+const PJ_AGE: Record<string, string> = { "קטנטנים-בוגרים": "קטנטנים", "קטנטנים-פעוטות": "מעונות|פעוטות|קטנטנים", "גנים-צעירים": "גנים", "גנים-בוגרים": "גנים", "כיתות": "כיתות" };
+export function betterLink(url: string): string {
+  try {
+    const u = new URL(url);
+    if (/(^|\.)pjisrael\.org$/.test(u.hostname)) {
+      const m = decodeURIComponent(u.pathname).match(/^\/agegroup\/([^/]+)/);
+      if (m) {
+        const slug = m[1];
+        const only = PJ_AGE[slug] || Object.entries(PJ_AGE).find(([k]) => slug.startsWith(k.split("-")[0]))?.[1] || slug.split("-")[0];
+        return `https://www.pjisrael.org/all-podcasts/#only=${only}`;
+      }
+    }
+    if (/(^|\.)omnycontent\.com$/.test(u.hostname) && /^\/d\/playlist\/[^/]+\/[^/]+\/[^/]+\/?$/.test(u.pathname)) {
+      return `https://www.omnycontent.com${u.pathname.replace(/\/$/, "")}/podcast.rss`;
+    }
+  } catch {}
+  return url;
+}
+
+/** Sites whose audio plays in a JavaScript player we can't read: their public podcast feeds. */
+const SITE_FEEDS: Record<string, string[]> = {
+  "adamtsair.co.il": ["https://feed.podbean.com/adamtsair/feed.xml", "https://feed.podbean.com/adamtsair-story/feed.xml"],
+};
+/** Podbean players on a page whose audio we couldn't read: the podcast's own Podbean feed, from links on the page. */
+function podbeanFeeds(html: string, url: string): string[] {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const known = SITE_FEEDS[host] || [];
+  const subs = [...html.matchAll(/https?:\/\/([a-z0-9-]+)\.podbean\.com/gi)].map((x) => x[1].toLowerCase()).filter((x) => !["www", "mcdn", "pbcdn1", "feed", "imglogo", "deow9bq0xqvbj"].includes(x));
+  return [...new Set([...known, ...subs.map((x) => `https://feed.podbean.com/${x}/feed.xml`)])];
+}
+
 type Dir = { name: string; feed: string };
 /** Looks a podcast up in Apple's public podcast directory (free, no key) and returns its RSS feed. */
 async function findFeed(name: string): Promise<Dir | null> {
@@ -181,6 +217,21 @@ async function findFeed(name: string): Promise<Dir | null> {
   return null;
 }
 
+/** An episode by its name, in Apple's podcast directory: the feed of the podcast it belongs to. */
+async function findEpisode(name: string): Promise<Dir | null> {
+  const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  for (const country of ["IL", "US"]) {
+    try {
+      const r = await fetch(`https://itunes.apple.com/search?media=podcast&entity=podcastEpisode&limit=10&country=${country}&term=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(10_000) });
+      if (!r.ok) continue;
+      const d: any = await r.json();
+      const hit = (d.results || []).find((x: any) => x.feedUrl && (norm(x.trackName || "") === norm(name) || norm(x.trackName || "").includes(norm(name))));
+      if (hit) return { name: hit.collectionName, feed: hit.feedUrl };
+    } catch {}
+  }
+  return null;
+}
+
 /** Spotify / Apple Podcasts links → the podcast's own public RSS feed (Spotify audio itself is DRM-protected). */
 async function viaDirectory(url: string): Promise<{ feed: string; name: string; episode?: string } | { error: string } | null> {
   const sp = url.match(/open\.spotify\.com\/(?:intl-\w+\/)?(show|episode|track|album|playlist|artist)\//);
@@ -193,9 +244,10 @@ async function viaDirectory(url: string): Promise<{ feed: string; name: string; 
       if (sp[1] === "episode") {
         episode = show;
         // the episode page names its show in the page title: "<episode> - <show> | Podcast on Spotify"
-        try { const t = (await fetchText(url)).text.match(/<title>([^<]+)<\/title>/i)?.[1] || ""; const m = t.split(/\s+[-–|]\s+/); if (m.length > 1) show = m[1]; } catch {}
+        try { const t = (await fetchText(url)).text.match(/<title>([^<]+)<\/title>/i)?.[1] || ""; const m = t.split(/\s+[-–|]\s+/); if (m.length > 1 && !/^(spotify|web player|podcast on spotify)$/i.test(m[1].trim())) show = m[1]; } catch {}
       }
-      const f = show && (await findFeed(show));
+      // the show's name; else (an episode) the episode's own name in Apple's directory, which also names its show
+      const f = (show && show !== episode && (await findFeed(show))) || (episode && (await findEpisode(episode))) || (show && (await findFeed(show)));
       if (f) return { feed: f.feed, name: f.name, episode };
       return { error: `לא מצאתי פיד ציבורי לפודקאסט "${show || "הזה"}". כנראה שהוא בלעדי ל-Spotify, ותוכן כזה מוגן בהגנת העתקה.` };
     } catch { return { error: "לא הצלחתי לקרוא את הקישור מ-Spotify. נסו להדביק קישור לעמוד של הפודקאסט עצמו." }; }
@@ -237,7 +289,8 @@ export async function resolveSource(input: string): Promise<Resolved> {
 const norm = (x: string) => String(x || "").replace(/[\u0591-\u05C7]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 
 async function resolveAll(input: string): Promise<Resolved> {
-  const url = input.trim();
+  const url = betterLink(input.trim());
+  if (url !== input.trim() && url.includes("#only=")) return resolveSource(url);
   if (isYouTube(url)) {
     const label = /list=RD/.test(url) ? "מיקס רדיו ביוטיוב" : /list=/.test(url) ? "פלייליסט ביוטיוב" : /\/(@|channel\/|c\/|user\/)/.test(url) ? "ערוץ יוטיוב" : "סרטון יוטיוב";
     return { kind: "youtube", label };
@@ -259,6 +312,7 @@ async function resolveAll(input: string): Promise<Resolved> {
     return { kind: "online", label: "קובץ שמע", items: [{ title: titleFromUrl(url), url, duration: 0, bytes: await headSize(url) }] };
   }
   const first = await fetchText(url);
+  if (first.final !== url && /open\.spotify\.com|podcasts\.apple\.com/.test(first.final)) return resolveAll(first.final);
   const feed = parseFeed(first.text);
   if (feed) return { kind: "online", label: feed.title ? `פודקאסט: ${feed.title}` : "פודקאסט", items: feed.items };
 
@@ -277,6 +331,18 @@ async function resolveAll(input: string): Promise<Resolved> {
     const rss = first.text.match(/<link[^>]+type=["']application\/rss\+xml["'][^>]+href=["']([^"']+)/i)?.[1];
     if (rss) {
       try { const f = parseFeed((await fetchText(abs(rss, first.final))).text); if (f?.items.length) items = f.items; } catch {}
+    }
+  }
+  if (!items.length) {
+    const feeds = podbeanFeeds(first.text, first.final);
+    if (feeds.length && /podbean\.com\/player/i.test(first.text) || SITE_FEEDS[new URL(first.final).hostname.replace(/^www\./, "")]) {
+      const all: FoundItem[] = [];
+      for (const f of feeds.slice(0, 3)) { try { all.push(...(parseFeed((await fetchText(f)).text)?.items || [])); } catch {} }
+      // a page about one story: just that episode, when its name is in a feed
+      const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+      const t = norm(pageTitle(first.text).split(/\s+[-–|]\s+/)[0] || "");
+      const one = t.length > 3 ? all.filter((x) => { const n = norm(x.title.split("|")[0]); return n && (n === t || t.includes(n) || n.includes(t)); }) : [];
+      items = one.length ? one : all;
     }
   }
   if (!items.length) {

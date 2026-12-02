@@ -9,6 +9,8 @@ const YT = /^https?:\/\/(?:[\w-]+\.)?(youtube\.com|youtu\.be)\//i;
 type Up = { key: string; name: string; size: number; pct: number; pathname?: string; error?: string; ctl?: AbortController };
 const MB = (n: number) => (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + "MB";
 
+const SP_MUSIC = /(open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist|artist)\/)/i;
+
 export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   const [links, setLinks] = useState("");
   const [ups, setUps] = useState<Up[]>([]);
@@ -21,7 +23,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   const [altErr, setAltErr] = useState("");
   const ytLinks = links.split(/\s+/).filter((x) => YT.test(x));
   const yt = /youtu/i.test(links);
-  const sp = /open\.spotify\.com\/(track|album|playlist|artist)/i.test(links);
+  const sp = SP_MUSIC.test(links);
   const uploading = ups.some((u) => !u.pathname && !u.error);
   const done = ups.filter((u) => u.pathname);
 
@@ -49,9 +51,12 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
 
   async function go(force = false) {
     if (!force && ytLinks.length) { setYtPop("ask"); return; }
+    // Spotify music can't be downloaded: leave those links out instead of letting the attempt fail
+    const keep = links.split(/\s+/).filter((x) => x && !SP_MUSIC.test(x));
+    if (!keep.length && !done.length) return setErr("קישורים לשירים, אלבומים ופלייליסטים מ-Spotify לא יעבדו: הם מוגנים בהגנת העתקה. פודקאסטים מ-Spotify כן עובדים, ומוזיקה שיש לכם אפשר להעלות כקבצים.");
     setYtPop(null); setErr(""); setBusy(true);
     const files = done.map((u) => ({ pathname: u.pathname, name: u.name, size: u.size }));
-    const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links, files }) });
+    const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: keep.join("\n"), files }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setBusy(false); return setErr(d.error || "משהו השתבש"); }
     location.href = `/jobs/${d.id}`;
@@ -140,12 +145,12 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
       {!yoto && <div className="note">לפני שמתחילים צריך לחבר את חשבון ה-Yoto. <a href="/api/yoto/connect?back=/new"><b>חיבור עכשיו</b></a></div>}
       <div className="panel">
         <label style={{ marginTop: 0 }}>🔗 קישורים</label>
-        <textarea value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://open.spotify.com/show/...\nhttps://www.kan.org.il/content/kids/...\nhttps://www.youtube.com/playlist?list=..."} />
+        <textarea value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://open.spotify.com/show/...\nhttps://podcasts.apple.com/...\nhttps://www.kan.org.il/content/kids/..."} />
         <div className="chips">
-          <span>🎙️ פודקאסט: RSS, Spotify או Apple Podcasts</span><span>📖 עמוד עם סיפורים להאזנה</span><span>🎵 קישור לקובץ MP3</span><span>▶️ יוטיוב: סרטון, פלייליסט, ערוץ</span>
+          <span>🎙️ פודקאסט: RSS, Spotify או Apple Podcasts</span><span>📖 עמוד עם סיפורים להאזנה</span><span>🎵 קישור לקובץ MP3</span><span>🎤 הקלטה שלכם</span>
         </div>
         {yt && <div className="note small">▶️ <b>יוטיוב:</b> את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים, או להוריד אותו מקומית מהמחשב. <button className="linkbtn" onClick={searchAlts}>לחפש עכשיו</button></div>}
-        {sp && <div className="note small">🎧 שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
+        {sp && <div className="note small">🎧 שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
 
         <label>📁 קבצים מהמכשיר</label>
         <div className={`dropzone${over ? " over" : ""}`} onClick={() => pick.current?.click()}

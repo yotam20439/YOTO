@@ -151,7 +151,6 @@
 "יוטיוב:": "YouTube:",
 "את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים, או להוריד אותו מקומית מהמחשב.": "this content can't be downloaded through the site. When you continue we'll offer to look for it in other sources, or to download it locally from a computer.",
 "לחפש עכשיו": "Search now",
-"🎧 שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.": "🎧 Songs, albums and playlists on Spotify are copy-protected, so they can't be downloaded. Spotify podcasts do work. Music you own can be uploaded as files below.",
 "📁 קבצים מהמכשיר": "📁 Files from your device",
 "גררו לכאן קבצי שמע": "Drag audio files here",
 ", או לחצו לבחירה מהמחשב או מהטלפון": ", or tap to choose from your computer or phone",
@@ -509,5 +508,14 @@
 "סיסמה (לפחות 6 תווים)": "Password (at least 6 characters)",
 "נתקעתם? כתבו לי ואעזור לכם לפתור את הבעיה. ההודעה כבר תכלול את הפרטים שצריך.": "Stuck? Write to me and I'll help you sort it out. The message already includes the details needed.",
 "היי,": "Hi,",
-"יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה": "Too many tries. You can try again in 15 minutes"
+"יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה": "Too many tries. You can try again in 15 minutes",
+"🎧 שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.": "🎧 Songs, albums and playlists from Spotify are copy-protected, so they can't be downloaded and will be left out. Spotify podcasts do work. Music you own can be uploaded as files below.",
+"🎤 הקלטה שלכם": "🎤 Your own recording",
+"קישורים לשירים, אלבומים ופלייליסטים מ-Spotify לא יעבדו: הם מוגנים בהגנת העתקה. פודקאסטים מ-Spotify כן עובדים, ומוזיקה שיש לכם אפשר להעלות כקבצים.": "Links to songs, albums and playlists on Spotify won't work: they're copy-protected. Spotify podcasts do work, and music you own can be uploaded as files.",
+"▶️ מחכה לעוזר ליוטיוב במחשב": "▶️ Waiting for the YouTube helper on your computer",
+"▶️ מחכים לעוזר יוטיוב במחשב": "▶️ Waiting for the YouTube helper",
+"עוד אף כרטיס לא קיבל ❤️.": "No card has a ❤️ yet.",
+"עוד אף כרטיס לא נוסף.": "No card has been added yet.",
+"לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן.": "Tap the heart on a card you love, and it shows up here.",
+"כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן.": "Cards friends added to their Yoto show up here."
 }

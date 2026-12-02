@@ -13,7 +13,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
-  const [sort, setSort] = useState<"likes" | "adds" | "new">("likes");
+  const [sort, setSort] = useState<"likes" | "adds" | "new">("new");
   const [burst, setBurst] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => setList(d.cards || [])).catch(() => setList([]));
@@ -40,7 +40,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     const d = await r.json().catch(() => ({}));
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
-  const shown = (list || []).slice().sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) ||
+  // "most loved" shows only cards with hearts, "most added" only cards someone added
+  const shown = (list || []).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -94,19 +95,23 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       <div className="panel" style={{ padding: 14 }}>
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, שבת, חיות, שירים…" />
         <div className="sorts" role="group" aria-label="מיון">
-          {([["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"], ["new", "🆕 חדשים"]] as const).map(([k, l]) => (
+          {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
             <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}>{l}</button>
           ))}
         </div>
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
-      {admin && <AdminImport onDone={() => load()} />}
-      {admin && <AdminAdd onDone={() => load()} />}
+      {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} /></div>}
       {list === null ? <p style={{ textAlign: "center", marginTop: 30 }}><span className="spin" /></p> : list.length === 0 ? (
         <div className="panel" style={{ textAlign: "center" }}>
           <p><b>{text ? "לא נמצא כרטיס כזה." : "הספרייה עוד ריקה."}</b></p>
           <p className="muted small">יצרתם כרטיס שאתם אוהבים? בעמוד העריכה של הכרטיס יש כפתור "🌍 שיתוף בספרייה".</p>
+        </div>
+      ) : !shown.length ? (
+        <div className="panel" style={{ textAlign: "center" }}>
+          <p><b>{sort === "likes" ? "עוד אף כרטיס לא קיבל ❤️." : "עוד אף כרטיס לא נוסף."}</b></p>
+          <p className="muted small">{sort === "likes" ? "לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן." : "כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן."} <button className="linkbtn" onClick={() => setSort("new")}>לכל הכרטיסים</button></p>
         </div>
       ) : (
         <div className="gallery libgrid">
@@ -157,7 +162,7 @@ function AdminImport({ onDone }: { onDone: () => void }) {
     setMsg(`✅ ${d.snapshots} כרטיסים מהאתר, ${d.fromYoto.length} כרטיסים מה-Yoto (מהמחשב), ${d.extraLinks} כרטיסים מקישורים בודדים.` + (need ? ` ל-${need} כרטיסים לא נמצא קישור. הם מסומנים בקו מקווקו, ואפשר להדביק להם קישור.` : "") + (d.errors?.length ? ` שגיאות: ${d.errors.join(" · ")}` : ""));
     onDone();
   }
-  if (!open) return <p style={{ textAlign: "center" }}><button className="btn primary" onClick={() => setOpen(true)}>🔒 מנהל: ייבוא כל הכרטיסים שלי מ-Yoto</button></p>;
+  if (!open) return <button className="btn primary" onClick={() => setOpen(true)}>🔒 מנהל: ייבוא כל הכרטיסים שלי מ-Yoto</button>;
   return (
     <div className="panel">
       <h3 style={{ marginTop: 0 }}>ייבוא הכרטיסים שלי לספרייה</h3>
@@ -196,7 +201,7 @@ function AdminAdd({ onDone }: { onDone: () => void }) {
     if (!r.ok) return setMsg(d.error || "נכשל");
     setF({ title: "", about: "", links: "", theme: "" }); setOpen(false); onDone();
   }
-  if (!open) return <p style={{ textAlign: "center" }}><button className="btn ghost" onClick={() => setOpen(true)}>🔒 מנהל: הוספת כרטיס מקישורים</button></p>;
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>🔒 מנהל: הוספת כרטיס מקישורים</button>;
   return (
     <div className="panel">
       <h3 style={{ marginTop: 0 }}>הוספת כרטיס לספרייה מקישורים</h3>

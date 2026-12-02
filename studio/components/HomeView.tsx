@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
 
 type Me = { name: string; yoto: boolean; helperOnline: boolean };
-type Job = { id: string; title: string; status: string; total: number; done: number };
+type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
 const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
 
 export default function HomeView() {
@@ -71,7 +71,9 @@ export default function HomeView() {
             <a key={j.id} href={`/jobs/${j.id}`} className="panel" style={{ display: "block", textDecoration: "none" }}>
               <div className="row between">
                 <b>{j.title || "כרטיס חדש"}</b>
-                <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>
+                {j.helper && !me?.helperOnline
+                  ? <span className="pill wait">▶️ מחכה לעוזר ליוטיוב במחשב</span>
+                  : <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>}
               </div>
               {j.status === "processing" && j.total > 0 && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${Math.round((100 * j.done) / j.total)}%` }} /></div>}
             </a>
