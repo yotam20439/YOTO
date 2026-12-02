@@ -90,6 +90,11 @@ export async function stats(includeAdmin: boolean) {
   const [jobs] = await q(`select count(*) as total,
       count(*) filter (where j.status='done') as done,
       count(*) filter (where j.status='empty') as empty,
+      count(*) filter (where j.status='review') as review,
+      count(*) filter (where j.status='needs_yoto') as needs_yoto,
+      count(*) filter (where j.status in ('resolving','processing') and j.updated_at >= now() - interval '2 hours') as running,
+      count(*) filter (where j.status='done' and exists (select 1 from items i where i.job_id=j.id and i.included and i.status='error')) as done_partial,
+      count(*) filter (where j.status='done' and exists (select 1 from cards c where c.job_id=j.id and c.status='error')) as done_card_err,
       count(*) filter (where j.status not in ('done','empty','review') and j.updated_at < now() - interval '2 hours') as stuck,
       (select count(*) from cards c where c.status='error' and c.created_at > now() - interval '30 days' and c.user_id <> all($1::text[])) as card_err,
       (select count(*) from items i join jobs jj on jj.id=i.job_id where i.status='error' and jj.created_at > now() - interval '30 days' and jj.user_id <> all($1::text[])) as item_err

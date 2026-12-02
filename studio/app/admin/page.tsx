@@ -122,6 +122,24 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
               <div className="kpi c4"><b>{n(jobs.stuck)}</b><span>נתקעו</span></div>
               <div className="kpi c4"><b>{n(jobs.item_err)}</b><span>רצועות שנכשלו</span></div>
             </div>
+            <h4 style={{ margin: "14px 0 6px" }}>איפה כל ניסיון נגמר<Tip text="כל קישור שהודבק נספר פעם אחת, לפי המקום שבו הוא עומד עכשיו. &quot;עצרו בבחירת רצועות&quot; ו&quot;לא חיברו Yoto&quot; הם אנשים שלא סיימו, לא תקלה. &quot;הצלחה טכנית&quot; סופרת רק את מה שהגיע לשלב שבו האתר עובד לבד." /></h4>
+            {(() => {
+              const t = n(jobs.total) || 1, partial = Math.max(n(jobs.done_partial), n(jobs.done_card_err));
+              const rows: [string, number, string][] = [
+                ["✅ הצליחו במלואם", n(jobs.done) - partial, "ok"],
+                ["🟡 הצליחו, חלק מהרצועות לא עלו", partial, "run"],
+                ["⏸️ עצרו בבחירת רצועות", n(jobs.review), "wait"],
+                ["🔌 לא חיברו Yoto", n(jobs.needs_yoto), "wait"],
+                ["🔍 לא נמצא שמע בקישור", n(jobs.empty), "bad"],
+                ["⏳ נתקעו", n(jobs.stuck), "bad"],
+                ["🔄 עדיין רצים", n(jobs.running), "run"],
+              ];
+              const tech = n(jobs.done) + n(jobs.empty) + n(jobs.stuck);
+              return <>
+                {rows.filter((r) => r[1] > 0).map(([l, v]) => <div className="frow" key={l}><span>{l}</span><div className="bar"><i style={{ width: `${(v / t) * 100}%` }} /></div><b>{v} <small className="muted">({pct(v, t)}%)</small></b></div>)}
+                <p className="small" style={{ marginTop: 8 }}>הצלחה טכנית (מתוך מה שהאתר טיפל בו לבד): <b>{pct(n(jobs.done), tech)}%</b> · השלימו את התהליך: <b>{okRate}%</b></p>
+              </>;
+            })()}
             {errors.length ? <table className="tbl"><thead><tr><th>שגיאה</th><th>פעמים</th><th>איפה</th></tr></thead>
               <tbody>{errors.map((e, i) => <tr key={i}><td dir="auto" className="small">{e.msg}</td><td>{n(e.n)}</td><td dir="ltr" className="small">{(e.hosts || []).filter(Boolean).join(", ")}</td></tr>)}</tbody></table>
               : <p className="muted small">🎉 אין שגיאות בחודש האחרון.</p>}
