@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Loader from "./Loader";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
 
@@ -59,7 +60,7 @@ export default function CardEditor({ id }: { id: string }) {
     });
   }, [id]);
   if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
-  if (!tracks) return <div className="wrap"><span className="spin" /></div>;
+  if (!tracks) return <Loader />;
   const on = tracks.filter((t) => t.included);
   const off = tracks.filter((t) => !t.included);
   const set = (tid: string, p: Partial<T>) => { setTracks((ts) => ts!.map((t) => (t.id === tid ? { ...t, ...p } : t))); setSaved(false); };

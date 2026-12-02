@@ -509,3 +509,18 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .pill.pick { background: #fff1c4; border-color: #e0b400; color: #6a4a00; }
 
 .share.play.on { background: #d5f9e6; font-variant-numeric: tabular-nums; }
+
+/* loading: the radio with notes floating up */
+.loader { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 0; }
+.loader.page { min-height: 52vh; justify-content: center; }
+.lradio { position: relative; width: 84px; height: 110px; }
+.lbox { position: absolute; bottom: 0; left: 6px; width: 72px; height: 72px; border-radius: 20px; background: #1d1830; display: grid; place-items: center; box-shadow: 5px 5px 0 var(--brand); animation: lbob .9s ease-in-out infinite; }
+.lbox img { width: 72%; height: 72%; image-rendering: pixelated; }
+.lnote { position: absolute; bottom: 60px; opacity: 0; animation: lrise 1.8s ease-out infinite; }
+.lnote.n1 { left: 10px; animation-delay: 0s; }
+.lnote.n2 { left: 34px; animation-delay: .6s; }
+.lnote.n3 { left: 58px; animation-delay: 1.2s; }
+@keyframes lrise { 0% { transform: translate(0, 10px) scale(.6) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx, 6px), -46px) scale(1) rotate(14deg); opacity: 0; } }
+.lnote.n1 { --dx: -10px; } .lnote.n3 { --dx: 12px; }
+@keyframes lbob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .lnote, .lbox { animation: none; } .lnote { opacity: .8; } }

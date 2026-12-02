@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Loader from "./Loader";
 import HelpPopup, { type Trouble } from "./HelpPopup";
 import { NotifyButton } from "./AppBits";
 import FlipCard, { type CardData } from "./FlipCard";
@@ -273,7 +274,7 @@ export default function JobView({ id }: { id: string }) {
   }, [id]);
 
   if (missing) return <div className="wrap"><div className="panel">הכרטיס הזה לא נמצא. <a href="/home">חזרה</a></div></div>;
-  if (!v) return <div className="wrap"><span className="spin" /></div>;
+  if (!v) return <Loader />;
   const st = v.job.status;
   reviewing.current = st === "review";
   const at = st === "resolving" ? 1 : st === "review" ? 2 : st === "done" ? 5 : 3;

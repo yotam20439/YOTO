@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Loader from "./Loader";
 import { AGES } from "@/lib/ages";
 import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
@@ -198,7 +199,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} /></div>}
-      {list === null ? <p style={{ textAlign: "center", marginTop: 30 }}><span className="spin" /></p> : list.length === 0 ? (
+      {list === null ? <Loader page={false} label="מביאים את הכרטיסים…" /> : list.length === 0 ? (
         <div className="panel" style={{ textAlign: "center" }}>
           <p><b>{text ? "לא נמצא כרטיס כזה." : "הספרייה עוד ריקה."}</b></p>
           <p className="muted small">יצרתם כרטיס שאתם אוהבים? בעמוד העריכה של הכרטיס יש כפתור "🌍 שיתוף בספרייה".</p>

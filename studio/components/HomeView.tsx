@@ -1,5 +1,6 @@
 "use client";
 import { InstallBanner, NotifyButton } from "./AppBits";
+import Loader from "./Loader";
 import { Px } from "./Doodles";
 import { useEffect, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
@@ -25,7 +26,7 @@ export default function HomeView() {
     const t = setInterval(load, 8000);
     return () => clearInterval(t);
   }, []);
-  if (!me) return <div className="wrap"><span className="spin" /></div>;
+  if (!me) return <Loader />;
   const active = jobs.filter((j) => !["done", "empty"].includes(j.status));
   const firstDone = cards.length > 0;
   return (
