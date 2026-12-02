@@ -160,8 +160,12 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 function wrapTitle(title: string): string[] {
   const words = title.trim().split(/\s+/);
   if (title.length <= 11 || words.length === 1) return [title];
+  // "Series – part": a line of its own each, and no dash left at a line's edge (it lands on the wrong side in RTL)
+  const parts = title.split(/\s+[–—-]\s+/);
+  if (parts.length === 2 && parts[0] && parts[1]) return parts;
   let best = [title], bestDiff = Infinity;
   for (let i = 1; i < words.length; i++) {
+    if (/^[–—-]$/.test(words[i]) || /^[–—-]$/.test(words[i - 1])) continue;
     const a = words.slice(0, i).join(" "), b = words.slice(i).join(" ");
     const d = Math.abs(a.length - b.length);
     if (d < bestDiff) { bestDiff = d; best = [a, b]; }
