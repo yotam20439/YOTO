@@ -31,7 +31,7 @@ export async function GET(req: Request) {
       kind: e.tracks?.length ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
       hidden: e.hidden, links: admin ? e.links || [] : undefined,
-      ages: agesOf(e), agesSet: Array.isArray((e as any).ages),
+      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), pick: !!e.pick,
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
     })),

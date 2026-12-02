@@ -505,3 +505,5 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .cardtools summary { cursor: pointer; font-size: 12px; color: var(--muted); text-align: center; list-style: none; padding: 4px; }
 .cardtools summary::-webkit-details-marker { display: none; }
 .cardtools[open] summary { color: var(--ink); }
+
+.pill.pick { background: #fff1c4; border-color: #e0b400; color: #6a4a00; }

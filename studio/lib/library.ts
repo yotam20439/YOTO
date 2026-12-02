@@ -9,7 +9,7 @@ import { isYouTube } from "./sources";
 import { ownerCard, storedOf, forget } from "./shelf-store";
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
-export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; ages?: string[] | null };
+export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; ages?: string[] | null; pick?: boolean };
 
 /** YouTube content can't go on the shelf: YouTube's terms forbid downloading and redistributing it. */
 export const isYtUrl = (u: string) => /(^|\/\/|\.)(youtube\.com|youtu\.be|music\.youtube\.com)\b/i.test(String(u || ""));
@@ -20,7 +20,7 @@ export const isYtEntry = (r: { tracks?: any; links?: any }) => {
 const NO_YT = "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. את הכרטיס עצמו אפשר להמשיך לשמוע אצלכם.";
 
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
-const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages) });
+const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages), pick: !!r.pick });
 
 async function drawCover(title: string, theme: string | null, icons: string[], titles: string[]) {
   const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean) });
@@ -70,7 +70,7 @@ export async function publishLinks(userId: string, title: string, about: string,
 }
 
 export async function listLibrary(text = "", withHidden = false): Promise<LibEntry[]> {
-  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, ages from library ${withHidden ? "" : "where not hidden"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`);
+  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, ages, pick from library ${withHidden ? "" : "where not hidden"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`);
   const all = rows.map(row);
   const t = text.trim();
   return t ? all.filter((e) => (e.title + " " + e.about + " " + (e.tracks || []).map((x) => x.title).join(" ")).includes(t)) : all;

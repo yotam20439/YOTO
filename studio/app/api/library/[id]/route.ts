@@ -28,6 +28,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return json({ ok: true });
   }
   if (!isAdmin(u.email)) return fail("אין הרשאה", 403);
+  if (typeof b.pick === "boolean") { await q("update library set pick=$2 where id=$1", [id, b.pick]); return json({ ok: true }); }
   await setLinks((await ctx.params).id, String(b.links || "").split(/\s+/), b.title, b.about);
   return json({ ok: true });
 }

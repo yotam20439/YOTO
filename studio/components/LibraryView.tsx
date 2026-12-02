@@ -6,7 +6,7 @@ import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 
-type Entry = { ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -25,6 +25,11 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kidAge: a || "" }) }).catch(() => {});
   }
   const fits = (e: Entry) => !!kid && e.ages.includes(kid);
+  const SHOW_FROM = 3; // hearts and adds are counted from the first, but shown from 3 on
+  async function togglePick(e: Entry) {
+    setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, pick: !e.pick } : x)));
+    await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pick: !e.pick }) });
+  }
   async function setAges(e: Entry, ages: string[]) {
     setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, ages, agesSet: true } : x)));
     await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ages }) });
@@ -53,7 +58,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
   // "most loved" shows only cards with hearts, "most added" only cards someone added
-  const shown = (list || []).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) || Number(fits(b)) - Number(fits(a)) ||
+  const shown = (list || []).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -104,10 +109,10 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
             <p className="luckytitle" translate="no"><b>{luckyNow.title}</b></p>
             {!lucky!.rolling && <>
               {luckyNow.about && <p className="small muted" style={{ textAlign: "center", margin: "0 0 8px" }}>{luckyNow.about}</p>}
-              {luckyNow.tracks.length > 0 && <p className="small muted" style={{ textAlign: "center", margin: "0 0 10px" }}>{`${luckyNow.tracks.length === 1 ? "רצועה אחת" : `${luckyNow.tracks.length} רצועות`}${luckyNow.adds ? ` · ${luckyNow.adds} הוסיפו` : ""}`}</p>}
+              {luckyNow.tracks.length > 0 && <p className="small muted" style={{ textAlign: "center", margin: "0 0 10px" }}>{`${luckyNow.tracks.length === 1 ? "רצועה אחת" : `${luckyNow.tracks.length} רצועות`}${luckyNow.adds >= SHOW_FROM ? ` · ${luckyNow.adds} הוסיפו` : ""}`}</p>}
               <div className="row" style={{ justifyContent: "center", gap: 8, marginBottom: 12 }}>
                 <button className={`heart${luckyNow.liked ? " on" : ""}${burst === luckyNow.id ? " burst" : ""}`} onClick={() => like(luckyNow)} aria-pressed={luckyNow.liked} aria-label={luckyNow.liked ? "ביטול אהבתי" : "אהבתי"}>
-                  <span className="h">{luckyNow.liked ? "❤️" : "🤍"}</span>{luckyNow.likes > 0 && <span>{luckyNow.likes}</span>}
+                  <span className="h">{luckyNow.liked ? "❤️" : "🤍"}</span>{luckyNow.likes >= SHOW_FROM && <span>{luckyNow.likes}</span>}
                 </button>
                 <button className="share" onClick={() => share(luckyNow)}>{copied === luckyNow.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>
               </div>
@@ -187,12 +192,13 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
+                    {e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
                     {fits(e) && <span className="pill ok">👶 מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}
-                    {e.adds > 0 && <span className="pill ok">{e.adds} הוסיפו</span>}
+                    {e.adds >= SHOW_FROM && <span className="pill ok">{e.adds} הוסיפו</span>}
                     <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={e.hidden} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
-                      <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes > 0 && <span>{e.likes}</span>}
+                      <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
                     {!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בוואטסאפ או בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>}
                   </div>
@@ -200,6 +206,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                   {(e.mine || admin) && (
                     <details className="cardtools" open={e.hidden || undefined}>
                       <summary>⚙️ ניהול</summary>
+                      {admin && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? "⭐ להוריד מ'בחירה שלנו'" : "⭐ לסמן כבחירה שלנו"}</button>}
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
                   {(e.mine || admin) && !e.hidden && (
                     <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
