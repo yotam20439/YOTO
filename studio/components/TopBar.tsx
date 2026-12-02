@@ -1,0 +1,57 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import Avatar from "./Avatar";
+
+export default function TopBar({ name, seed, admin }: { name?: string; seed?: string; admin?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", out); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", out); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    location.href = "/";
+  }
+  const here = usePathname() || "";
+  // back: to the previous page on this site, or else to "my cards"
+  const showBack = !!name && here !== "/home" && here !== "/";
+  function goBack() {
+    let same = false;
+    try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+    if (same && history.length > 1) history.back(); else location.href = "/home";
+  }
+  const item = (href: string, label: string) => <a className={`menuitem${here === href ? " on" : ""}`} href={href} role="menuitem">{label}</a>;
+  return (
+    <div className="top">
+      <div className="topstart">
+      {showBack && <button className="backbtn" onClick={goBack} aria-label="חזרה" title="חזרה"><span className="arr">→</span><span className="bt">חזרה</span></button>}
+      <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Yoto <b>Studio</b></span></a>
+      </div>
+      {name && (
+        <div className="usermenu" ref={box}>
+          <button className="userbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="התפריט שלי">
+            <Avatar seed={seed || name} />
+            <span className="uname" translate="no">{name}</span>
+            <span className="caret">▾</span>
+          </button>
+          {open && (
+            <div className="menu" role="menu">
+              <div className="menuhead"><Avatar seed={seed || name} size={44} /><b translate="no">{name}</b></div>
+              {item("/home", "🎧 הכרטיסים שלי")}
+              {item("/new", "➕ כרטיס חדש")}
+              {item("/library", "📚 ספרייה")}
+              {admin && item("/admin", "📊 סטטיסטיקות")}
+              {item("/account", "👤 החשבון שלי")}
+              <button className="menuitem" role="menuitem" onClick={logout}>🚪 יציאה</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
