@@ -8,10 +8,10 @@ import { internalSecret } from "./auth";
 /**
  * Library cards keep their own copy of the audio in Vercel Blob (private), so a friend's card is built from
  * our copy: no need for the source link, nor for the creator's Yoto to stay connected.
- * The free plan has 1GB for the whole store (uploads use it too), so the shelf keeps under a budget;
+ * The free plan has 1GB for the whole store and friends' uploads pass through it too, so the shelf keeps under a budget;
  * a card that doesn't fit stays "full" and is copied from the creator's Yoto card instead.
  */
-export const BUDGET = Number(process.env.LIBRARY_STORE_MB || 800) * 1024 * 1024;
+export const BUDGET = Number(process.env.LIBRARY_STORE_MB || 600) * 1024 * 1024;
 const STALE_MS = 8 * 60_000;
 const SLICE_MS = 240_000;
 
@@ -109,9 +109,22 @@ async function saveOne(r: any): Promise<void> {
   await drop(old.map((s) => s.path));
 }
 
+/** Keeps the shelf under the budget: the least added cards give their copy back (they're then copied from Yoto). */
+export async function trim() {
+  let used = await usedBytes();
+  if (used <= BUDGET) return;
+  for (const r of await q("select id, stored_bytes from library where store_state='saved' order by adds asc, created_at desc")) {
+    if (used <= BUDGET) break;
+    await forget(r.id);
+    await q("update library set store_state='full' where id=$1", [r.id]);
+    used -= Number(r.stored_bytes || 0);
+  }
+}
+
 /** Saves the next waiting entry; returns whether more are waiting. One entry per call keeps each call short. */
 export async function saveNext(): Promise<boolean> {
   if (!storeAvailable()) return false;
+  await trim();
   const now = Date.now();
   const r = await one(`update library set store_state='saving', store_at=$1
      where id = (select id from library where not hidden and (store_state='pending' or (store_state='saving' and store_at < $2))
