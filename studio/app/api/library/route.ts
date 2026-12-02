@@ -16,6 +16,12 @@ export async function GET(req: Request) {
   const u = await currentUser().catch(() => null);
   if (!u) return fail("צריך להתחבר כדי לראות את הספרייה", 401);
   const admin = !!u && isAdmin(u.email);
+  // once, on the admin's next library visit (asked for on 2 Dec): hidden cards go
+  let purged = 0;
+  if (isAdmin(u.email) && (await one("insert into kv(k,v) values('purge_hidden_2dec',1) on conflict (k) do nothing returning v"))) {
+    const { purgeHidden } = await import("@/lib/library");
+    purged = await purgeHidden();
+  }
   const list = await listLibrary(text, admin);
   const liked = await myLikes(u.id);
   kickStore(originOf(req));
@@ -25,6 +31,7 @@ export async function GET(req: Request) {
     return set ?? guessAges([e.title, e.about, ...(e.tracks || e.preview || []).slice(0, 12).map((t: any) => t.title), ...(e.links || [])].join(" ").replace(/%[0-9a-f]{2}/gi, (m: string) => { try { return decodeURIComponent(m); } catch { return m; } }));
   };
   return json({
+    purged,
     me: u ? { id: u.id, admin: isAdmin(u.email), kidAge: isAge(kid) ? kid : null } : null,
     cards: list.map((e) => ({
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,

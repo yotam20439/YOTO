@@ -19,7 +19,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [burst, setBurst] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [kid, setKid] = useState<string | null | undefined>(undefined);
-  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
+  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); if (d.purged) setErr(`🧹 נמחקו מהספרייה ${d.purged} כרטיסים מוסתרים.`); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
   /** The kid's age: saved in the account, so it's there next time and on other devices. */
   function chooseAge(a: string | null) {
     setKid(a);
@@ -198,7 +198,13 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
-      {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} /></div>}
+      {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
+        {(list || []).some((e) => e.hidden) && <button className="btn ghost" onClick={async () => {
+          const n = (list || []).filter((e) => e.hidden).length;
+          if (!confirm(`למחוק לצמיתות ${n} כרטיסים מוסתרים מהספרייה?`)) return;
+          const r = await fetch("/api/library/purge", { method: "POST" }).then((x) => x.json()).catch(() => ({}));
+          setErr(`🧹 נמחקו ${r.removed ?? 0} כרטיסים מוסתרים.`); load();
+        }}>🧹 מחיקת הכרטיסים המוסתרים</button>}</div>}
       {list === null ? <Loader page={false} label="מביאים את הכרטיסים…" /> : list.length === 0 ? (
         <div className="panel" style={{ textAlign: "center" }}>
           <p><b>{text ? "לא נמצא כרטיס כזה." : "הספרייה עוד ריקה."}</b></p>

@@ -366,3 +366,14 @@ export async function importFromYoto(userId: string, links: string[]): Promise<I
   }
   return report;
 }
+
+/** Removes every hidden library entry (only the admin sees those), with its stored audio, hearts and the like. */
+export async function purgeHidden(): Promise<number> {
+  const rows = await q("select id from library where hidden");
+  for (const r of rows) await forget(r.id).catch(() => {});
+  if (!rows.length) return 0;
+  const ids = rows.map((r: any) => r.id);
+  await q("delete from library_likes where entry_id = any($1::text[])", [ids]);
+  await q("delete from library where id = any($1::text[])", [ids]);
+  return rows.length;
+}

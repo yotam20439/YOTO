@@ -616,5 +616,9 @@
 "האזנה לחצי דקה מהרצועה הראשונה": "Listen to half a minute of the first track",
 "לא הצלחתי לנגן את הקטע הזה": "Couldn't play this clip",
 "רגע…": "One moment…",
-"מביאים את הכרטיסים…": "Fetching the cards…"
+"מביאים את הכרטיסים…": "Fetching the cards…",
+"🧹 נמחקו מהספרייה {0} כרטיסים מוסתרים.": "🧹 {0} hidden cards were removed from the library.",
+"🧹 נמחקו {0} כרטיסים מוסתרים.": "🧹 {0} hidden cards were removed.",
+"למחוק לצמיתות {0} כרטיסים מוסתרים מהספרייה?": "Delete {0} hidden cards from the library for good?",
+"🧹 מחיקת הכרטיסים המוסתרים": "🧹 Delete hidden cards"
 }
