@@ -118,7 +118,7 @@ export async function stats(includeAdmin: boolean) {
       (select j.updated_at < now() - interval '2 hours' from jobs j where j.user_id=us.id order by j.created_at desc limit 1) as last_old,
       (select coalesce(nullif(i.error,''), nullif(s.error,'')) from jobs j left join items i on i.job_id=j.id and i.status='error' left join sources s on s.job_id=j.id and s.status='error'
          where j.user_id=us.id order by j.created_at desc limit 1) as last_error
-    from us order by seen desc nulls last limit 50`);
+    from us order by seen desc nulls last limit 300`);
   const stage = (p: any): { label: string; tone: string } => {
     if (n(p.cards) > 0) return { label: `✅ יצר/ה ${n(p.cards)} כרטיסים`, tone: "ok" };
     if (!p.yoto) return { label: "🙋 נרשם/ה, לא חיבר/ה Yoto", tone: "wait" };
@@ -147,7 +147,7 @@ export async function stats(includeAdmin: boolean) {
         from us) x`);
 
   const recent = (views: boolean) => W(`select e.ts, e.type, e.path, e.meta, e.visitor, u.name from ev e left join users u on u.id=e.user_id
-    ${views ? "" : "where e.type <> 'pageview'"} order by e.ts desc limit 60`);
+    ${views ? "" : "where e.type <> 'pageview'"} order by e.ts desc limit 200`);
 
   return {
     kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, libAdds, ret,

@@ -345,3 +345,6 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .favs { margin: 4px 0; padding-inline-start: 20px; }
 @media (max-width: 600px) { .tbl .stage { font-size: 11px; } .frow { grid-template-columns: 100px 1fr 56px; font-size: 13px; } }
 @media (max-width: 600px) { .hide-m { display: none; } .pill.stage { max-width: 190px; } }
+.pager { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 12px; }
+.pager .btn { min-width: 36px; padding: 5px 10px; font-size: 13px; box-shadow: 2px 2px 0 var(--line); }
+.pager .btn:disabled { opacity: .35; }

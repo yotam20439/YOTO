@@ -6,6 +6,7 @@ import Top from "@/components/Top";
 import { storeStats } from "@/lib/shelf-store";
 import StoreRetry from "@/components/StoreRetry";
 import Tip from "@/components/Tip";
+import Pager from "@/components/Pager";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots: { index: false, follow: false } };
@@ -175,19 +176,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         </div>
 
         <div className="panel">
-          <h3>משתמשים ואיפה כל אחד עומד<Tip text="50 המשתמשים שהיו פעילים לאחרונה, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
-          <table className="tbl"><thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th></tr></thead>
-            <tbody>{people.map((p) => (
+          <h3>משתמשים ואיפה כל אחד עומד<Tip text="המשתמשים לפי מי שהיה פעיל לאחרונה, 10 בכל עמוד, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
+          <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th></tr></thead>}
+            empty={<p className="muted small">עוד אין משתמשים.</p>}
+            rows={people.map((p) => (
               <tr key={p.email}><td title={p.email}>{p.name}</td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
                 <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td></tr>
-            ))}</tbody></table>
+            ))} />
         </div>
 
         <div className="panel">
-          <h3>פעילות אחרונה<Tip text="60 הפעולות האחרונות באתר, מהחדשה לישנה. כברירת מחדל בלי צפיות בעמודים, כדי שיראו רק פעולות אמיתיות. &quot;אורח/ת&quot; עם קוד הוא מבקר שלא נרשם; אותו קוד הוא אותו דפדפן." /></h3>
+          <h3>פעילות אחרונה<Tip text="200 הפעולות האחרונות באתר, 10 בכל עמוד, מהחדשה לישנה. כברירת מחדל בלי צפיות בעמודים, כדי שיראו רק פעולות אמיתיות. &quot;אורח/ת&quot; עם קוד הוא מבקר שלא נרשם; אותו קוד הוא אותו דפדפן." /></h3>
           <p className="small"><a href={link({ views: !views })}>{views ? "להסתיר צפיות בעמודים" : "להציג גם צפיות בעמודים"}</a></p>
-          <ul className="feed">
-            {recent.map((e, i) => (
+          <Pager kind="list" empty={<p className="muted small">עוד אין פעילות.</p>}
+            rows={recent.map((e, i) => (
               <li key={i}>
                 <span className="t">{when(e.ts)}</span>
                 <span className={`pill ${e.type === "card_done" ? "ok" : e.type === "pageview" ? "" : "run"}`}>{LABEL[e.type] || e.type}</span>
@@ -197,9 +199,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                     : e.meta?.title || (e.meta?.hosts || []).join(", ") || (e.meta?.cards ? `${e.meta.cards} כרטיסים, ${e.meta.tracks} רצועות` : "")}
                 </span>
               </li>
-            ))}
-            {!recent.length && <li className="muted small">עוד אין פעילות.</li>}
-          </ul>
+            ))} />
         </div>
       </div>
     </>
