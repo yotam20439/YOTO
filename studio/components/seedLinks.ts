@@ -1,5 +1,5 @@
 /** The links Yotam used for the cards he made before the library existed (prefills the admin import). */
-https://adamtsair.co.il/category/%D7%A4%D7%A2%D7%99%D7%9C%D7%95%D7%99%D7%95%D7%AA-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%94%D7%90%D7%96%D7%A0%D7%94-%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/
+export const SEED_LINKS = `https://adamtsair.co.il/category/%D7%A4%D7%A2%D7%99%D7%9C%D7%95%D7%99%D7%95%D7%AA-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%94%D7%90%D7%96%D7%A0%D7%94-%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/
 https://www.youtube.com/watch?v=LrAtBtQnvCE&list=RDLrAtBtQnvCE&start_radio=1
 https://www.youtube.com/watch?v=EAx6VZteAwQ&list=RDEAx6VZteAwQ&start_radio=1
 https://www.youtube.com/watch?v=fNj49JqKh84&list=RDfNj49JqKh84&start_radio=1
