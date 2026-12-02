@@ -209,7 +209,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </div>
         </div>
 
-        <div className="panel">
+        <div className="panel users">
           <h3>משתמשים ואיפה כל אחד עומד<Tip text="המשתמשים לפי מי שהיה פעיל לאחרונה, 10 בכל עמוד, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
           <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th><th></th></tr></thead>}
             empty={<p className="muted small">עוד אין משתמשים.</p>}
