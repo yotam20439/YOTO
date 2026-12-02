@@ -1,8 +1,4 @@
 /** The links Yotam used for the cards he made before the library existed (prefills the admin import). */
-export const SEED_LINKS = `https://www.pjisrael.org/agegroup/%d7%a7%d7%98%d7%a0%d7%98%d7%a0%d7%99%d7%9d-%d7%91%d7%95%d7%92%d7%a8%d7%99%d7%9d/?book_year=2026-2027
-https://www.pjisrael.org/agegroup/%d7%a7%d7%98%d7%a0%d7%98%d7%a0%d7%99%d7%9d-%d7%a4%d7%a2%d7%95%d7%98%d7%95%d7%aa/?book_year=2026-2027
-https://www.pjisrael.org/agegroup/%d7%92%d7%a0%d7%99%d7%9d-%d7%a6%d7%a2%d7%99%d7%a8%d7%99%d7%9d/?book_year=2026-2027
-https://www.pjisrael.org/agegroup/%d7%92%d7%a0%d7%99%d7%9d-%d7%91%d7%95%d7%92%d7%a8%d7%99%d7%9d/?book_year=2026-2027
 https://adamtsair.co.il/category/%D7%A4%D7%A2%D7%99%D7%9C%D7%95%D7%99%D7%95%D7%AA-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%94%D7%90%D7%96%D7%A0%D7%94-%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D/
 https://www.youtube.com/watch?v=LrAtBtQnvCE&list=RDLrAtBtQnvCE&start_radio=1
 https://www.youtube.com/watch?v=EAx6VZteAwQ&list=RDEAx6VZteAwQ&start_radio=1

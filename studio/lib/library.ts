@@ -173,9 +173,39 @@ export async function libraryCover(id: string) {
   return (await one("select cover_png from library where id=$1", [id]))?.cover_png as string | undefined;
 }
 
+/**
+ * Cards made from links are checked once, in the background: if their links give no audio (a catalogue page,
+ * a site that blocks us), the card comes off the shelf so nobody gets an empty card, and the admin hears about it.
+ * Returns whether more cards are waiting to be checked.
+ */
+export async function checkNextLinks(budgetMs = 200_000): Promise<boolean> {
+  const t0 = Date.now();
+  for (;;) {
+    const r = await one(`update library set links_checked=$1 where id = (select id from library where not hidden and tracks is null and yoto_card is null
+        and links is not null and coalesce(links_checked,0)=0 order by created_at limit 1) returning id, title, links`, [Date.now()]);
+    if (!r) return false;
+    const links: string[] = parse(r.links) || [];
+    let found = 0, why = "";
+    for (const l of links) {
+      try {
+        const res = await resolveSource(l);
+        if (res.kind === "youtube") found++;
+        else { found += res.items.length; if (!res.items.length) why = res.note || "לא נמצאו קבצי שמע"; }
+      } catch (e: any) { why = String(e?.message || e); }
+      if (found) break;
+    }
+    if (!found) {
+      await q("update library set hidden=true, links_error=$2 where id=$1", [r.id, (why || "לא נמצאו קבצי שמע").slice(0, 300)]);
+      const { notifyAdmins } = await import("./push");
+      await notifyAdmins({ title: "📚 כרטיס ירד מהספרייה", body: `"${r.title}": הקישור לא נתן קבצי שמע (${why.slice(0, 80)})`, url: "/library", tag: `links-${r.id}` });
+    } else await q("update library set links_error=null where id=$1", [r.id]);
+    if (Date.now() - t0 > budgetMs) return true;
+  }
+}
+
 export async function setLinks(entryId: string, links: string[], title?: string, about?: string) {
   const clean = links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x) && !isYtUrl(x)).slice(0, 20);
-  await q("update library set links=$2, hidden=$3, title=coalesce($4,title), about=coalesce($5,about), updated_at=$6 where id=$1",
+  await q("update library set links=$2, hidden=$3, title=coalesce($4,title), about=coalesce($5,about), updated_at=$6, links_checked=0, links_error=null where id=$1",
     [entryId, JSON.stringify(clean), clean.length === 0, title?.trim() || null, about ?? null, Date.now()]);
 }
 

@@ -147,7 +147,7 @@ export function kickStore(origin: string) {
   after(async () => {
     const busy = await one("select 1 from library where store_state='saving' and store_at > $1 limit 1", [Date.now() - STALE_MS]);
     const waiting = await one("select 1 from library where not hidden and store_state='pending' limit 1");
-    const orphan = await one("select 1 from library where hidden and stored is not null limit 1");
+    const orphan = await one("select 1 from library where (hidden and stored is not null) or (not hidden and tracks is null and yoto_card is null and links is not null and coalesce(links_checked,0)=0) limit 1");
     if (busy || (!waiting && !orphan && (await usedBytes()) <= BUDGET)) return;
     try { await fetch(`${base}/api/library/store`, { method: "POST", headers: { "x-internal": internalSecret() }, signal: AbortSignal.timeout(8000) }); } catch {}
   });

@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/track";
 import { json, fail, originOf } from "@/lib/http";
 import { q } from "@/lib/db";
 import { saveNext, kickStore, storeStats } from "@/lib/shelf-store";
+import { checkNextLinks } from "@/lib/library";
 
 export const maxDuration = 300;
 
@@ -20,7 +21,8 @@ export async function POST(req: Request) {
   const origin = originOf(req);
   after(async () => {
     const more = await saveNext();
-    if (more) kickStore(origin);
+    const moreLinks = await checkNextLinks(more ? 60_000 : 200_000).catch((e) => { console.error("links check", e); return false; });
+    if (more || moreLinks) kickStore(origin);
   });
   return json({ ok: true }, 202);
 }
