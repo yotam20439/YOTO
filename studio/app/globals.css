@@ -437,3 +437,8 @@ html[lang=en]:not(.tr-ready) main { visibility: hidden; animation: tr-show 0s 1.
 @keyframes tr-show { to { visibility: visible; } }
 .langsw { position: fixed; z-index: 90; bottom: 14px; left: 14px; border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font: 800 13px "Rubik", sans-serif; color: var(--line); box-shadow: 3px 3px 0 var(--line); cursor: pointer; }
 html[lang=en] .langsw { left: auto; right: 14px; }
+
+/* admin: live now */
+.panel.live { margin-bottom: 18px; }
+.livedot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #3ddc97; margin-inline-end: 6px; box-shadow: 0 0 0 0 rgba(61,220,151,.6); animation: livepulse 1.8s infinite; }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,151,.6); } 70% { box-shadow: 0 0 0 9px rgba(61,220,151,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,151,0); } }

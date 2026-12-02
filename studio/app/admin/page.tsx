@@ -7,6 +7,7 @@ import { storeStats } from "@/lib/shelf-store";
 import StoreRetry from "@/components/StoreRetry";
 import Tip from "@/components/Tip";
 import Pager from "@/components/Pager";
+import LiveNow from "@/components/LiveNow";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots: { index: false, follow: false } };
@@ -57,6 +58,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             : <>🙈 בלי הכניסות, הבדיקות והכרטיסים שלך{S.excluded ? "" : " (אין עדיין חשבון מנהל)"}. <a href={link({ all: true })}>לכלול גם אותי</a></>}
           <Tip text="כברירת מחדל העמוד לא סופר את החשבון שלך ואף דפדפן שהתחברת ממנו אי פעם, כדי שהבדיקות שלך לא ינפחו את המספרים." />
         </p>
+
+        <LiveNow />
 
         <div className="kpis">
           <div className="kpi c1"><Tip text="כמה אנשים שונים פתחו עמוד באתר היום (לפי שעון ישראל). כל דפדפן נספר פעם אחת, כך שמי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים. בוטים ומנועי חיפוש לא נספרים." /><b>{n(kpi.v1)}</b><span>מבקרים היום</span></div>

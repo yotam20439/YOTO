@@ -98,6 +98,8 @@ const SCHEMA = [
   `create table if not exists yoto_icons (
      media_id text primary key, title text not null default '', tags jsonb, url text, fetched bigint not null)`,
   `alter table users add column if not exists lang text`,
+  `create table if not exists presence (visitor text primary key, user_id text, path text, mobile boolean, lang text, ts timestamptz not null default now())`,
+  `create index if not exists presence_ts on presence(ts)`,
   `create index if not exists items_job on items(job_id, pos)`,
   `create index if not exists cards_user on cards(user_id, created_at)`,
 ];
