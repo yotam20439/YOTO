@@ -1,0 +1,37 @@
+"use client";
+import { useState } from "react";
+import FlipCard from "./FlipCard";
+
+type T = { title: string; icon: string | null; duration: number };
+
+/** The page a shared card link opens: the card, and one button to add it. */
+export default function CardLanding({ id, title, about, tracks, likes, adds, v, loggedIn, yoto }: { id: string; title: string; about: string; tracks: T[]; likes: number; adds: number; v: number; loggedIn: boolean; yoto: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function add() {
+    if (!loggedIn) return document.querySelector("form")?.scrollIntoView({ behavior: "smooth" });
+    if (!yoto) return (location.href = `/api/yoto/connect?back=/c/${id}`);
+    setBusy(true); setErr("");
+    const r = await fetch(`/api/library/${id}/add`, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { setBusy(false); return setErr(d.error || "ההוספה נכשלה"); }
+    location.href = `/jobs/${d.jobId}`;
+  }
+  const mins = Math.round(tracks.reduce((a, t) => a + (t.duration || 0), 0) / 60);
+  return (
+    <div className="wrap landing">
+      <p className="muted small" style={{ textAlign: "center", margin: 0 }}>🎁 מישהו שיתף איתך כרטיס Yoto</p>
+      <h1 style={{ textAlign: "center" }}>{title}</h1>
+      {about && <p className="muted" style={{ textAlign: "center" }}>{about}</p>}
+      <div className="landcard"><FlipCard noEdit coverSrc={`/api/img/library/${id}?v=${v}`} card={{ id, title, tracks }} /></div>
+      <p className="small" style={{ textAlign: "center" }}>
+        {[tracks.length ? `${tracks.length} רצועות` : "", mins ? `${mins} דק׳` : "", likes ? `❤️ ${likes}` : "", adds ? `➕ ${adds} הוסיפו` : ""].filter(Boolean).join(" · ")}
+      </p>
+      {err && <div className="err">{err}</div>}
+      <div style={{ textAlign: "center" }}>
+        <button className="btn primary big" onClick={add} disabled={busy}>{busy ? <span className="spin" /> : loggedIn ? (yoto ? "➕ להוסיף ל-Yoto שלי" : "🔗 לחבר Yoto ולהוסיף") : "➕ אני רוצה את הכרטיס הזה"}</button>
+        {loggedIn && <p className="small"><a href="/library">לעוד כרטיסים בספרייה ←</a></p>}
+      </div>
+    </div>
+  );
+}

@@ -11,7 +11,7 @@ const FONT_URLS = [
 ].filter(Boolean);
 let fontReady: Promise<string> | null = null;
 /** Rubik ExtraBold (SIL OFL), fetched once per instance and cached in /tmp. */
-function fontFile(): Promise<string> {
+export function fontFile(): Promise<string> {
   const f = join(tmpdir(), "yoto-studio-rubik-800.ttf");
   if (existsSync(f)) return Promise.resolve(f);
   fontReady ??= (async () => {
@@ -238,3 +238,31 @@ export async function coverPng(title: string, subtitle: string, icons: string[],
   return r.render().asPng();
 }
 
+
+
+/** A 1200×630 link-preview picture (WhatsApp, Facebook…) for a library card: its cover and its name. */
+export async function ogPng(title: string, coverB64: string | null, line2 = "כרטיס מוכן לנגן · מוסיפים בלחיצה") {
+  const W = 1200, H = 630;
+  const lines = wrapTitle(title.slice(0, 40));
+  const size = lines.length > 1 ? 74 : 86;
+  let text = "";
+  lines.forEach((l, i) => {
+    const y = 250 + i * (size + 14) - (lines.length - 1) * 40;
+    text += `<text x="770" y="${y + 5}" font-size="${size}" fill="#1d1425" opacity=".18">${esc(l)}</text><text x="766" y="${y}" font-size="${size}" fill="#2b2140">${esc(l)}</text>`;
+  });
+  const dots = Array.from({ length: 16 * 9 }, (_, i) => `<circle cx="${(i % 16) * 78 + 30}" cy="${Math.floor(i / 16) * 78 + 30}" r="3" fill="#2b2140" opacity=".09"/>`).join("");
+  const cover = coverB64 ? `<g transform="rotate(-4 250 315)"><rect x="92" y="54" width="348" height="551" rx="34" fill="#2b2140"/><rect x="80" y="40" width="348" height="551" rx="34" fill="#2b2140"/>
+    <clipPath id="c"><rect x="88" y="48" width="332" height="535" rx="28"/></clipPath><image clip-path="url(#c)" href="data:image/png;base64,${coverB64}" x="88" y="48" width="332" height="535" preserveAspectRatio="xMidYMid slice" image-rendering="optimizeSpeed"/></g>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <rect width="${W}" height="${H}" fill="#fff6e4"/>${dots}
+  <circle cx="1130" cy="60" r="190" fill="#ffd23f" opacity=".35"/><circle cx="560" cy="640" r="170" fill="#4cc9f0" opacity=".3"/><circle cx="1180" cy="600" r="150" fill="#ff5c8a" opacity=".25"/>
+  ${cover}
+  <g font-family="Rubik" font-weight="800" text-anchor="middle" direction="rtl">${text}
+    <text x="766" y="445" font-size="34" fill="#6b6280">${esc(line2)}</text>
+    <rect x="596" y="500" width="340" height="76" rx="38" fill="#ff5c8a" stroke="#2b2140" stroke-width="5"/>
+    <text x="766" y="551" font-size="36" fill="#fff" direction="ltr">Yoto Studio</text>
+  </g></svg>`;
+  const { Resvg } = await import("@resvg/resvg-js");
+  const r = new Resvg(svg, { font: { fontFiles: [await fontFile()], loadSystemFonts: false, defaultFontFamily: "Rubik" } });
+  return r.render().asPng();
+}

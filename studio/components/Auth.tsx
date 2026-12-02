@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 
-export default function Auth({ next = "/home" }: { next?: string }) {
-  const [mode, setMode] = useState<"signup" | "login">(next === "/home" ? "signup" : "login");
+export default function Auth({ next = "/home", start }: { next?: string; start?: "signup" | "login" }) {
+  const [mode, setMode] = useState<"signup" | "login">(start || (next === "/home" ? "signup" : "login"));
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");

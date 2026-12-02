@@ -390,3 +390,8 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 @keyframes heartpop { 0% { transform: scale(.6); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
 @keyframes heartfly { 0% { opacity: 1; transform: translate(-50%, 0) scale(.8); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1.4); } }
 @media (max-width: 600px) { .heart { font-size: 12px; padding: 2px 9px; } .chipbtn { font-size: 12px; padding: 5px 10px; } }
+
+/* shared card page */
+.landcard { width: min(300px, 70vw); margin: 10px auto 6px; }
+.share { display: inline-flex; align-items: center; gap: 5px; border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 12px; font: 800 14px "Rubik", sans-serif; color: var(--line); cursor: pointer; }
+@media (max-width: 600px) { .share { font-size: 12px; padding: 2px 9px; } }

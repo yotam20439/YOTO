@@ -14,6 +14,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [err, setErr] = useState("");
   const [sort, setSort] = useState<"likes" | "adds" | "new">("likes");
   const [burst, setBurst] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => setList(d.cards || [])).catch(() => setList([]));
   useEffect(() => { const h = setTimeout(() => load(text), 250); return () => clearTimeout(h); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [text]);
 
@@ -37,6 +38,16 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   }
   const shown = (list || []).slice().sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
+  /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
+  async function share(e: Entry) {
+    const url = `${location.origin}/c/${e.id}?from=share`;
+    const text = `🎧 "${e.title}" – כרטיס מוכן ל-Yoto. מוסיפים אותו לנגן בלחיצה:`;
+    try {
+      if (navigator.share) { await navigator.share({ title: e.title, text, url }); return; }
+    } catch (x: any) { if (x?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); setCopied(e.id); setTimeout(() => setCopied(null), 2500); } catch {}
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, "_blank", "noopener");
+  }
   async function remove(e: Entry) {
     if (!confirm(`להוריד את "${e.title}" מהספרייה? מי שכבר הוסיף אותו ישאיר אותו אצלו.`)) return;
     await fetch(`/api/library/${e.id}`, { method: "DELETE" }); load();
@@ -81,6 +92,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={e.hidden} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
                       <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes > 0 && <span>{e.likes}</span>}
                     </button>
+                    {!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בוואטסאפ או בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>}
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
