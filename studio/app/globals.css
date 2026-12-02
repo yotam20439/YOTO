@@ -296,3 +296,21 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .libhidden { opacity: .75; outline: 3px dashed #f59e0b; outline-offset: 6px; border-radius: 18px; }
 .sharecheck { display:flex; gap:10px; align-items:flex-start; margin: 14px 0 4px; padding: 12px 14px; border: 2.5px solid var(--line); border-radius: 16px; background: #e3f7ff; cursor: pointer; }
 .sharecheck input { width: 22px; height: 22px; margin-top: 2px; accent-color: #ff5fa2; }
+
+/* phones: two cards per row, everything a bit smaller */
+@media (max-width: 600px) {
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .libgrid { margin-top: 16px; }
+  .flip .face { border-width: 2px; border-radius: 14px; box-shadow: 3px 3px 0 var(--line); }
+  .flip .back { padding: 9px 8px; }
+  .flip .back h4 { font-size: 12px; margin-bottom: 4px; }
+  .flip .back li { font-size: 11px; gap: 5px; padding: 3px 0; }
+  .flip .back li img { width: 16px; height: 16px; flex-basis: 16px; }
+  .flip .hint { font-size: 10px; bottom: 5px; }
+  .gallery .ctitle, .libfoot p { font-size: 12px; }
+  .libfoot .row { gap: 4px !important; flex-wrap: wrap; }
+  .libfoot .pill { font-size: 10px; padding: 2px 6px; }
+  .libfoot .btn { font-size: 12px; padding: 8px 6px; border-radius: 12px; }
+  .libfoot .btn.small { font-size: 11px; padding: 5px !important; }
+  .libhidden { outline-width: 2px; outline-offset: 3px; border-radius: 14px; }
+}
