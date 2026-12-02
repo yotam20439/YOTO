@@ -79,6 +79,9 @@ export async function addToUser(entryId: string, userId: string): Promise<{ jobI
   if (!r) throw new Error("הכרטיס כבר לא בספרייה");
   const e = row(r);
   await q("update library set adds=adds+1 where id=$1", [entryId]);
+  // Best: copy the audio straight from the creator's own card in Yoto — nothing is fetched from the source again
+  const copied = await copyFromOwner(r, e, userId).catch((err) => { console.error("copy from owner", err); return null; });
+  if (copied) return { jobId: copied, review: false };
   if (!e.tracks?.length) {
     const jobId = await createJob(userId, e.links || [], e.title);
     await q("update jobs set lib=$2 where id=$1", [jobId, entryId]);
@@ -97,6 +100,35 @@ export async function addToUser(entryId: string, userId: string): Promise<{ jobI
   }
   await q("insert into cards(id,job_id,user_id,idx,title,theme,photo,exact_cover) values($1,$2,$3,0,$4,$5,$6,true)", [newId("c_"), jobId, userId, e.title, e.theme, r.cover_png]);
   return { jobId, review: false };
+}
+
+/** The creator's Yoto card behind a shelf entry (imported from Yoto, or shared from the site). */
+async function ownerCard(r: any): Promise<string | null> {
+  if (r.yoto_card) return r.yoto_card;
+  if (r.source_card) return (await one("select yoto_card_id from cards where id=$1 and status='done'", [r.source_card]))?.yoto_card_id || null;
+  return null;
+}
+
+async function copyFromOwner(r: any, e: LibEntry, userId: string): Promise<string | null> {
+  const cardId = await ownerCard(r);
+  if (!cardId || !(await yoto.isConnected(r.owner))) return null;
+  const tracks = await yoto.playableTracks(r.owner, cardId);
+  if (!tracks.length || tracks.some((t) => !/^https?:\/\//.test(t.url))) return null;
+  const names = e.tracks?.length ? e.tracks : e.preview || [];
+  const jobId = newId("j_");
+  await q("insert into jobs(id,user_id,title,status) values($1,$2,$3,'processing')", [jobId, userId, e.title]);
+  const sid = newId("s_");
+  await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `library:${e.id}`, `מהספרייה: ${e.title}`]);
+  for (const [i, t] of tracks.entries()) {
+    const ic = (names[i] as any)?.icon as string | null | undefined;
+    const icon = ic && (ic.startsWith("y:") || ic.startsWith("p:") || ICON_NAMES.includes(ic)) ? ic : null;
+    // the signed URL expires, so the item points at the creator's card and the upload step asks Yoto for a fresh one
+    await q(`insert into items(id,job_id,source_id,pos,card_idx,title,url,kind,duration,included,status,icon)
+             values($1,$2,$3,$4,0,$5,$6,'online',$7,true,'pending',$8)`,
+      [newId("i_"), jobId, sid, i + 1, (names[i] as any)?.title || t.title || `רצועה ${i + 1}`, `yotocopy:${r.owner}:${cardId}:${i}`, Math.round(t.duration || 0), icon]);
+  }
+  await q("insert into cards(id,job_id,user_id,idx,title,theme,photo,exact_cover) values($1,$2,$3,0,$4,$5,$6,true)", [newId("c_"), jobId, userId, e.title, e.theme, r.cover_png]);
+  return jobId;
 }
 
 export async function libraryCover(id: string) {

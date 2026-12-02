@@ -193,3 +193,13 @@ export async function myIcons(userId: string): Promise<Map<string, string>> {
   const d = await api(userId, "/media/displayIcons/user/me").catch(() => ({}));
   return new Map((d.displayIcons || []).filter((x: any) => x.mediaId && x.url).map((x: any) => [x.mediaId, x.url]));
 }
+
+/** Fresh, signed, playable URLs for every track of a card the user owns (they expire, so ask right before use). */
+export async function playableTracks(userId: string, cardId: string): Promise<{ title: string; url: string; duration: number; icon?: string }[]> {
+  const c = (await api(userId, `/content/${encodeURIComponent(cardId)}?playable=true`)).card || {};
+  const out: { title: string; url: string; duration: number; icon?: string }[] = [];
+  for (const ch of c.content?.chapters || []) for (const t of ch.tracks || []) {
+    out.push({ title: ch.title || t.title || "", url: String(t.trackUrl || ""), duration: Number(t.duration || 0), icon: ch.display?.icon16x16 || t.display?.icon16x16 });
+  }
+  return out;
+}

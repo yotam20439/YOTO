@@ -158,11 +158,29 @@ export async function addUploads(jobId: string, files: { pathname: string; name:
   await addItems(jobId, sid, "online", files.map((f) => ({ title: f.name.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim() || "רצועה", url: `blob:${f.pathname}`, duration: 0, bytes: f.size || 0 })));
 }
 
+const ownerCache = new Map<string, { at: number; list: { url: string }[] }>();
+async function ownerTracks(owner: string, cardId: string) {
+  const k = owner + ":" + cardId, hit = ownerCache.get(k);
+  if (hit && Date.now() - hit.at < 4 * 60_000) return hit.list;
+  const list = await yoto.playableTracks(owner, cardId);
+  ownerCache.set(k, { at: Date.now(), list });
+  return list;
+}
+
 async function startUpload(userId: string, it: ItemRow) {
   await q("update items set status='uploading', attempts=attempts+1, updated_at=$2 where id=$1", [it.id, Date.now()]);
   try {
     let buf: Buffer;
-    if (it.url.startsWith("blob:")) {
+    if (it.url.startsWith("yotocopy:")) {
+      // a card added from the library: take the audio from the creator's own Yoto card (fresh signed URL)
+      const [, owner, cardId, idx] = it.url.split(":");
+      const list = await ownerTracks(owner, cardId);
+      const src = list[Number(idx)];
+      if (!src?.url) throw new Error("הרצועה כבר לא נמצאת בכרטיס המקורי");
+      const r = await fetch(src.url, { signal: AbortSignal.timeout(120_000) });
+      if (!r.ok) throw new Error(`הקובץ מהכרטיס המקורי החזיר ${r.status}`);
+      buf = Buffer.from(await r.arrayBuffer());
+    } else if (it.url.startsWith("blob:")) {
       // a file the user uploaded from their device (private storage)
       const { get } = await import("@vercel/blob");
       const f = await get(it.url.slice(5), { access: "private" });
