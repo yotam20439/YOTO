@@ -412,3 +412,17 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .install div { display: flex; flex-direction: column; gap: 2px; }
 .install .x { position: absolute; top: 8px; left: 8px; border: 0; background: none; font-weight: 800; cursor: pointer; font-size: 16px; }
 .notify { margin: 4px 0 12px; }
+
+/* requests board */
+.requests { padding: 12px 16px; }
+.reqhead { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; text-align: right; }
+.reqhead .chev { margin-right: auto; font-size: 12px; }
+.reqform { display: flex; gap: 8px; margin-top: 10px; }
+.reqform input { flex: 1; }
+.reqlist { list-style: none; margin: 0; padding: 0; }
+.reqlist li { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 0; border-top: 1.5px dashed #eadbc2; }
+.reqlist li.done { opacity: .8; }
+.reqlist .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reqlist .a { display: flex; gap: 6px; }
+.pickrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pickrow select { flex: 1 1 200px; padding: 8px; border: 2px solid var(--line); border-radius: 10px; font: inherit; }

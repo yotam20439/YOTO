@@ -80,6 +80,8 @@ const SCHEMA = [
   `alter table library add column if not exists store_at bigint default 0`,
   `alter table library add column if not exists store_error text`,
   `alter table library add column if not exists likes int not null default 0`,
+  `create table if not exists library_requests (id text primary key, user_id text not null, text text not null, votes int not null default 0, done_entry text, done_by text, done_at timestamptz, created_at timestamptz default now())`,
+  `create table if not exists request_votes (request_id text not null, user_id text not null, primary key (request_id, user_id))`,
   `create table if not exists library_likes (entry_id text not null, user_id text not null, created_at timestamptz default now(), primary key (entry_id, user_id))`,
   `update library set hidden=true where not hidden and (coalesce(tracks::text,'') ~* '"kind": ?"youtube"|youtube\\.com|youtu\\.be' or coalesce(links::text,'') ~* 'youtube\\.com|youtu\\.be')`,
   `create table if not exists yoto_icons (

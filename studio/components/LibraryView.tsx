@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
+import Requests from "./Requests";
 
 type Entry = { hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
@@ -67,6 +68,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           ))}
         </div>
       </div>
+      {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
       {admin && <AdminImport onDone={() => load()} />}
       {admin && <AdminAdd onDone={() => load()} />}
