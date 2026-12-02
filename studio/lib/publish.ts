@@ -1,3 +1,4 @@
+import { autoThemes } from "./variety";
 import { q } from "./db";
 import * as yoto from "./yoto";
 import { chooseIcons, coverPng, iconPng, iconBytes, ICON_NAMES } from "./art";
@@ -12,6 +13,10 @@ const valid = (ref: string | null | undefined) => !!ref && (ref.startsWith("y:")
  * Then draws the cover with the card's background (or the user's photo) and stores everything.
  */
 export async function publishCard(userId: string, card: any, items: Item[]) {
+  if (!card.theme && !card.photo) {
+    card = { ...card, theme: (await autoThemes(userId, [card.title]))[0] };
+    await q("update cards set theme=$2 where id=$1", [card.id, card.theme]);
+  }
   const titles = items.map((x) => x.title);
   const art = chooseIcons(titles, card.title);
   const lib = await publicIcons(userId).catch(() => []);

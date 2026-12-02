@@ -129,6 +129,10 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
     onDrop: (e: React.DragEvent) => { e.preventDefault(); if (drag) move(drag, g, i); setDrag(null); setOver(null); },
   });
   const bad = groups.some(tooBig);
+  // cards left on "automatic", in order: the server gives each of them a different background
+  const autoGroups = groups.filter((g) => !g.cover?.theme && !g.cover?.photo);
+  const autoKeys = autoGroups.map((g) => g.key);
+  const autoTitles = autoGroups.map((g) => g.title ?? defTitle(groups.indexOf(g)));
 
   const [share, setShare] = useState(false);
   const fromLib = !!(v.job as any).lib;
@@ -159,8 +163,8 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
               <span className={`pill${tooBig(g) ? " bad" : ""}`}>{g.ids.length} רצועות · {fmt(secs)}{tooBig(g) ? " · יותר מדי!" : ""}</span>
             </div>
             <details className="coverbox">
-              <summary>🎨 <b>כריכה ורקע</b> <span className="muted small">{g.cover?.photo ? "· תמונה שלי" : g.cover?.theme ? "· נבחר ידנית" : "· אוטומטי לפי התוכן"}</span></summary>
-              <CoverPicker title={g.title ?? defTitle(gi)} icons={g.ids.map(iconOf).filter(Boolean) as string[]} titles={g.ids.map((id) => byId[id].title)}
+              <summary>🎨 <b>כריכה ורקע</b> <span className="muted small">{g.cover?.photo ? "· תמונה שלי" : g.cover?.theme ? "· נבחר ידנית" : "· אוטומטי: מתאים לתוכן ושונה משאר הכרטיסים"}</span></summary>
+              <CoverPicker batch={autoTitles} slot={Math.max(0, autoKeys.indexOf(g.key))} title={g.title ?? defTitle(gi)} icons={g.ids.map(iconOf).filter(Boolean) as string[]} titles={g.ids.map((id) => byId[id].title)}
                 value={g.cover || {}} onChange={(c) => setCover(g.key, c)} />
             </details>
             <ul className="tracks" style={{ marginTop: 10 }}>

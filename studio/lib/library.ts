@@ -1,3 +1,4 @@
+import { autoThemes } from "./variety";
 import { createHash } from "crypto";
 import { q, one, newId } from "./db";
 import * as yoto from "./yoto";
@@ -34,18 +35,20 @@ export async function publishCard(userId: string, cardId: string, about = "") {
   if (!info.shareable) throw new Error(info.privateCount ? "בכרטיס יש קבצים שהעליתם מהמכשיר, ואותם אי אפשר לשתף. אפשר לשתף רק כרטיסים שכל הרצועות שלהם מגיעות ממקור ציבורי." : "אפשר לשתף רק כרטיס שכבר נוצר");
   const { card, items } = info;
   const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
-  const cover = await drawCover(card.title, card.theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title));
+  const theme = card.theme || (card.photo ? null : (await autoThemes(userId, [card.title]))[0]);
+  const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title));
   const id = (await one("select id from library where source_card=$1", [cardId]))?.id || newId("l_");
   await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, source_card, hidden, updated_at)
            values($1,$2,$3,$4,$5,$6,$7,null,$8,false,$9)
            on conflict (id) do update set title=$3, about=$4, theme=$5, cover_png=$6, tracks=$7, hidden=false, updated_at=$9`,
-    [id, userId, card.title, about.slice(0, 200), card.theme, cover, JSON.stringify(tracks), cardId, Date.now()]);
+    [id, userId, card.title, about.slice(0, 200), theme, cover, JSON.stringify(tracks), cardId, Date.now()]);
   return id;
 }
 
 /** An entry made from links (for cards made outside the site): adding it runs the normal flow with a review step. */
 export async function publishLinks(userId: string, title: string, about: string, theme: string | null, links: string[]) {
   const id = newId("l_");
+  theme = theme || (await autoThemes(userId, [title]))[0];
   const cover = await drawCover(title, theme, [], [title, about]);
   await q("insert into library(id, owner, title, about, theme, cover_png, tracks, links, updated_at) values($1,$2,$3,$4,$5,$6,null,$7,$8)",
     [id, userId, title.slice(0, 80), about.slice(0, 200), theme, cover, JSON.stringify(links.slice(0, 20)), Date.now()]);
@@ -243,11 +246,12 @@ export async function importFromYoto(userId: string, links: string[]): Promise<I
   for (const p of pcs) {
     const old = await one("select id from library where yoto_card=$1", [p.cardId]);
     const id = old?.id || newId("l_");
-    const cover = p.cover ? p.cover.toString("base64") : await drawCover(p.title, null, p.preview.map((x) => x.icon || ""), p.preview.map((x) => x.title));
+    const theme = p.cover ? null : (await autoThemes(userId, [p.title]))[0];
+    const cover = p.cover ? p.cover.toString("base64") : await drawCover(p.title, theme, p.preview.map((x) => x.icon || ""), p.preview.map((x) => x.title));
     await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, preview, yoto_card, hidden, updated_at)
-             values($1,$2,$3,'',null,$4,null,$5,$6,$7,$8,$9)
-             on conflict (id) do update set title=$3, cover_png=$4, links=case when $8 then library.links else $5 end, preview=$6, hidden=case when $8 then library.hidden else false end, updated_at=$9`,
-      [id, userId, p.title.slice(0, 80), cover, JSON.stringify(p.links), JSON.stringify(p.preview), p.cardId, p.links.length === 0, Date.now()]);
+             values($1,$2,$3,'',$10,$4,null,$5,$6,$7,$8,$9)
+             on conflict (id) do update set theme=coalesce(library.theme,$10), title=$3, cover_png=$4, links=case when $8 then library.links else $5 end, preview=$6, hidden=case when $8 then library.hidden else false end, updated_at=$9`,
+      [id, userId, p.title.slice(0, 80), cover, JSON.stringify(p.links), JSON.stringify(p.preview), p.cardId, p.links.length === 0, Date.now(), theme]);
     report.fromYoto.push({ title: p.title, links: p.links.length });
   }
   for (const x of extra) {

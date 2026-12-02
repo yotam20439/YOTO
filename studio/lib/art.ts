@@ -118,7 +118,7 @@ export const THEME_LIST = Object.entries(THEMES).map(([id, t]) => ({ id, name: t
 export function pickTheme(text: string): string {
   if (/לילה|שינה|ערש|שקט|רגוע|נומי|night|sleep|lullaby|bedtime/i.test(text)) return "night";
   if (/בוקר|שבת|morning/i.test(text)) return "morning";
-  if (/ים|דג|חוף|sea|ocean|fish/i.test(text)) return "sea";
+  if (/(^|\s)[הבל]?ים(\s|$)|דגים|(^|\s)[הבל]?דג(\s|$)|חוף|גלים|sea|ocean|fish/i.test(text)) return "sea";
   if (/חלל|כוכב|space|rocket|star/i.test(text)) return "space";
   if (/מסיב|יום הולדת|ריקוד|party|dance|birthday/i.test(text)) return "confetti";
   if (/יער|עץ|forest|tree/i.test(text)) return "forest";

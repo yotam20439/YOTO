@@ -1,3 +1,4 @@
+import { autoThemes } from "./variety";
 import { track } from "./track";
 import { q, one, newId } from "./db";
 import { resolveSource, estSeconds, isYouTube } from "./sources";
@@ -126,6 +127,10 @@ export async function approve(jobId: string, userId: string, cards: { title: str
     for (const it of c.items) { if (seen.has(it.id)) throw new Error("רצועה מופיעה בשני כרטיסים"); seen.add(it.id); }
   }
   await q("update items set included=false where job_id=$1", [jobId]);
+  // cards left on "automatic" get a background of their own, different from each other and from the user's other cards
+  const autoIdx = cards.map((c, i) => (!cleanTheme(c.theme) && !cleanPhoto(c.photo) && c.items.length ? i : -1)).filter((i) => i >= 0);
+  const autos = await autoThemes(userId, autoIdx.map((i) => cards[i].title));
+  autoIdx.forEach((ci, k) => { cards[ci] = { ...cards[ci], theme: autos[k] }; });
   let pos = 1;
   for (const [ci, c] of cards.entries()) {
     if (!c.items.length) continue;
