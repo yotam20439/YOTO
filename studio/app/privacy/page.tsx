@@ -1,16 +1,48 @@
 import Top from "@/components/Top";
 import Legal, { Sec } from "@/components/Legal";
 import { pageLang } from "@/lib/lang";
+import { dbWhere, hostWhere } from "@/lib/where";
 
 export const metadata = { title: "מדיניות פרטיות – Yoto Studio" };
+export const dynamic = "force-dynamic";
 const MAIL = process.env.CONTACT_EMAIL || "benshalomyotam@gmail.com";
+const DISCLAIM_HE = "לאתר אין כל קשר לחברות הנזכרות בעמוד הזה, לרבות Yoto Limited, ולסימני המסחר שלהן, והוא אינו פועל מטעמן, בשיתוף איתן או לשם רווח. השם Yoto מופיע רק כדי לתאר עם איזה נגן האתר עובד, והוא סימן מסחר של Yoto Limited.";
+const DISCLAIM_EN = "The site has no connection whatsoever with the companies named on this page, including Yoto Limited, or with their trademarks, and it doesn't act on their behalf, with them, or for profit. The name Yoto appears only to describe which player the site works with; it is a trademark of Yoto Limited.";
 
-const HE: Sec[] = [
-  { h: "מי אנחנו", p: [`Yoto Studio הוא אתר פרטי, חינמי ועצמאי שמפעיל יותם (מפעיל האתר), שעוזר להורים ליצור כרטיסים לנגן Yoto מקישורים וקבצים. האתר אינו קשור לחברת Yoto ואינו מטעמה. לכל שאלה בנושא פרטיות: ${MAIL}.`] },
+/** Who processes data for the site: full company names, where they are, and where the data sits. */
+function providers(lang: "he" | "en"): Sec {
+  const host = hostWhere(lang), db = dbWhere(lang);
+  return lang === "he" ? {
+    h: "עם מי המידע משותף, ואיפה הוא נשמר",
+    p: ["אנחנו נעזרים בספקים שמעבדים מידע בשבילנו, רק כמה שצריך כדי שהשירות יעבוד. המידע נשמר מחוץ לישראל."],
+    li: [
+      ["Vercel Inc. (חברה מדלאוור, ארה\"ב)", `אירוח האתר ואחסון קבצים: שמע, כריכות ועותקי הספרייה. השרתים והאחסון: ${host}.`],
+      ["Neon, LLC (חברה בקבוצת Databricks, Inc., ארה\"ב)", `מסד הנתונים: החשבונות, הכרטיסים, נתוני השימוש וכל השאר. השרתים: ${db}.`],
+      ["Yoto Limited (חברה רשומה באנגליה ובוויילס, מס' 09542062, 124 City Road, לונדון)", "מה שנחוץ כדי ליצור ולערוך כרטיסים בחשבון ה-Yoto שלכם. המידע אצל Yoto Limited כפוף למדיניות הפרטיות שלה."],
+      ["Google LLC, Apple Inc. או Mozilla Corporation (ארה\"ב)", "שירות ההתראות של הדפדפן שלכם מעביר את ההתראות, לפי הדפדפן. תוכן ההתראה מוצפן."],
+      ["Google LLC (ארה\"ב)", "Google Fonts: הדפדפן טוען את הגופנים של האתר משרתי Google, ולכן Google רואה את כתובת ה-IP שלכם."],
+      ["Apple Inc. (ארה\"ב), ואתרי התוכן", "השרת שלנו, ולא הדפדפן שלכם, פונה לאתרים שמהם אתם מבקשים תוכן, ולספריית הפודקאסטים של Apple לחיפוש לפי שם פודקאסט או פרק, בלי פרטים שלכם."],
+    ],
+  } : {
+    h: "Who we share data with, and where it's kept",
+    p: ["We use providers that process data for us, only as needed to run the service. The data is kept outside Israel."],
+    li: [
+      ["Vercel Inc. (a Delaware corporation, USA)", `hosting and file storage: audio, covers and library copies. Servers and storage: ${host}.`],
+      ["Neon, LLC (part of the Databricks, Inc. group, USA)", `the database: accounts, cards, usage data and the rest. Servers: ${db}.`],
+      ["Yoto Limited (registered in England and Wales, no. 09542062, 124 City Road, London)", "what's needed to create and edit cards in your Yoto account; data at Yoto Limited is subject to its privacy policy."],
+      ["Google LLC, Apple Inc. or Mozilla Corporation (USA)", "your browser's push service delivers notifications, depending on the browser; their content is encrypted."],
+      ["Google LLC (USA)", "Google Fonts: your browser loads the site's fonts from Google's servers, so Google sees your IP address."],
+      ["Apple Inc. (USA), and content sites", "our server, not your browser, contacts the sites you ask for content from, and Apple's podcast directory to search by podcast or episode name, without your details."],
+    ],
+  };
+}
+
+const HE = (PROVIDERS_HE: Sec): Sec[] => [
+  { h: "מי אנחנו", p: [`Yoto Studio הוא אתר חינמי שמופעל באופן פרטי ואינו מיועד לשימוש מסחרי כלשהו. הוא עוזר להורים ליצור כרטיסים לנגן Yoto מקישורים וקבצים.`, DISCLAIM_HE, `לכל שאלה בנושא פרטיות: ${MAIL}.`] },
   { h: "איזה מידע נאסף, ולמה", li: [
     ["פרטי החשבון", "שם, כתובת מייל וסיסמה. הסיסמה לא נשמרת כמות שהיא, אלא כגיבוב מוצפן (scrypt) שאי אפשר לשחזר ממנו את הסיסמה. משמשים לכניסה, לזיהוי ולתמיכה."],
     ["העדפות", "שפת הממשק, וטווח גילים מועדף לתוכן (למשל 3-6), אם בחרתם. בחירת הטווח אינה חובה, ואיננו אוספים את גיל הילד. הטווח משמש רק כדי להציג קודם כרטיסים שמתאימים לו."],
-    ["החיבור לחשבון ה-Yoto", "כשאתם מחברים את חשבון ה-Yoto, Yoto מנפיקה לנו אסימוני גישה ומזהה של החשבון. אנחנו לא מקבלים ולא רואים את סיסמת ה-Yoto. האסימונים נשמרים מוצפנים (AES-256), ומפתח ההצפנה שמור בנפרד ממסד הנתונים. האסימונים משמשים ליצירת כרטיסים בחשבון שלכם, להעלאת שמע, אייקונים וכריכות, לקריאת כרטיסים שלכם לצורך עריכה או שיתוף בספרייה, ולשחזור סיסמה דרך Yoto."],
+    ["החיבור לחשבון ה-Yoto", "כשאתם מחברים את חשבון ה-Yoto, חברת Yoto Limited מנפיקה לנו אסימוני גישה ומזהה של החשבון. אנחנו לא מקבלים ולא רואים את סיסמת ה-Yoto. האסימונים נשמרים מוצפנים (AES-256), ומפתח ההצפנה שמור בנפרד ממסד הנתונים. האסימונים משמשים ליצירת כרטיסים בחשבון שלכם, להעלאת שמע, אייקונים וכריכות, לקריאת כרטיסים שלכם לצורך עריכה או שיתוף בספרייה, ולשחזור סיסמה דרך Yoto."],
     ["תוכן שאתם מוסיפים", "קישורים שהדבקתם, קבצי שמע והקלטות שהעליתם, ושמות הכרטיסים, הרצועות, האייקונים והרקעים שבחרתם. קבצים שהעליתם נשמרים זמנית ונמחקים אחרי שהם עולים ל-Yoto, או כשמבטלים. הקישורים נשמרים כדי לבנות את הכרטיס ולעדכן אותו (למשל כשביקשתם מעקב אחרי פרקים חדשים)."],
     ["הספרייה", "כשאתם משתפים כרטיס בספרייה נשמרים שמו, תיאורו, הכריכה, רשימת הרצועות וקישורי המקור, ועותק של קבצי השמע שלו (עד מגבלת נפח), כדי שמשתמשים אחרים יוכלו להוסיף אותו לנגן שלהם. הכרטיס מוצג בלי השם והמייל שלכם. נשמרים גם הלבבות שסימנתם, בקשות והצבעות ללוח הבקשות, ודיווחים על כרטיסים."],
     ["התראות", "אם הפעלתם התראות: כתובת המנוי שהדפדפן נותן, מפתחות ההצפנה שלו וסוג הדפדפן. משמשים רק לשליחת התראות על הכרטיסים שלכם (למשל כשכרטיס מוכן או מחכה לאישור). אפשר לבטל בכל רגע בהגדרות הדפדפן."],
@@ -23,14 +55,8 @@ const HE: Sec[] = [
     ["ys_oauth, ys_reset", "זמניות, ל-15 דקות, בזמן חיבור ל-Yoto ושחזור סיסמה."],
     ["אחסון מקומי", "אם הסתרתם את הצעת ההתקנה של האפליקציה, ואילו הודעות כבר ראיתם."],
   ], p: ["אין באתר עוגיות של פרסום או של מעקב מצד שלישי."] },
-  { h: "עם מי המידע משותף", p: ["אנחנו נעזרים בספקים שמעבדים מידע בשבילנו, רק כמה שצריך כדי שהשירות יעבוד. חלקם מאחסנים מידע מחוץ לישראל, בין השאר בארה\"ב."], li: [
-    ["Vercel", "אירוח האתר ואחסון קבצים (שמע, כריכות ועותקי הספרייה)."], ["Neon", "מסד הנתונים."],
-    ["Yoto", "מה שנחוץ כדי ליצור ולערוך כרטיסים בחשבון שלכם. המידע אצל Yoto כפוף למדיניות הפרטיות של Yoto."],
-    ["שירותי ההתראות של הדפדפן", "Google, Apple או Mozilla, לפי הדפדפן, מעבירים את ההתראות. תוכן ההתראה מוצפן."],
-    ["Google Fonts", "הדפדפן טוען את הגופנים של האתר משרתי Google, ולכן Google רואה את כתובת ה-IP שלכם."],
-    ["אתרי התוכן", "השרת שלנו, ולא הדפדפן שלכם, פונה לאתרים שמהם אתם מבקשים תוכן, ולספריית הפודקאסטים של Apple לחיפוש לפי שם פודקאסט או פרק, בלי פרטים שלכם."],
-  ] },
-  { h: "מי רואה מה", p: ["מפעיל האתר רואה בעמוד הסטטיסטיקות שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
+  PROVIDERS_HE,
+  { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד הסטטיסטיקות שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
   { h: "כמה זמן המידע נשמר", li: [
     ["החשבון והתוכן שלו", "כל עוד החשבון קיים."], ["קבצים שהעליתם", "עד שהם עולים ל-Yoto, או עד שמבטלים."],
     ["ניסיונות כניסה שגויים", "30 יום."], ["מי באתר עכשיו", "7 ימים."], ["נתוני שימוש", "עד 24 חודשים."],
@@ -41,12 +67,12 @@ const HE: Sec[] = [
   { h: "שינויים ויצירת קשר", p: [`אם נשנה את המדיניות נעדכן את התאריך בראש העמוד, ועל שינוי מהותי נודיע באתר. שאלות, בקשות ותלונות: ${MAIL}.`] },
 ];
 
-const EN: Sec[] = [
-  { h: "Who we are", p: [`Yoto Studio is a private, free and independent website run by Yotam (the site operator) that helps parents make cards for the Yoto player from links and files. It is not affiliated with or endorsed by Yoto. Privacy questions: ${MAIL}.`] },
+const EN = (PROVIDERS_EN: Sec): Sec[] => [
+  { h: "Who we are", p: [`Yoto Studio is a free website, run privately and not meant for any commercial use. It helps parents make cards for the Yoto player from links and files.`, DISCLAIM_EN, `Privacy questions: ${MAIL}.`] },
   { h: "What we collect, and why", li: [
     ["Account details", "Name, email address and password. The password isn't stored as such, only as an encrypted hash (scrypt) that can't be turned back into the password. Used to sign you in, identify you and support you."],
     ["Preferences", "The interface language, and a preferred age range for content (such as 3-6) if you chose one. Choosing a range is optional, and we don't collect a child's age. The range is used only to show matching cards first."],
-    ["Your Yoto connection", "When you connect your Yoto account, Yoto issues us access tokens and an id of the account. We never receive or see your Yoto password. The tokens are stored encrypted (AES-256), with the key kept apart from the database. The tokens are used to create cards in your account, upload audio, icons and covers, read your cards to edit them or share them in the library, and recover your password through Yoto."],
+    ["Your Yoto connection", "When you connect your Yoto account, Yoto Limited issues us access tokens and an id of the account. We never receive or see your Yoto password. The tokens are stored encrypted (AES-256), with the key kept apart from the database. The tokens are used to create cards in your account, upload audio, icons and covers, read your cards to edit them or share them in the library, and recover your password through Yoto."],
     ["Content you add", "Links you paste, audio files and recordings you upload, and the names, icons and backgrounds you choose. Uploaded files are kept temporarily and deleted once they're in Yoto, or when you cancel. Links are kept to build the card and update it (for example when you follow new episodes)."],
     ["The library", "When you share a card in the library we keep its name, description, cover, track list and source links, and a copy of its audio (within a storage limit), so others can add it to their player. The card is shown without your name or email. We also keep the hearts you give, requests and votes on the request board, and reports about cards."],
     ["Notifications", "If you turn them on: the subscription address your browser gives, its encryption keys and the browser type. Used only to notify you about your cards (for example when a card is ready or waiting for you). You can turn them off at any time in your browser settings."],
@@ -59,14 +85,8 @@ const EN: Sec[] = [
     ["ys_oauth, ys_reset", "temporary, 15 minutes, while connecting Yoto or resetting a password."],
     ["Local storage", "whether you hid the install suggestion, and which notes you've already seen."],
   ], p: ["There are no advertising or third-party tracking cookies."] },
-  { h: "Who we share data with", p: ["We use providers that process data for us, only as needed to run the service. Some store data outside Israel, including in the United States."], li: [
-    ["Vercel", "hosting and file storage (audio, covers and library copies)."], ["Neon", "the database."],
-    ["Yoto", "what's needed to create and edit cards in your account; data at Yoto is subject to Yoto's privacy policy."],
-    ["Browser push services", "Google, Apple or Mozilla, depending on your browser, deliver notifications; their content is encrypted."],
-    ["Google Fonts", "your browser loads the site's fonts from Google's servers, so Google sees your IP address."],
-    ["Content sites", "our server, not your browser, contacts the sites you ask for content from, and Apple's podcast directory to search by podcast or episode name, without your details."],
-  ] },
-  { h: "Who sees what", p: ["The site operator sees, on the statistics page, names, emails, activity, failed links and who is online, for running the site and support only.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "We'll disclose data to authorities only when the law requires it."] },
+  PROVIDERS_EN,
+  { h: "Who sees what", p: ["Whoever runs the site sees, on the statistics page, names, emails, activity, failed links and who is online, for running the site and support only.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "We'll disclose data to authorities only when the law requires it."] },
   { h: "How long data is kept", li: [
     ["Your account and its content", "as long as the account exists."], ["Files you upload", "until they're in Yoto, or until you cancel."],
     ["Wrong sign-in attempts", "30 days."], ["Who's online now", "7 days."], ["Usage data", "up to 24 months."],
@@ -80,6 +100,6 @@ const EN: Sec[] = [
 export default async function Privacy() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 2 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN} />
-    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 2 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE} />}</>);
+    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 2 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
+    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 2 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
 }
