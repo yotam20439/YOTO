@@ -74,6 +74,17 @@ export default async function Admin() {
           <div className="kpi c3"><b>{n(kpi.v30)}</b><span>מבקרים ב-30 יום</span><small>{n(kpi.pv30)} צפיות</small></div>
           <div className="kpi c4"><b>{n(users.n)}</b><span>משתמשים רשומים</span><small>+{n(kpi.s7)} השבוע</small></div>
           <div className="kpi c1"><b>{n(kpi.cards)}</b><span>כרטיסים נוצרו</span><small>{n(kpi.tracks)} רצועות</small></div>
+          {st.available && (() => {
+            const tot = st.total?.bytes ?? st.used;
+            const pct = Math.round((tot / st.limit) * 100);
+            return (
+              <div className={`kpi ${pct >= 90 ? "c4" : pct >= 70 ? "c3" : "c2"}`} title="נפח האחסון ב-Vercel (1GB בחינם)">
+                <b>{pct}%</b><span>מקום ב-Vercel</span>
+                <small>{mb(tot)}MB מתוך 1GB</small><small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>
+                <i className="meter"><i style={{ width: `${Math.min(100, pct)}%` }} /></i>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="grid2">
@@ -118,14 +129,20 @@ export default async function Admin() {
         <div className="panel">
           <h3>אחסון כרטיסי הספרייה ב-Vercel</h3>
           {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
+            <p className="small muted">מכל ה-1GB, עד {mb(st.budget)}MB לכרטיסי הספרייה; השאר נשאר פנוי לקבצים שחברים מעלים מהטלפון. כשהספרייה מתמלאת, הכרטיסים שהכי פחות מוסיפים מועתקים מה-Yoto שלך במקום מכאן.</p>
             <div className="frow">
-              <span>{mb(st.used)} מתוך {mb(st.budget)}MB</span>
+              <span>ספרייה: {mb(st.used)}MB מתוך {mb(st.budget)}MB</span>
               <div className="bar"><i style={{ width: `${Math.min(100, (st.used / st.budget) * 100)}%` }} /></div>
               <b>{Math.round((st.used / st.budget) * 100)}%</b>
             </div>
             <p className="small">
               ✅ שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו (מועתקים מה-Yoto שלך): {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}
             </p>
+            {st.total && <div className="frow">
+              <span>כל האחסון: {mb(st.total.bytes)}MB מתוך 1GB</span>
+              <div className="bar"><i style={{ width: `${Math.min(100, (st.total.bytes / st.limit) * 100)}%` }} /></div>
+              <b>{st.total.files} קבצים</b>
+            </div>}
             {st.errors.map((e: any, i: number) => <p key={i} className="muted small">⚠️ {e.title}: {e.store_error}</p>)}
             <StoreRetry />
           </>}

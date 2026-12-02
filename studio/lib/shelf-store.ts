@@ -151,10 +151,33 @@ export function kickStore(origin: string) {
   });
 }
 
+export const STORE_LIMIT = 1024 * 1024 * 1024; // the free plan's whole store
+
+/** Everything in the store right now (library copies + friends' uploads in progress). */
+async function storeTotal(): Promise<{ bytes: number; files: number } | null> {
+  try {
+    if (localDir()) {
+      const names = await fs.readdir(localDir()).catch(() => [] as string[]);
+      let bytes = 0;
+      for (const n of names) bytes += (await fs.stat(path.join(localDir(), n))).size;
+      return { bytes, files: names.length };
+    }
+    const { list } = await import("@vercel/blob");
+    let bytes = 0, files = 0, cursor: string | undefined;
+    do {
+      const r = await list({ cursor, limit: 1000 });
+      for (const b of r.blobs) { bytes += b.size; files++; }
+      cursor = r.hasMore ? r.cursor : undefined;
+    } while (cursor);
+    return { bytes, files };
+  } catch (e) { console.error("store total", e); return null; }
+}
+
 export async function storeStats() {
   const rows = await q("select store_state as s, count(*) as n, coalesce(sum(stored_bytes),0) as b from library where not hidden group by store_state");
   const by: Record<string, { n: number; b: number }> = {};
   for (const r of rows) by[r.s || "none"] = { n: Number(r.n), b: Number(r.b) };
   const errors = await q("select title, store_error from library where not hidden and store_state='error' order by updated_at desc limit 5");
-  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable() };
+  const total = storeAvailable() ? await storeTotal() : null;
+  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable(), total, limit: STORE_LIMIT };
 }
