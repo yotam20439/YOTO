@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireUser, json, fail, originOf } from "@/lib/http";
 import { jobView, dropUpload } from "@/lib/jobs";
 import { kick } from "@/lib/kick";
-import { q } from "@/lib/db";
+import { q, one } from "@/lib/db";
+import { track } from "@/lib/track";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
@@ -19,8 +20,19 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
   const { id } = await ctx.params;
-  const own = await q("select i.url from items i join jobs j on j.id=i.job_id where j.id=$1 and j.user_id=$2 and j.status in ('resolving','review','empty') and i.url like 'blob:%'", [id, u.id]);
-  for (const r of own) dropUpload(r.url);
-  await q("delete from jobs where id=$1 and user_id=$2 and status in ('resolving','review','empty')", [id, u.id]);
+  const job = await one("select status from jobs where id=$1 and user_id=$2", [id, u.id]);
+  if (!job) return fail("לא נמצא", 404);
+  if (job.status === "done") return fail("הכרטיס כבר מוכן. אפשר למחוק אותו מעמוד הכרטיס.");
+  // cancel at any stage: files waiting here are removed; cards that already reached Yoto stay (and stay editable)
+  for (const r of await q("select i.url from items i where i.job_id=$1 and i.url like 'blob:%' and (i.card_idx is null or i.card_idx not in (select idx from cards where job_id=$1 and status='done'))", [id])) dropUpload(r.url);
+  const made = await one("select count(*)::int as n from cards where job_id=$1 and status='done'", [id]);
+  if (Number(made?.n)) {
+    await q("delete from cards where job_id=$1 and status<>'done'", [id]);
+    await q("update items set included=false where job_id=$1 and card_idx not in (select idx from cards where job_id=$1)", [id]);
+    await q("update jobs set status='done', updated_at=now() where id=$1", [id]);
+  } else {
+    await q("delete from jobs where id=$1 and user_id=$2", [id, u.id]);
+  }
+  await track("job_cancel", { userId: u.id, meta: { status: job.status, kept: Number(made?.n) || 0 } });
   return json({ ok: true });
 }

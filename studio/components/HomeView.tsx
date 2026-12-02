@@ -71,9 +71,17 @@ export default function HomeView() {
             <a key={j.id} href={`/jobs/${j.id}`} className="panel" style={{ display: "block", textDecoration: "none" }}>
               <div className="row between">
                 <b>{j.title || "כרטיס חדש"}</b>
+                <span className="jobstate">
                 {j.helper && !me?.helperOnline
                   ? <span className="pill wait">▶️ מחכה לעוזר ליוטיוב במחשב</span>
                   : <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>}
+                <button className="jobx" title="ביטול ההכנה" aria-label="ביטול ההכנה" onClick={async (e) => {
+                  e.preventDefault(); e.stopPropagation();
+                  if (!confirm(`לבטל את ההכנה של "${j.title || "כרטיס חדש"}"?`)) return;
+                  await fetch(`/api/jobs/${j.id}`, { method: "DELETE" });
+                  setJobs((l: any) => (l || []).filter((x: any) => x.id !== j.id));
+                }}>✕</button>
+                </span>
               </div>
               {j.status === "processing" && j.total > 0 && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${Math.round((100 * j.done) / j.total)}%` }} /></div>}
             </a>

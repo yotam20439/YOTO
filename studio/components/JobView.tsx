@@ -234,6 +234,13 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
 }
 
 
+/** Cancel a job that hasn't finished. Cards that already reached Yoto stay there. */
+async function cancelJob(id: string, title: string) {
+  if (!confirm(`לבטל את ההכנה של "${title || "כרטיס חדש"}"? כרטיסים שכבר הגיעו ל-Yoto יישארו.`)) return;
+  await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+  location.href = "/home";
+}
+
 export default function JobView({ id }: { id: string }) {
   const [v, setV] = useState<View | null>(null);
   const [helperOnline, setHelperOnline] = useState(false);
@@ -318,6 +325,7 @@ export default function JobView({ id }: { id: string }) {
             {v.sources.filter((s) => s.status === "error").map((s) => <div key={s.id} className="note small"><b dir="ltr">{s.url}</b><br />{s.error}</div>)}
           </div>
           {ytOpen > 0 && <Helper online={helperOnline} needed="כדי לקרוא את רשימת הסרטונים." />}
+          <p className="small" style={{ textAlign: "center" }}><button className="linkbtn" onClick={() => cancelJob(v.job.id, v.job.title)}>✕ ביטול ההכנה</button></p>
         </>
       )}
       {st === "empty" && (
@@ -334,6 +342,7 @@ export default function JobView({ id }: { id: string }) {
           {v.job.auto && <div className="note small">⚡ הקישור היה קצר, אז דילגנו על שלב הבחירה והכרטיס נבנה ישר. אפשר לשנות שם, אייקונים ורקע אחר כך, בעמוד הכרטיס.</div>}
           {st !== "done" && <p className="muted">אפשר לסגור את הדף ולחזור אחר כך. העבודה ממשיכה ברקע{ytOpen ? ", חוץ מהורדות היוטיוב שצריכות את העוזר במחשב" : ""}.</p>}
           {st !== "done" && <NotifyButton />}
+          {st !== "done" && <p className="small" style={{ textAlign: "center" }}><button className="linkbtn" onClick={() => cancelJob(v.job.id, v.job.title)}>✕ ביטול ההכנה</button></p>}
           {st !== "done" && (
             <div className="panel">
               <div className="row between"><b>{ready} מתוך {inc.length} רצועות עלו</b>{failed > 0 && <span className="pill bad">{failed} נכשלו</span>}</div>

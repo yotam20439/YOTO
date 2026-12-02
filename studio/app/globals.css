@@ -493,3 +493,6 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .agechip { border: 2px solid var(--line); background: #fff; border-radius: 99px; padding: 1px 8px; font: 700 12px "Rubik", sans-serif; cursor: pointer; color: var(--ink); }
 .agechip.on { background: #d5f9e6; }
 .account select { width: 100%; padding: 10px 12px; border: 2.5px solid var(--line); border-radius: 14px; font: inherit; background: #fff; }
+.jobstate { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.jobx { border: 2px solid var(--line); background: #fff; border-radius: 50%; width: 30px; height: 30px; flex: 0 0 30px; cursor: pointer; font-weight: 800; color: var(--ink); margin-inline-start: 8px; }
+.jobx:hover { background: #ffe1ea; }
