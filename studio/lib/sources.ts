@@ -221,7 +221,22 @@ async function viaDirectory(url: string): Promise<{ feed: string; name: string; 
   return null;
 }
 
+/**
+ * A link can end with "#only=word" (or "#only=a|b") to keep just the tracks whose name has that word:
+ * one page with stories for every age becomes a card per age group.
+ */
 export async function resolveSource(input: string): Promise<Resolved> {
+  const m = input.match(/#only=([^#]+)$/);
+  if (!m) return resolveAll(input);
+  const words = decodeURIComponent(m[1]).split("|").map((w) => norm(w)).filter(Boolean);
+  const r = await resolveAll(input.slice(0, m.index));
+  if (r.kind !== "online") return r;
+  const items = r.items.filter((x) => words.some((w) => norm(x.title).includes(w)));
+  return { ...r, items, note: items.length ? r.note : `לא נמצאו רצועות עם "${words.join(" / ")}" בעמוד הזה.` };
+}
+const norm = (x: string) => String(x || "").replace(/[\u0591-\u05C7]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+
+async function resolveAll(input: string): Promise<Resolved> {
   const url = input.trim();
   if (isYouTube(url)) {
     const label = /list=RD/.test(url) ? "מיקס רדיו ביוטיוב" : /list=/.test(url) ? "פלייליסט ביוטיוב" : /\/(@|channel\/|c\/|user\/)/.test(url) ? "ערוץ יוטיוב" : "סרטון יוטיוב";

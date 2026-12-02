@@ -198,7 +198,12 @@ export async function checkNextLinks(budgetMs = 200_000): Promise<boolean> {
       await q("update library set hidden=true, links_error=$2 where id=$1", [r.id, (why || "לא נמצאו קבצי שמע").slice(0, 300)]);
       const { notifyAdmins } = await import("./push");
       await notifyAdmins({ title: "📚 כרטיס ירד מהספרייה", body: `"${r.title}": הקישור לא נתן קבצי שמע (${why.slice(0, 80)})`, url: "/library", tag: `links-${r.id}` });
-    } else await q("update library set links_error=null where id=$1", [r.id]);
+    } else {
+      // links-only cards get their cover drawn again, so it matches the card's current name
+      const e = await one("select title, theme from library where id=$1", [r.id]);
+      const cover = e ? await drawCover(e.title, e.theme, [], [e.title]).catch(() => null) : null;
+      await q("update library set links_error=null, cover_png=coalesce($2, cover_png), updated_at=$3 where id=$1", [r.id, cover, Date.now()]);
+    }
     if (Date.now() - t0 > budgetMs) return true;
   }
 }
