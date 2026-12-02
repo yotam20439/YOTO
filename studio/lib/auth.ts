@@ -27,7 +27,7 @@ async function checkPassword(pw: string, stored: string): Promise<boolean> {
   return key.length === want.length && timingSafeEqual(key, want);
 }
 
-export type User = { id: string; email: string; name: string; helper_key: string };
+export type User = { id: string; email: string; name: string; helper_key: string; lang?: string | null };
 
 export async function createUser(email: string, name: string, pw: string): Promise<User> {
   email = email.trim().toLowerCase();
@@ -67,7 +67,7 @@ export async function currentUser(): Promise<User | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
-    const row = await one("select id,email,name,helper_key from users where id=$1", [payload.sub]);
+    const row = await one("select id,email,name,helper_key,lang from users where id=$1", [payload.sub]);
     return (row as User) || null;
   } catch (e) {
     if ((e as any)?.digest === "DYNAMIC_SERVER_USAGE") throw e;

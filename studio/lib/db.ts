@@ -97,6 +97,7 @@ const SCHEMA = [
   `update library set hidden=true where not hidden and (coalesce(tracks::text,'') ~* '"kind": ?"youtube"|youtube\\.com|youtu\\.be' or coalesce(links::text,'') ~* 'youtube\\.com|youtu\\.be')`,
   `create table if not exists yoto_icons (
      media_id text primary key, title text not null default '', tags jsonb, url text, fetched bigint not null)`,
+  `alter table users add column if not exists lang text`,
   `create index if not exists items_job on items(job_id, pos)`,
   `create index if not exists cards_user on cards(user_id, created_at)`,
 ];
