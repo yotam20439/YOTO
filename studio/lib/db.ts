@@ -111,7 +111,10 @@ export async function q(text: string, params: any[] = []): Promise<Row[]> {
   const run = await getQuery();
   if (!schemaReady) {
     schemaReady = (async () => {
-      for (const s of SCHEMA) await run(s);
+      for (const s of SCHEMA) {
+        // two servers starting at once may both create a new table: the loser's "already exists" is fine
+        try { await run(s); } catch (e: any) { if (!["23505", "42P07", "42710"].includes(e?.code)) throw e; }
+      }
     })().catch((e) => {
       schemaReady = null;
       throw e;
