@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/track";
-import { q } from "@/lib/db";
+import { stats } from "@/lib/stats";
 import Top from "@/components/Top";
 import { storeStats } from "@/lib/shelf-store";
 import StoreRetry from "@/components/StoreRetry";
@@ -17,50 +17,33 @@ const LABEL: Record<string, string> = {
 const TZ = "Asia/Jerusalem";
 const n = (v: any) => Number(v || 0);
 const when = (d: any) => new Date(d).toLocaleString("he-IL", { timeZone: TZ, day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
-export default async function Admin() {
+export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const u = await currentUser();
   if (!u) redirect("/?next=/admin");
   if (!isAdmin(u.email)) notFound();
+  const sp = await searchParams;
+  const all = sp.all === "1", views = sp.views === "1";
+  const link = (o: { all?: boolean; views?: boolean }) => {
+    const p = new URLSearchParams();
+    if (o.all ?? all) p.set("all", "1");
+    if (o.views ?? views) p.set("views", "1");
+    const s = p.toString();
+    return "/admin" + (s ? "?" + s : "");
+  };
 
-  const [kpi] = await q(`select
-      count(distinct visitor) filter (where type='pageview' and ts > now() - interval '1 day') as v1,
-      count(distinct visitor) filter (where type='pageview' and ts > now() - interval '7 days') as v7,
-      count(distinct visitor) filter (where type='pageview' and ts > now() - interval '30 days') as v30,
-      count(*) filter (where type='pageview' and ts > now() - interval '30 days') as pv30,
-      count(*) filter (where type='signup' and ts > now() - interval '7 days') as s7,
-      count(*) filter (where type='card_done') as cards,
-      coalesce(sum((meta->>'tracks')::int) filter (where type='card_done'), 0) as tracks
-    from events`);
-  const [users] = await q("select count(*) as n from users");
-  const days = await q(`select to_char(d, 'DD/MM') as day,
-      (select count(distinct visitor) from events e where e.type='pageview' and (e.ts at time zone '${TZ}')::date = d) as v,
-      (select count(*) from events e where e.type='card_done' and (e.ts at time zone '${TZ}')::date = d) as c
-    from generate_series((now() at time zone '${TZ}')::date - 13, (now() at time zone '${TZ}')::date, '1 day') d order by d`);
-  const [fun] = await q(`select
-      count(distinct visitor) filter (where type='pageview') as visit,
-      count(distinct user_id) filter (where type='signup') as signup,
-      count(distinct user_id) filter (where type='yoto_connect') as yoto,
-      count(distinct user_id) filter (where type='job_create') as job,
-      count(distinct user_id) filter (where type='card_done') as card
-    from events where ts > now() - interval '30 days'`);
-  const pages = await q(`select path, count(*) as n, count(distinct visitor) as v from events
-    where type='pageview' and ts > now() - interval '30 days' group by path order by n desc limit 8`);
-  const hosts = await q(`select h as host, count(*) as n from events, jsonb_array_elements_text(coalesce(meta->'hosts','[]'::jsonb)) h
-    where type='job_create' group by h order by n desc limit 8`);
-  const people = await q(`select u.name, u.email, u.created_at,
-      (select max(ts) from events e where e.user_id=u.id) as seen,
-      (select count(*) from cards c where c.user_id=u.id and c.status='done') as cards,
-      exists(select 1 from yoto_tokens t where t.user_id=u.id and t.refresh_token is not null) as yoto
-    from users u order by seen desc nulls last limit 50`);
-  const recent = await q(`select e.ts, e.type, e.path, e.meta, e.visitor, u.name from events e left join users u on u.id=e.user_id
-    order by e.ts desc limit 60`);
-
+  const S = await stats(all);
+  const { kpi, users, days, fun, pages, hosts, sources, jobs, errors, hostOk, lib, favs, libAdds, ret, people } = S;
+  const recent = await S.recent(views);
   const st = await storeStats();
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
-  const maxV = Math.max(1, ...days.map((d) => n(d.v)));
-  const funnel = [["ביקרו", fun.visit], ["נרשמו", fun.signup], ["חיברו Yoto", fun.yoto], ["הדביקו קישור", fun.job], ["יצרו כרטיס", fun.card]] as const;
+
+  const maxD = Math.max(1, ...days.map((d) => Math.max(n(d.v), n(d.c))));
+  const funnel = [["ביקרו (30 יום)", fun.visit], ["נרשמו", fun.signup], ["חיברו Yoto", fun.yoto], ["הדביקו קישור / הוסיפו", fun.job], ["יצרו כרטיס", fun.card]] as const;
   const top = Math.max(1, n(fun.visit));
+  const okRate = pct(n(jobs.done), n(jobs.total));
+  const libTotal = n(lib.from_lib) + n(lib.own);
 
   return (
     <>
@@ -68,21 +51,26 @@ export default async function Admin() {
       <div className="wrap admin">
         <h1>סטטיסטיקות 🔒</h1>
         <p className="muted small">רק את/ה רואה את העמוד הזה. לכל מי שאינו מנהל הכתובת מחזירה "העמוד לא נמצא".</p>
+        <p className="small scope">
+          {all ? <>👀 כולל את הכניסות והכרטיסים שלך. <a href={link({ all: false })}>להוציא אותי מהספירה</a></>
+            : <>🙈 בלי הכניסות, הבדיקות והכרטיסים שלך{S.excluded ? "" : " (אין עדיין חשבון מנהל)"}. <a href={link({ all: true })}>לכלול גם אותי</a></>}
+          <Tip text="כברירת מחדל העמוד לא סופר את החשבון שלך ואף דפדפן שהתחברת ממנו אי פעם, כדי שהבדיקות שלך לא ינפחו את המספרים." />
+        </p>
 
         <div className="kpis">
           <div className="kpi c1"><Tip text="כמה אנשים שונים פתחו עמוד באתר היום (לפי שעון ישראל). כל דפדפן נספר פעם אחת, כך שמי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים. בוטים ומנועי חיפוש לא נספרים." /><b>{n(kpi.v1)}</b><span>מבקרים היום</span></div>
           <div className="kpi c2"><Tip text="אנשים שונים שביקרו בשבוע האחרון. מי שחזר כמה פעמים נספר פעם אחת." /><b>{n(kpi.v7)}</b><span>מבקרים ב-7 ימים</span></div>
-          <div className="kpi c3"><Tip text="אנשים שונים שביקרו בחודש האחרון. &quot;צפיות&quot; סופר כל פתיחה של עמוד, אז צפיות גבוהות ביחס למבקרים אומר שאנשים מסתובבים באתר ולא רק מציצים." /><b>{n(kpi.v30)}</b><span>מבקרים ב-30 יום</span><small>{n(kpi.pv30)} צפיות</small></div>
-          <div className="kpi c4"><Tip text="כל מי שנרשם לאתר אי פעם. &quot;+ השבוע&quot; הוא כמה נרשמו ב-7 הימים האחרונים." /><b>{n(users.n)}</b><span>משתמשים רשומים</span><small>+{n(kpi.s7)} השבוע</small></div>
+          <div className="kpi c3"><Tip text="אנשים שונים שביקרו בחודש האחרון. &quot;צפיות&quot; סופר כל פתיחה של עמוד, ו&quot;מהטלפון&quot; אומר כמה מהמבקרים הגיעו מטלפון." /><b>{n(kpi.v30)}</b><span>מבקרים ב-30 יום</span><small>{n(kpi.pv30)} צפיות · {pct(n(kpi.mob30), n(kpi.v30))}% מהטלפון</small></div>
+          <div className="kpi c4"><Tip text="כל מי שנרשם לאתר אי פעם. &quot;+ השבוע&quot; הוא כמה נרשמו ב-7 הימים האחרונים." /><b>{n(users.n)}</b><span>משתמשים רשומים</span><small>+{n(users.s7)} השבוע</small></div>
           <div className="kpi c1"><Tip text="כרטיסים שסיימו להיווצר בהצלחה ב-Yoto של מישהו, כולל כרטיסים שנוספו מהספרייה, וכמה רצועות יש בהם בסך הכול. זה המדד הכי חשוב: הוא אומר שהאתר באמת עבד בשביל מישהו." /><b>{n(kpi.cards)}</b><span>כרטיסים נוצרו</span><small>{n(kpi.tracks)} רצועות</small></div>
           {st.available && (() => {
             const tot = st.total?.bytes ?? st.used;
-            const pct = Math.round((tot / st.limit) * 100);
+            const p = Math.round((tot / st.limit) * 100);
             return (
-              <div className={`kpi ${pct >= 90 ? "c4" : pct >= 70 ? "c3" : "c2"}`} title="נפח האחסון ב-Vercel (1GB בחינם)"><Tip text="כמה מתוך ה-1GB החינמי של Vercel תפוס: עותקים של כרטיסי הספרייה (עד 600MB) וקבצים שחברים מעלים כרגע מהטלפון. ירוק עד 70%, צהוב עד 90%, ואז אדום. גם כשמתמלא שום דבר לא נשבר: כרטיסים שלא נכנסו מועתקים מה-Yoto שלך." />
-                <b>{pct}%</b><span>מקום ב-Vercel</span>
+              <div className={`kpi ${p >= 90 ? "c4" : p >= 70 ? "c3" : "c2"}`}><Tip text="כמה מתוך ה-1GB החינמי של Vercel תפוס: עותקים של כרטיסי הספרייה (עד 600MB) וקבצים שחברים מעלים כרגע מהטלפון. ירוק עד 70%, צהוב עד 90%, ואז אדום. גם כשמתמלא שום דבר לא נשבר: כרטיסים שלא נכנסו מועתקים מה-Yoto שלך." />
+                <b>{p}%</b><span>מקום ב-Vercel</span>
                 <small>{mb(tot)}MB מתוך 1GB</small><small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>
-                <i className="meter"><i style={{ width: `${Math.min(100, pct)}%` }} /></i>
+                <i className="meter"><i style={{ width: `${Math.min(100, p)}%` }} /></i>
               </div>
             );
           })()}
@@ -90,26 +78,80 @@ export default async function Admin() {
 
         <div className="grid2">
           <div className="panel">
-            <h3>מבקרים ב-14 הימים האחרונים<Tip text="כל עמודה היא יום, והגובה הוא כמה אנשים שונים ביקרו בו. מעבר עם העכבר על עמודה מראה גם כמה כרטיסים נוצרו באותו יום. קפיצה ביום מסוים היא בדרך כלל אחרי ששלחת למישהו קישור." /></h3>
+            <h3>מבקרים וכרטיסים ב-14 הימים האחרונים<Tip text="לכל יום שתי עמודות: מבקרים שונים (סגול) וכרטיסים שנוצרו (ירוק). מעבר עם העכבר על יום מראה את המספרים. קפיצה ביום מסוים היא בדרך כלל אחרי ששלחת למישהו קישור." /></h3>
             <div className="bars">
               {days.map((d) => (
                 <div key={d.day} className="bcol" title={`${d.day}: ${n(d.v)} מבקרים, ${n(d.c)} כרטיסים`}>
                   <span className="bn">{n(d.v) || ""}</span>
-                  <i style={{ height: `${(n(d.v) / maxV) * 100}%` }} />
+                  <div className="bpair">
+                    <i style={{ height: `${(n(d.v) / maxD) * 100}%` }} />
+                    <i className="bc" style={{ height: `${(n(d.c) / maxD) * 100}%` }} />
+                  </div>
                   <span className="bd">{d.day}</span>
                 </div>
               ))}
             </div>
+            <p className="small muted legend"><i className="lg v" /> מבקרים <i className="lg c" /> כרטיסים</p>
           </div>
           <div className="panel">
-            <h3>משפך (30 יום)<Tip text="כמה אנשים הגיעו לכל שלב בחודש האחרון: ביקרו, נרשמו, חיברו Yoto, הדביקו קישור, ויצרו כרטיס. השלב שבו המספר נופל הכי חזק הוא המקום שכדאי לשפר. למשל, הרבה נרשמו ומעט חיברו Yoto אומר שהחיבור מבלבל." /></h3>
-            {funnel.map(([label, v]) => (
+            <h3>משפך<Tip text="השורה הראשונה היא כל מי שביקר ב-30 יום. מהשורה השנייה והלאה עוקבים אחרי אותם אנשים בלבד: מי שנרשם ב-30 הימים האחרונים, וכמה מהם הגיעו לכל שלב. השלב שבו המספר נופל הכי חזק הוא המקום שכדאי לשפר. למשל, הרבה נרשמו ומעט חיברו Yoto אומר שהחיבור מבלבל." /></h3>
+            {funnel.map(([label, v], i) => (
               <div key={label} className="frow">
                 <span>{label}</span>
                 <div className="bar"><i style={{ width: `${(n(v) / top) * 100}%` }} /></div>
-                <b>{n(v)}</b>
+                <b>{n(v)}{i > 1 && n(fun.signup) ? <small className="muted"> ({pct(n(v), n(fun.signup))}%)</small> : null}</b>
               </div>
             ))}
+          </div>
+        </div>
+
+        <div className="grid2">
+          <div className="panel">
+            <h3>מאיפה מגיעים המבקרים (30 יום)<Tip text="כל מבקר משויך למקום שממנו הגיע בפעם הראשונה. וואטסאפ ואפליקציות רבות לא מעבירות את המקור, ולכן הן נופלות ל&quot;ישיר / לא ידוע&quot;. כדי לדעת בדיוק, שלח קישור מתויג, למשל yoto-studio.vercel.app/?from=linkedin או ?from=whatsapp." /></h3>
+            <table className="tbl"><thead><tr><th>מקור</th><th>מבקרים</th><th>נרשמו</th><th>יצרו כרטיס</th></tr></thead>
+              <tbody>{sources.map((s) => <tr key={s.name}><td dir="auto">{s.name}</td><td>{s.v}</td><td>{s.s}</td><td>{s.c}</td></tr>)}</tbody></table>
+            {!sources.length && <p className="muted small">עוד אין נתונים.</p>}
+            <p className="small muted">טיפ: בפוסט בלינקדאין שים את הקישור עם <b dir="ltr">?from=linkedin</b>, ובוואטסאפ עם <b dir="ltr">?from=whatsapp</b>.</p>
+          </div>
+          <div className="panel">
+            <h3>מה לא עבד (30 יום)<Tip text="כל הניסיונות ליצור כרטיס בחודש האחרון, חוץ משלך. &quot;בלי קבצים&quot; הם קישורים שלא נמצא בהם שמע. &quot;נתקעו&quot; הם יצירות שלא התקדמו שעתיים. למטה השגיאות הנפוצות ובאילו אתרים הן קרו: משם כדאי להתחיל לתקן." /></h3>
+            <div className="kpis mini">
+              <div className="kpi c2"><b>{okRate}%</b><span>הצליחו</span><small>{n(jobs.done)} מתוך {n(jobs.total)}</small></div>
+              <div className="kpi c3"><b>{n(jobs.empty)}</b><span>בלי קבצים</span></div>
+              <div className="kpi c4"><b>{n(jobs.stuck)}</b><span>נתקעו</span></div>
+              <div className="kpi c4"><b>{n(jobs.item_err)}</b><span>רצועות שנכשלו</span></div>
+            </div>
+            {errors.length ? <table className="tbl"><thead><tr><th>שגיאה</th><th>פעמים</th><th>איפה</th></tr></thead>
+              <tbody>{errors.map((e, i) => <tr key={i}><td dir="auto" className="small">{e.msg}</td><td>{n(e.n)}</td><td dir="ltr" className="small">{(e.hosts || []).filter(Boolean).join(", ")}</td></tr>)}</tbody></table>
+              : <p className="muted small">🎉 אין שגיאות בחודש האחרון.</p>}
+          </div>
+        </div>
+
+        <div className="grid2">
+          <div className="panel">
+            <h3>הצלחה לפי מקור התוכן<Tip text="לכל אתר: כמה רצועות עלו בהצלחה וכמה נכשלו, ב-30 יום. אתר עם הרבה כישלונות כנראה שינה משהו, או חוסם הורדות." /></h3>
+            {hostOk.length ? <table className="tbl"><thead><tr><th>מקור</th><th>עלו</th><th>נכשלו</th><th>הצלחה</th></tr></thead>
+              <tbody>{hostOk.map((h) => <tr key={h.host || "?"}><td dir="auto">{h.host || "?"}</td><td>{n(h.ok)}</td><td>{n(h.bad)}</td><td><span className={`pill ${pct(n(h.ok), n(h.ok) + n(h.bad)) >= 90 ? "ok" : pct(n(h.ok), n(h.ok) + n(h.bad)) >= 60 ? "run" : "bad"}`}>{pct(n(h.ok), n(h.ok) + n(h.bad))}%</span></td></tr>)}</tbody></table>
+              : <p className="muted small">עוד אין נתונים.</p>}
+            <h3 style={{ marginTop: 18 }}>מאיפה מביאים תוכן<Tip text="מאילו אתרים הגיעו הקישורים שאנשים הדביקו בחודש האחרון. זה עוזר לדעת אילו מקורות כדאי לשפר או להוסיף לספרייה." /></h3>
+            {hosts.length ? <table className="tbl"><thead><tr><th>אתר</th><th>פעמים</th></tr></thead>
+              <tbody>{hosts.map((h) => <tr key={h.host}><td dir="ltr">{h.host}</td><td>{n(h.n)}</td></tr>)}</tbody></table>
+              : <p className="muted small">עוד אין נתונים.</p>}
+          </div>
+          <div className="panel">
+            <h3>הספרייה<Tip text="כמה מהכרטיסים שנוצרו הגיעו מהספרייה, לעומת כרטיסים שאנשים בנו לבד מקישורים. אם הספרייה מביאה חלק גדול מהכרטיסים, היא שווה את המקום ב-Vercel." /></h3>
+            <div className="frow"><span>מהספרייה</span><div className="bar"><i style={{ width: `${pct(n(lib.from_lib), libTotal)}%` }} /></div><b>{n(lib.from_lib)}</b></div>
+            <div className="frow"><span>בנו לבד</span><div className="bar"><i style={{ width: `${pct(n(lib.own), libTotal)}%` }} /></div><b>{n(lib.own)}</b></div>
+            <p className="small">{n(libAdds.m)} הוספות מהספרייה ב-30 יום ({n(libAdds.all)} בסך הכול)</p>
+            {favs.length ? <><p className="small"><b>הכי פופולריים:</b></p>
+              <ol className="small favs">{favs.map((f, i) => <li key={i}>{f.title} <span className="muted">({n(f.n)})</span></li>)}</ol></>
+              : <p className="muted small">עוד אף אחד לא הוסיף מהספרייה.</p>}
+            <h3 style={{ marginTop: 18 }}>חוזרים או חד-פעמיים<Tip text="&quot;יצרו שוב&quot; הם מי שיצרו כרטיסים ביותר משבוע אחד: הם משתמשים באתר באמת, לא רק ניסו. &quot;חזרו לאתר&quot; הם מי שנכנסו מחוברים ביותר מיום אחד." /></h3>
+            <div className="kpis mini">
+              <div className="kpi c1"><b>{n(ret.made)}</b><span>יצרו כרטיס</span></div>
+              <div className="kpi c2"><b>{n(ret.again)}</b><span>יצרו שוב</span><small>{pct(n(ret.again), n(ret.made))}% מהם</small></div>
+              <div className="kpi c3"><b>{n(ret.back_days)}</b><span>חזרו לאתר</span><small>ביותר מיום אחד</small></div>
+            </div>
           </div>
         </div>
 
@@ -120,45 +162,30 @@ export default async function Admin() {
               <tbody>{pages.map((p) => <tr key={p.path}><td dir="ltr">{p.path}</td><td>{n(p.n)}</td><td>{n(p.v)}</td></tr>)}</tbody></table>
           </div>
           <div className="panel">
-            <h3>מאיפה מביאים תוכן<Tip text="מאילו אתרים הגיעו הקישורים שאנשים הדביקו. זה עוזר לדעת אילו מקורות כדאי לשפר או להוסיף לספרייה." /></h3>
-            {hosts.length ? <table className="tbl"><thead><tr><th>אתר</th><th>פעמים</th></tr></thead>
-              <tbody>{hosts.map((h) => <tr key={h.host}><td dir="ltr">{h.host}</td><td>{n(h.n)}</td></tr>)}</tbody></table>
-              : <p className="muted small">עוד אין נתונים.</p>}
+            <h3>אחסון כרטיסי הספרייה ב-Vercel<Tip text="כרטיסים בספרייה נשמרים כאן פעם אחת, וכשחבר מוסיף כרטיס הוא מקבל את העותק מכאן. &quot;לא נכנסו&quot; הם כרטיסים שאין להם מקום, ואותם חברים מקבלים בהעתקה ישירה מה-Yoto שלך. &quot;נכשלו&quot; אפשר לנסות שוב בכפתור למטה." /></h3>
+            {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
+              <p className="small muted">מכל ה-1GB, עד {mb(st.budget)}MB לכרטיסי הספרייה; השאר נשאר פנוי לקבצים שחברים מעלים מהטלפון.</p>
+              <div className="frow"><span>ספרייה: {mb(st.used)}MB מתוך {mb(st.budget)}MB</span><div className="bar"><i style={{ width: `${Math.min(100, (st.used / st.budget) * 100)}%` }} /></div><b>{Math.round((st.used / st.budget) * 100)}%</b></div>
+              {st.total && <div className="frow"><span>כל האחסון: {mb(st.total.bytes)}MB מתוך 1GB</span><div className="bar"><i style={{ width: `${Math.min(100, (st.total.bytes / st.limit) * 100)}%` }} /></div><b>{st.total.files} קבצים</b></div>}
+              <p className="small">✅ שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו: {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}</p>
+              {st.errors.map((e: any, i: number) => <p key={i} className="muted small">⚠️ {e.title}: {e.store_error}</p>)}
+              <StoreRetry />
+            </>}
           </div>
         </div>
 
         <div className="panel">
-          <h3>אחסון כרטיסי הספרייה ב-Vercel<Tip text="כרטיסים בספרייה נשמרים כאן פעם אחת, וכשחבר מוסיף כרטיס הוא מקבל את העותק מכאן. &quot;לא נכנסו&quot; הם כרטיסים שאין להם מקום, ואותם חברים מקבלים בהעתקה ישירה מה-Yoto שלך. &quot;נכשלו&quot; אפשר לנסות שוב בכפתור למטה." /></h3>
-          {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
-            <p className="small muted">מכל ה-1GB, עד {mb(st.budget)}MB לכרטיסי הספרייה; השאר נשאר פנוי לקבצים שחברים מעלים מהטלפון. כשהספרייה מתמלאת, הכרטיסים שהכי פחות מוסיפים מועתקים מה-Yoto שלך במקום מכאן.</p>
-            <div className="frow">
-              <span>ספרייה: {mb(st.used)}MB מתוך {mb(st.budget)}MB</span>
-              <div className="bar"><i style={{ width: `${Math.min(100, (st.used / st.budget) * 100)}%` }} /></div>
-              <b>{Math.round((st.used / st.budget) * 100)}%</b>
-            </div>
-            <p className="small">
-              ✅ שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו (מועתקים מה-Yoto שלך): {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}
-            </p>
-            {st.total && <div className="frow">
-              <span>כל האחסון: {mb(st.total.bytes)}MB מתוך 1GB</span>
-              <div className="bar"><i style={{ width: `${Math.min(100, (st.total.bytes / st.limit) * 100)}%` }} /></div>
-              <b>{st.total.files} קבצים</b>
-            </div>}
-            {st.errors.map((e: any, i: number) => <p key={i} className="muted small">⚠️ {e.title}: {e.store_error}</p>)}
-            <StoreRetry />
-          </>}
-        </div>
-
-        <div className="panel">
-          <h3>משתמשים<Tip text="50 המשתמשים שהיו פעילים לאחרונה. ✅ ב-Yoto אומר שהחשבון שלהם מחובר ויכול ליצור כרטיסים. נרשם בלי ✅ הוא מישהו שנתקע לפני החיבור, ואולי שווה לשאול אותו מה קרה." /></h3>
-          <table className="tbl"><thead><tr><th>שם</th><th>מייל</th><th>הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>Yoto</th><th>כרטיסים</th></tr></thead>
+          <h3>משתמשים ואיפה כל אחד עומד<Tip text="50 המשתמשים שהיו פעילים לאחרונה, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
+          <table className="tbl"><thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th></tr></thead>
             <tbody>{people.map((p) => (
-              <tr key={p.email}><td>{p.name}</td><td dir="ltr">{p.email}</td><td>{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td><td>{p.yoto ? "✅" : "—"}</td><td>{n(p.cards)}</td></tr>
+              <tr key={p.email}><td title={p.email}>{p.name}</td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
+                <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td></tr>
             ))}</tbody></table>
         </div>
 
         <div className="panel">
-          <h3>פעילות אחרונה<Tip text="60 הפעולות האחרונות באתר, מהחדשה לישנה. &quot;אורח/ת&quot; עם קוד הוא מבקר שלא נרשם; אותו קוד הוא אותו דפדפן." /></h3>
+          <h3>פעילות אחרונה<Tip text="60 הפעולות האחרונות באתר, מהחדשה לישנה. כברירת מחדל בלי צפיות בעמודים, כדי שיראו רק פעולות אמיתיות. &quot;אורח/ת&quot; עם קוד הוא מבקר שלא נרשם; אותו קוד הוא אותו דפדפן." /></h3>
+          <p className="small"><a href={link({ views: !views })}>{views ? "להסתיר צפיות בעמודים" : "להציג גם צפיות בעמודים"}</a></p>
           <ul className="feed">
             {recent.map((e, i) => (
               <li key={i}>
@@ -166,10 +193,12 @@ export default async function Admin() {
                 <span className={`pill ${e.type === "card_done" ? "ok" : e.type === "pageview" ? "" : "run"}`}>{LABEL[e.type] || e.type}</span>
                 <span>{e.name || `אורח/ת ${String(e.visitor || "").slice(0, 4)}`}</span>
                 <span className="muted small" dir="auto">
-                  {e.type === "pageview" ? e.path : e.meta?.title || (e.meta?.hosts || []).join(", ") || (e.meta?.cards ? `${e.meta.cards} כרטיסים, ${e.meta.tracks} רצועות` : "")}
+                  {e.type === "pageview" ? `${e.path}${e.meta?.from || e.meta?.ref ? ` ← ${e.meta.from || (() => { try { return new URL(e.meta.ref).hostname; } catch { return ""; } })()}` : ""}`
+                    : e.meta?.title || (e.meta?.hosts || []).join(", ") || (e.meta?.cards ? `${e.meta.cards} כרטיסים, ${e.meta.tracks} רצועות` : "")}
                 </span>
               </li>
             ))}
+            {!recent.length && <li className="muted small">עוד אין פעילות.</li>}
           </ul>
         </div>
       </div>
