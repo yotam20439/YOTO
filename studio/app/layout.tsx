@@ -17,8 +17,10 @@ export const viewport = { themeColor: "#ff5c8a" };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // a chosen language wins; otherwise visitors whose browser isn't in Hebrew get English
   const chosen = (await cookies()).get("ys_lang")?.value;
-  const accept = ((await headers()).get("accept-language") || "he").toLowerCase();
-  const lang = chosen === "en" || chosen === "he" ? chosen : /^(he|iw)\b/.test(accept) || !accept ? "he" : "en";
+  const h = await headers();
+  const accept = (h.get("accept-language") || "he").toLowerCase();
+  const bot = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|vercel/i.test(h.get("user-agent") || "");
+  const lang = chosen === "en" || chosen === "he" ? chosen : bot || /^(he|iw)\b/.test(accept) || !accept ? "he" : "en";
   return (
     <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"}>
       <head>
