@@ -638,5 +638,9 @@
 "הגעתם למגבלה היומית: {0} כרטיסים חדשים ב-24 שעות. אפשר להמשיך מחר 🙂": "You've reached the daily limit: {0} new cards in 24 hours. You can go on tomorrow 🙂",
 "הגעתם למגבלה היומית: {0} שיתופים בספרייה ב-24 שעות. אפשר להמשיך מחר 🙂": "You've reached the daily limit: {0} library shares in 24 hours. You can go on tomorrow 🙂",
 "הגעתם למגבלה היומית: {0} בקשות ב-24 שעות. אפשר להמשיך מחר 🙂": "You've reached the daily limit: {0} requests in 24 hours. You can go on tomorrow 🙂",
-"הגעתם למגבלה היומית: {0} דיווחים ב-24 שעות. אפשר להמשיך מחר 🙂": "You've reached the daily limit: {0} reports in 24 hours. You can go on tomorrow 🙂"
+"הגעתם למגבלה היומית: {0} דיווחים ב-24 שעות. אפשר להמשיך מחר 🙂": "You've reached the daily limit: {0} reports in 24 hours. You can go on tomorrow 🙂",
+"👶 טווח גילים מועדף לתוכן": "👶 Preferred age range for content",
+"(לא חובה)": "(optional)",
+"בלי העדפה": "No preference",
+"בספרייה יופיעו קודם כרטיסים שמתאימים לטווח הזה.": "The library will show cards for this range first."
 }

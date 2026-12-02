@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { seal, unseal, isSealed } from "./seal";
 import { q, one } from "./db";
 
 export const AUTH_SERVER = process.env.YOTO_AUTH_SERVER || "https://login.yotoplay.com";
@@ -63,7 +64,7 @@ async function saveToken(userId: string, access: string, refresh: string | null,
   await q(
     `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at,yoto_sub) values($1,$2,$3,$4,$5)
      on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4, yoto_sub=coalesce($5, yoto_tokens.yoto_sub)`,
-    [userId, access, refresh, expiresAt, yotoSub(access)],
+    [userId, seal(access), refresh ? seal(refresh) : null, expiresAt, yotoSub(access)],
   );
 }
 
@@ -72,13 +73,14 @@ export async function userByYotoSub(sub: string): Promise<string | null> {
   const hit = await one("select user_id from yoto_tokens where yoto_sub=$1 order by expires_at desc limit 1", [sub]);
   if (hit) return hit.user_id;
   for (const t of await q("select user_id, access_token from yoto_tokens where yoto_sub is null")) {
-    const s = yotoSub(t.access_token);
+    const s = yotoSub(unseal(t.access_token) || "");
     if (s) await q("update yoto_tokens set yoto_sub=$2 where user_id=$1", [t.user_id, s]);
   }
   return (await one("select user_id from yoto_tokens where yoto_sub=$1 order by expires_at desc limit 1", [sub]))?.user_id || null;
 }
 
 export async function isConnected(userId: string): Promise<boolean> {
+  sealOld();
   return !!(await one("select 1 from yoto_tokens where user_id=$1 and refresh_token is not null", [userId]));
 }
 
@@ -88,9 +90,23 @@ export async function disconnect(userId: string) {
 
 export class YotoAuthError extends Error {}
 
+/** Tokens saved before they were sealed: sealed now, once per server start. */
+let sealedOld: Promise<void> | null = null;
+function sealOld() {
+  return (sealedOld ||= (async () => {
+    for (const t of await q("select user_id, access_token, refresh_token from yoto_tokens where access_token not like 'enc:%' or refresh_token not like 'enc:%'")) {
+      await q("update yoto_tokens set access_token=$2, refresh_token=$3 where user_id=$1", [t.user_id,
+        isSealed(t.access_token) ? t.access_token : seal(t.access_token),
+        t.refresh_token == null || isSealed(t.refresh_token) ? t.refresh_token : seal(t.refresh_token)]);
+    }
+  })().catch((e) => { sealedOld = null; console.error("seal tokens", e); }));
+}
+
 export async function accessToken(userId: string): Promise<string> {
-  const t = await one("select * from yoto_tokens where user_id=$1", [userId]);
-  if (!t) throw new YotoAuthError("Yoto is not connected");
+  await sealOld();
+  const row = await one("select * from yoto_tokens where user_id=$1", [userId]);
+  if (!row) throw new YotoAuthError("Yoto is not connected");
+  const t: any = { ...row, access_token: unseal(row.access_token)!, refresh_token: unseal(row.refresh_token) };
   if (Number(t.expires_at) > Date.now() + 60_000) return t.access_token;
   if (!t.refresh_token) throw new YotoAuthError("Yoto login expired");
   const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
