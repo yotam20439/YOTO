@@ -33,15 +33,15 @@ export async function GET(req: Request) {
   const u = await currentUser();
   if (!u) return NextResponse.redirect(`${origin}/`);
   const back = saved.b || "/home";
-  if (p.get("error")) return NextResponse.redirect(`${origin}${back}?yoto=denied`);
-  if (!p.get("code") || p.get("state") !== saved.s) return NextResponse.redirect(`${origin}${back}?yoto=retry`);
+  if (p.get("error")) return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=denied`);
+  if (!p.get("code") || p.get("state") !== saved.s) return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=retry`);
   try {
     await exchangeCode(u.id, p.get("code")!, saved.v, origin);
     await track("yoto_connect", { userId: u.id });
     await q("update jobs set status='processing' where user_id=$1 and status='needs_yoto'", [u.id]);
-    return NextResponse.redirect(`${origin}${back}?yoto=ok`);
+    return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=ok`);
   } catch (e) {
     console.error(e);
-    return NextResponse.redirect(`${origin}${back}?yoto=retry`);
+    return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=retry`);
   }
 }

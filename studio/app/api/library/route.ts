@@ -5,6 +5,8 @@ import { currentUser } from "@/lib/auth";
 import { isAdmin, track } from "@/lib/track";
 import { listLibrary, publishCard, publishLinks, myLikes } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
+import { guessAges, isAge } from "@/lib/ages";
+import { one } from "@/lib/db";
 
 export const maxDuration = 60;
 
@@ -17,13 +19,19 @@ export async function GET(req: Request) {
   const list = await listLibrary(text, admin);
   const liked = await myLikes(u.id);
   kickStore(originOf(req));
+  const kid = (await one("select kid_age from users where id=$1", [u.id]))?.kid_age;
+  const agesOf = (e: any): string[] => {
+    const set = Array.isArray(e.ages) ? e.ages.filter(isAge) : null;
+    return set ?? guessAges([e.title, e.about, ...(e.tracks || e.preview || []).slice(0, 12).map((t: any) => t.title), ...(e.links || [])].join(" ").replace(/%[0-9a-f]{2}/gi, (m: string) => { try { return decodeURIComponent(m); } catch { return m; } }));
+  };
   return json({
-    me: u ? { id: u.id, admin: isAdmin(u.email) } : null,
+    me: u ? { id: u.id, admin: isAdmin(u.email), kidAge: isAge(kid) ? kid : null } : null,
     cards: list.map((e) => ({
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
       hidden: e.hidden, links: admin ? e.links || [] : undefined,
+      ages: agesOf(e), agesSet: Array.isArray((e as any).ages),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
     })),

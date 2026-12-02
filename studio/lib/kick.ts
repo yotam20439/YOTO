@@ -30,3 +30,18 @@ export async function kickStale(origin: string) {
       order by coalesce(j.ticked_at,0) limit 1`, [now - 180_000, now - 55_000]);
   if (j) kick(origin, j.id);
 }
+
+/** Someone who stopped at choosing tracks gets one reminder, half an hour later (if they turned notifications on). */
+export async function remindReview() {
+  const { one, q } = await import("./db");
+  const now = Date.now();
+  const gate = await one(`insert into kv(k,v) values('review_remind',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 60_000]);
+  if (!gate) return;
+  const jobs = await q(`update jobs set reminded=true where id in (select id from jobs where status='review' and not coalesce(reminded,false)
+      and updated_at < now() - make_interval(mins => $1) and created_at > now() - interval '3 days' order by created_at limit 5) returning id, user_id, title`, [Number(process.env.REVIEW_REMIND_MIN ?? 30)]);
+  if (!jobs.length) return;
+  const { notify } = await import("./push");
+  for (const j of jobs) {
+    await notify(j.user_id, { title: "הכרטיס שלך מחכה 🎧", body: `${j.title ? `"${j.title}": ` : ""}נשאר רק לבחור רצועות ולאשר, והוא עולה ל-Yoto.`, url: `/jobs/${j.id}`, tag: `review-${j.id}` });
+  }
+}

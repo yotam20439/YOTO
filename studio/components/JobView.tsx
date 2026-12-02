@@ -9,7 +9,7 @@ import CoverPicker, { type CoverChoice } from "./CoverPicker";
 type Source = { id: string; url: string; kind: string; status: string; label: string; error: string };
 type Item = { id: string; source_id: string; pos: number; card_idx: number; title: string; kind: string; duration: number; bytes: number; included: boolean; status: string; error: string; icon: string | null };
 type Card = { id: string; idx: number; title: string; status: string; error: string };
-type View = { job: { id: string; title: string; status: string }; sources: Source[]; items: Item[]; cards: Card[] };
+type View = { job: { id: string; title: string; status: string; auto?: boolean }; sources: Source[]; items: Item[]; cards: Card[] };
 
 const LIM = { tracks: 100, seconds: 5 * 3600 - 120 };
 const est = (i: { duration: number; bytes: number }) => i.duration || (i.bytes ? Math.round(i.bytes / 16000) : 300);
@@ -331,6 +331,7 @@ export default function JobView({ id }: { id: string }) {
       {(st === "processing" || st === "needs_yoto" || st === "done") && (
         <>
           <h1>{st === "done" ? "הכרטיס מוכן! 🎉" : "מעלים ל-Yoto ומעצבים…"}</h1>
+          {v.job.auto && <div className="note small">⚡ הקישור היה קצר, אז דילגנו על שלב הבחירה והכרטיס נבנה ישר. אפשר לשנות שם, אייקונים ורקע אחר כך, בעמוד הכרטיס.</div>}
           {st !== "done" && <p className="muted">אפשר לסגור את הדף ולחזור אחר כך. העבודה ממשיכה ברקע{ytOpen ? ", חוץ מהורדות היוטיוב שצריכות את העוזר במחשב" : ""}.</p>}
           {st !== "done" && <NotifyButton />}
           {st !== "done" && (

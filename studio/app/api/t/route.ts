@@ -1,7 +1,7 @@
 import { currentUser } from "@/lib/auth";
 import { track, visitorId } from "@/lib/track";
 import { q } from "@/lib/db";
-import { kickStale } from "@/lib/kick";
+import { kickStale, remindReview } from "@/lib/kick";
 import { originOf } from "@/lib/http";
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp\/|headless|lighthouse|vercel/i;
@@ -19,6 +19,7 @@ export async function POST(req: Request) {
       on conflict (visitor) do update set user_id=$2, path=$3, mobile=$4, lang=$5, ts=now()`,
     [visitor, u?.id || null, path, /mobile|android|iphone/i.test(ua), b.lang === "en" ? "en" : "he"]).catch(() => {});
   await kickStale(originOf(req)).catch(() => {});
+  await remindReview().catch(() => {});
   if (b.ping || path.startsWith("/admin")) return new Response(null, { status: 204 });
   const ref = String(b.ref || "").slice(0, 160);
   const from = String(b.from || "").toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, "").slice(0, 40);

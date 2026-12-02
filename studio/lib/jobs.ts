@@ -114,6 +114,25 @@ async function maybeReview(jobId: string) {
   }
   await planCards(jobId);
   await q("update jobs set status='review', updated_at=now() where id=$1", [jobId]);
+  await autoApprove(jobId).catch((e) => console.error("auto approve", e));
+}
+
+/**
+ * A short, obvious job (one card, up to 3 tracks, nothing from YouTube, not from the library) needs no review:
+ * it goes straight to Yoto with the planned name and automatic icons and background. The card can be edited later.
+ */
+async function autoApprove(jobId: string) {
+  const job = await one("select * from jobs where id=$1 and status='review'", [jobId]);
+  if (!job || job.lib) return;
+  const items = (await q("select * from items where job_id=$1 and included and status<>'skipped' order by pos", [jobId])) as ItemRow[];
+  if (!items.length || items.length > 3 || items.some((x) => x.kind !== "online" || (x.card_idx || 0) !== 0)) return;
+  if (await one("select 1 from items where job_id=$1 and not included and status<>'skipped' limit 1", [jobId])) return;
+  const src = await one("select label from sources where job_id=$1 and status='ready' and coalesce(label,'')<>'' order by created_at limit 1", [jobId]);
+  const label = String(src?.label || "").replace(/^פודקאסט:\s*/, "");
+  const title = (items.length === 1 ? items[0].title : label || items[0].title || job.title || "כרטיס חדש").slice(0, 80);
+  await approve(jobId, job.user_id, [{ title, items: items.map((x) => ({ id: x.id, title: x.title })) }]);
+  await q("update jobs set auto=true where id=$1", [jobId]);
+  await track("job_auto", { userId: job.user_id, meta: { tracks: items.length } });
 }
 
 export function cleanTheme(t: any): string | null { return typeof t === "string" && /^[a-z]{2,20}$/.test(t) ? t : null; }
@@ -277,7 +296,9 @@ export async function tick(jobId: string): Promise<boolean> {
       await resolvePending(jobId, start + TICK_BUDGET_MS);
       await maybeReview(jobId);
       const left = await one("select count(*)::int as n from sources where job_id=$1 and status='pending'", [jobId]);
-      return Number(left?.n) > 0;
+      if (Number(left?.n) > 0) return true;
+      // approved on its own (a short job): go on uploading
+      return (await one("select status from jobs where id=$1", [jobId]))?.status === "processing";
     }
     if (job.status !== "processing") return false;
     while (Date.now() - start < TICK_BUDGET_MS) {
@@ -314,7 +335,7 @@ export async function recover(jobId: string) {
 }
 
 export async function jobView(jobId: string, userId: string) {
-  const job = await one("select id,title,status,created_at,lib from jobs where id=$1 and user_id=$2", [jobId, userId]);
+  const job = await one("select id,title,status,created_at,lib,auto from jobs where id=$1 and user_id=$2", [jobId, userId]);
   if (!job) return null;
   const sources = await q("select id,url,kind,status,label,error from sources where job_id=$1 order by created_at", [jobId]);
   const items = await q("select id,source_id,pos,card_idx,title,kind,duration,bytes,included,status,error,icon from items where job_id=$1 order by pos", [jobId]);

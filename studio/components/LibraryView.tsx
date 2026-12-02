@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AGES } from "@/lib/ages";
 import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 
-type Entry = { hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -16,7 +17,18 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [sort, setSort] = useState<"likes" | "adds" | "new">("new");
   const [burst, setBurst] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => setList(d.cards || [])).catch(() => setList([]));
+  const [kid, setKid] = useState<string | null | undefined>(undefined);
+  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
+  /** The kid's age: saved in the account, so it's there next time and on other devices. */
+  function chooseAge(a: string | null) {
+    setKid(a);
+    fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kidAge: a || "" }) }).catch(() => {});
+  }
+  const fits = (e: Entry) => !!kid && e.ages.includes(kid);
+  async function setAges(e: Entry, ages: string[]) {
+    setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, ages, agesSet: true } : x)));
+    await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ages }) });
+  }
   useEffect(() => { const h = setTimeout(() => load(text), 250); return () => clearTimeout(h); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [text]);
 
   const [picker, setPicker] = useState<{ e: Entry; on: boolean[] } | null>(null);
@@ -41,7 +53,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
   // "most loved" shows only cards with hearts, "most added" only cards someone added
-  const shown = (list || []).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) ||
+  const shown = (list || []).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) || Number(fits(b)) - Number(fits(a)) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -61,7 +73,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
 
   /* "I'm feeling lucky": a quick shuffle through covers, then one surprise card. Loved cards come up a little more often. */
   const [lucky, setLucky] = useState<{ e: Entry; rolling: boolean } | null>(null);
-  const luckyPool = () => (list || []).filter((e) => !e.hidden);
+  const luckyPool = () => { const all = (list || []).filter((e) => !e.hidden); const mine = all.filter(fits); return mine.length ? mine : all; };
   function feelingLucky() {
     const pool = luckyPool();
     if (!pool.length) return;
@@ -145,6 +157,11 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           ))}
           <button className="chipbtn lucky" onClick={feelingLucky} disabled={!luckyPool().length} title="כרטיס אחד בהפתעה">🎲 בא לי הפתעה</button>
         </div>
+        <div className="ages" role="group" aria-label="גיל">
+          <span className="small muted">👶 לאיזה גיל?</span>
+          <button className={`chipbtn small${!kid ? " on" : ""}`} onClick={() => chooseAge(null)}>כל הגילים</button>
+          {AGES.map((a) => <button key={a.id} className={`chipbtn small${kid === a.id ? " on" : ""}`} onClick={() => chooseAge(a.id)} title={a.label}>{a.short}</button>)}
+        </div>
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
@@ -170,6 +187,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
+                    {fits(e) && <span className="pill ok">👶 מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}
                     {e.adds > 0 && <span className="pill ok">{e.adds} הוסיפו</span>}
@@ -180,6 +198,12 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
+                  {(e.mine || admin) && !e.hidden && (
+                    <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
+                      <span className="small muted">גילים:</span>
+                      {AGES.map((a) => { const on = e.ages.includes(a.id); return <button key={a.id} className={`agechip${on ? " on" : ""}`} onClick={() => setAges(e, on ? e.ages.filter((x) => x !== a.id) : [...e.ages, a.id])}>{a.short}</button>; })}
+                    </div>
+                  )}
                   {admin && e.kind === "links" && <LinksEdit e={e} onDone={() => load()} />}
                 </div>
               } />

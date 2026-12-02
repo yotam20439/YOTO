@@ -584,5 +584,21 @@
 "התפריט שלי": "My menu",
 "🎧 הכרטיסים שלי": "🎧 My cards",
 "➕ כרטיס חדש": "➕ New card",
-"🚪 יציאה": "🚪 Log out"
+"🚪 יציאה": "🚪 Log out",
+"מיד אחרי ההרשמה נחבר את חשבון ה-Yoto שלכם, כדי שהכרטיסים יגיעו ישר לנגן.": "Right after signing up we'll connect your Yoto account, so cards go straight to your player.",
+"⚡ הקישור היה קצר, אז דילגנו על שלב הבחירה והכרטיס נבנה ישר. אפשר לשנות שם, אייקונים ורקע אחר כך, בעמוד הכרטיס.": "⚡ The link was short, so we skipped the choosing step and built the card right away. You can change the name, icons and background later, on the card's page.",
+"👶 לאיזה גיל?": "👶 What age?",
+"כל הגילים": "All ages",
+"👶 מתאים לגיל": "👶 Fits the age",
+"גילים:": "Ages:",
+"לאילו גילים הכרטיס מתאים": "Which ages the card fits",
+"👶 הגיל של הילד/ה": "👶 Your kid's age",
+"לא משנה / כמה ילדים": "Any / several kids",
+"בספרייה יופיעו קודם כרטיסים שמתאימים לגיל הזה.": "The library will show cards for this age first.",
+"גיל": "Age",
+"הכרטיס שלך מחכה 🎧": "Your card is waiting 🎧",
+"0-2 · תינוקות ופעוטות": "0–2 · Babies and toddlers",
+"2-3 · קטנטנים": "2–3 · Little ones",
+"3-6 · גן": "3–6 · Preschool",
+"6-9 · כיתות א׳-ג׳": "6–9 · Grades 1–3"
 }

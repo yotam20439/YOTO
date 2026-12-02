@@ -3,6 +3,7 @@ import { requireUser, json, fail } from "@/lib/http";
 import { verifyLogin, setPassword, endSession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account";
 import { q } from "@/lib/db";
+import { isAge } from "@/lib/ages";
 
 /** Change the name, or the password (with the current one). */
 export async function PATCH(req: Request) {
@@ -14,6 +15,7 @@ export async function PATCH(req: Request) {
     if (!name) return fail("צריך שם");
     await q("update users set name=$2 where id=$1", [u.id, name]);
   }
+  if (b.kidAge !== undefined) await q("update users set kid_age=$2 where id=$1", [u.id, isAge(b.kidAge) ? b.kidAge : null]);
   if (b.newPassword !== undefined) {
     try { await verifyLogin(u.email, String(b.password || "")); } catch { return fail("הסיסמה הנוכחית לא נכונה", 401); }
     try { await setPassword(u.id, String(b.newPassword)); } catch (e: any) { return fail(e.message); }

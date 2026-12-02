@@ -24,7 +24,8 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(d.error || "משהו השתבש, נסו שוב");
-    location.href = next;
+    // a new user connects Yoto right away, then lands where they were going
+    location.href = mode === "signup" ? `/api/yoto/connect?back=${encodeURIComponent(next)}` : next;
   }
   return (
     <form className="panel" onSubmit={submit} style={{ maxWidth: 440, margin: "0 auto" }}>
@@ -52,7 +53,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
           <p className="muted" style={{ margin: "8px 0 0" }}>לא חיברתם Yoto? <a href="/api/contact" onClick={(e) => { e.preventDefault(); fetch("/api/contact").then((r) => r.json()).then((c) => { if (c.email) location.href = `mailto:${c.email}?subject=${encodeURIComponent("שכחתי סיסמה ב-Yoto Studio")}`; }); }}>כתבו לי</a> ואעזור.</p>
         </div>
       )}
-      <p className="muted small" style={{ marginTop: 10 }}>כל הכרטיסים שתיצרו נשמרים במשתמש שלכם.</p>
+      <p className="muted small" style={{ marginTop: 10 }}>{mode === "signup" ? "מיד אחרי ההרשמה נחבר את חשבון ה-Yoto שלכם, כדי שהכרטיסים יגיעו ישר לנגן." : "כל הכרטיסים שתיצרו נשמרים במשתמש שלכם."}</p>
     </form>
   );
 }
