@@ -178,3 +178,18 @@ export async function deleteCard(userId: string, cardId: string) {
   if (r.status === 401) throw new YotoAuthError("Yoto rejected the login");
   if (!r.ok && r.status !== 404) throw new Error(`Yoto delete → ${r.status}`);
 }
+
+/** The user's own Make-Your-Own cards, as Yoto lists them. */
+export async function listMine(userId: string): Promise<{ cardId: string; title: string; cover?: string }[]> {
+  const d = await api(userId, "/content/mine");
+  return (d.cards || []).map((c: any) => ({ cardId: c.cardId, title: c.title || "", cover: c.metadata?.cover?.imageL }));
+}
+/** One card with its chapters (titles, icons, durations). */
+export async function getContent(userId: string, cardId: string): Promise<any> {
+  return (await api(userId, `/content/${encodeURIComponent(cardId)}`)).card || {};
+}
+/** Icons the user uploaded themselves: mediaId → image url. */
+export async function myIcons(userId: string): Promise<Map<string, string>> {
+  const d = await api(userId, "/media/displayIcons/user/me").catch(() => ({}));
+  return new Map((d.displayIcons || []).filter((x: any) => x.mediaId && x.url).map((x: any) => [x.mediaId, x.url]));
+}

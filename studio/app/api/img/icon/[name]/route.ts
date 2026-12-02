@@ -1,4 +1,4 @@
-import { iconPng } from "@/lib/art";
+import { iconPng, iconBytes } from "@/lib/art";
 import { one } from "@/lib/db";
 
 const cache = new Map<string, Uint8Array>();
@@ -6,6 +6,7 @@ const png = (b: Uint8Array) => new Response(b as any, { headers: { "Content-Type
 
 export async function GET(_req: Request, ctx: { params: Promise<{ name: string }> }) {
   const name = decodeURIComponent((await ctx.params).name).replace(/\.png$/, "");
+  if (name.startsWith("p:")) return png(new Uint8Array(await iconBytes(name)));
   if (name.startsWith("y:")) {
     // an official Yoto icon: fetch once and serve it from here (so it shows in previews and the gallery)
     const id = name.slice(2);

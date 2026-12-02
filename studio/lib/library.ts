@@ -1,13 +1,16 @@
+import { createHash } from "crypto";
 import { q, one, newId } from "./db";
+import * as yoto from "./yoto";
+import { resolveSource } from "./sources";
 import { coverPng, chooseIcons, ICON_NAMES } from "./art";
 import { createJob } from "./jobs";
 import { isYouTube } from "./sources";
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
-export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; adds: number; owner: string; updated_at: number };
+export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; owner: string; updated_at: number; hidden: boolean };
 
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
-const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), adds: Number(r.adds || 0), owner: r.owner, updated_at: Number(r.updated_at || 0) });
+const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), owner: r.owner, updated_at: Number(r.updated_at || 0) });
 
 async function drawCover(title: string, theme: string | null, icons: string[], titles: string[]) {
   const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean) });
@@ -49,8 +52,8 @@ export async function publishLinks(userId: string, title: string, about: string,
   return id;
 }
 
-export async function listLibrary(text = ""): Promise<LibEntry[]> {
-  const rows = await q("select id, owner, title, about, theme, tracks, links, adds, updated_at from library where not hidden order by adds desc, created_at desc limit 200");
+export async function listLibrary(text = "", withHidden = false): Promise<LibEntry[]> {
+  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, updated_at, hidden from library ${withHidden ? "" : "where not hidden"} order by hidden desc, adds desc, created_at desc limit 300`);
   const all = rows.map(row);
   const t = text.trim();
   return t ? all.filter((e) => (e.title + " " + e.about + " " + (e.tracks || []).map((x) => x.title).join(" ")).includes(t)) : all;
@@ -75,6 +78,7 @@ export async function addToUser(entryId: string, userId: string): Promise<{ jobI
   await q("update library set adds=adds+1 where id=$1", [entryId]);
   if (!e.tracks?.length) {
     const jobId = await createJob(userId, e.links || [], e.title);
+    await q("update jobs set lib=$2 where id=$1", [jobId, entryId]);
     return { jobId, review: true };
   }
   const jobId = newId("j_");
@@ -88,10 +92,168 @@ export async function addToUser(entryId: string, userId: string): Promise<{ jobI
              values($1,$2,$3,$4,0,$5,$6,$7,$8,true,$9,$10)`,
       [newId("i_"), jobId, sid, i + 1, t.title, t.url, yt ? "youtube" : "online", t.duration || 0, yt ? "waiting_helper" : "pending", icon]);
   }
-  await q("insert into cards(id,job_id,user_id,idx,title,theme) values($1,$2,$3,0,$4,$5)", [newId("c_"), jobId, userId, e.title, e.theme]);
+  await q("insert into cards(id,job_id,user_id,idx,title,theme,photo,exact_cover) values($1,$2,$3,0,$4,$5,$6,true)", [newId("c_"), jobId, userId, e.title, e.theme, r.cover_png]);
   return { jobId, review: false };
 }
 
 export async function libraryCover(id: string) {
   return (await one("select cover_png from library where id=$1", [id]))?.cover_png as string | undefined;
+}
+
+export async function setLinks(entryId: string, links: string[], title?: string, about?: string) {
+  const clean = links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x)).slice(0, 20);
+  await q("update library set links=$2, hidden=$3, title=coalesce($4,title), about=coalesce($5,about), updated_at=$6 where id=$1",
+    [entryId, JSON.stringify(clean), clean.length === 0, title?.trim() || null, about ?? null, Date.now()]);
+}
+
+/* ---------- presets: a card added from links keeps its creator's cover and icons ---------- */
+
+const norm = (t: string) => String(t || "").toLowerCase().replace(/\.(mp3|m4a|wav|ogg)$/i, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+const words = (t: string) => new Set(norm(t).split(" ").filter((w) => w.length > 1 && !/^\d+$/.test(w)));
+
+/** After review: if the user kept it as one card, it gets the original cover; tracks get the original icons by name. */
+export async function applyPreset(jobId: string, entryId: string) {
+  const r = await one("select title, cover_png, theme, preview from library where id=$1", [entryId]);
+  if (!r) return;
+  const preview: { title: string; icon: string | null }[] = parse(r.preview) || [];
+  const cards = await q("select id from cards where job_id=$1", [jobId]);
+  if (cards.length === 1 && r.cover_png) await q("update cards set photo=$2, exact_cover=true, theme=coalesce(theme,$3), title=$4 where id=$1", [cards[0].id, r.cover_png, r.theme, r.title]);
+  if (!preview.length) return;
+  const items = await q("select id, title from items where job_id=$1 and included", [jobId]);
+  for (const it of items) {
+    const n = norm(it.title), w = words(it.title);
+    let best: string | null = null, bestScore = 0;
+    for (const p of preview) {
+      if (!p.icon) continue;
+      const pn = norm(p.title);
+      let sc = pn === n ? 10 : pn && (n.includes(pn) || pn.includes(n)) ? 5 : 0;
+      if (!sc) { const pw = words(p.title); let k = 0; for (const x of w) if (pw.has(x)) k++; sc = k / Math.max(1, Math.min(w.size, pw.size)) >= 0.6 ? 3 : 0; }
+      if (sc > bestScore) { bestScore = sc; best = p.icon; }
+    }
+    if (best) await q("update items set icon=$2 where id=$1", [it.id, best]);
+  }
+}
+
+/* ---------- import: everything the admin already made, straight from their Yoto ---------- */
+
+async function grab(url: string, ms = 12000): Promise<Buffer | null> {
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; } catch { return null; }
+}
+async function storeIcon(png: Buffer) {
+  const id = createHash("sha1").update(png).digest("hex").slice(0, 24);
+  await q("insert into icon_png(id, png) values($1,$2) on conflict (id) do nothing", [id, png.toString("base64")]);
+  return `p:${id}`;
+}
+async function pool<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(xs.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => { while (i < xs.length) { const k = i++; out[k] = await f(xs[k]); } }));
+  return out;
+}
+
+/** What a link is about, in words we can compare with track names. */
+async function describeLink(url: string): Promise<{ title: string; texts: string[] }> {
+  if (/youtu\.?be/i.test(url)) {
+    const u = new URL(url);
+    const list = u.searchParams.get("list");
+    const target = list && !list.startsWith("RD") && !u.searchParams.get("v") ? `https://www.youtube.com/playlist?list=${list}` : url.replace(/[?&]list=RD[^&]*/, "").replace(/&start_radio=1/, "");
+    try {
+      const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(target)}`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) { const d = await r.json(); return { title: d.title || "", texts: [d.title || "", d.author_name || ""] }; }
+    } catch {}
+    return { title: list && !list.startsWith("RD") ? "פלייליסט מיוטיוב" : "שירים מיוטיוב", texts: [] };
+  }
+  try {
+    const r = await resolveSource(url);
+    if (r.kind === "online") return { title: r.label, texts: [r.label, ...r.items.map((x) => x.title)] };
+    return { title: r.label, texts: [r.label] };
+  } catch { return { title: "", texts: [] }; }
+}
+
+export type ImportReport = { snapshots: number; fromYoto: { title: string; links: number }[]; extraLinks: number; errors: string[] };
+
+/**
+ * Puts everything the user already made on the shelf:
+ * cards made on the site become full snapshots; cards made elsewhere (e.g. on the computer) are read from Yoto
+ * with their cover, icons and track names, and matched to the source links by comparing track names.
+ * Links that match no card become entries of their own. Cards with no matching link stay hidden until given one.
+ */
+export async function importFromYoto(userId: string, links: string[]): Promise<ImportReport> {
+  const report: ImportReport = { snapshots: 0, fromYoto: [], extraLinks: 0, errors: [] };
+  const site = await q("select id, yoto_card_id, job_id from cards where user_id=$1 and status='done'", [userId]);
+  const siteYoto = new Set(site.map((c) => c.yoto_card_id).filter(Boolean));
+  const used = new Set<string>();
+  for (const c of site) {
+    for (const s of await q("select url from sources where job_id=$1", [c.job_id])) used.add(String(s.url).trim());
+    const info = await shareInfo(userId, c.id).catch(() => null);
+    if (info?.shareable) { try { await publishCard(userId, c.id); report.snapshots++; } catch (e: any) { report.errors.push(e.message); } }
+  }
+
+  const mine = (await yoto.listMine(userId)).filter((c) => !siteYoto.has(c.cardId));
+  const mineIcons = await yoto.myIcons(userId);
+  const pub = new Map((await q("select media_id, url from yoto_icons")).map((r) => [r.url, r.media_id]));
+  const iconCache = new Map<string, string | null>();
+  const iconRef = async (raw: string | undefined): Promise<string | null> => {
+    if (!raw) return null;
+    if (iconCache.has(raw)) return iconCache.get(raw)!;
+    let ref: string | null = null;
+    const id = raw.startsWith("yoto:#") ? raw.slice(6) : null;
+    const pubId = (await one("select media_id from yoto_icons where media_id=$1", [id || ""]).catch(() => null))?.media_id || pub.get(raw);
+    if (pubId) ref = `y:${pubId}`;
+    else {
+      const url = id ? mineIcons.get(id) : /^https?:/.test(raw) ? raw : undefined;
+      const png = url ? await grab(url) : null;
+      if (png) ref = await storeIcon(png);
+    }
+    iconCache.set(raw, ref);
+    return ref;
+  };
+
+  type PC = { cardId: string; title: string; cover: Buffer | null; preview: { title: string; icon: string | null; duration: number }[]; links: string[] };
+  const pcs: PC[] = (await pool(mine, 4, async (m) => {
+    try {
+      const c = await yoto.getContent(userId, m.cardId);
+      const chapters: any[] = c.content?.chapters || [];
+      const preview = [];
+      for (const ch of chapters) {
+        const t = ch.tracks?.[0] || {};
+        preview.push({ title: ch.title || t.title || "", icon: await iconRef(ch.display?.icon16x16 || t.display?.icon16x16), duration: Number(t.duration || 0) });
+      }
+      const coverUrl = c.metadata?.cover?.imageL || m.cover;
+      return { cardId: m.cardId, title: c.title || m.title, cover: coverUrl ? await grab(coverUrl) : null, preview, links: [] } as PC;
+    } catch (e: any) { report.errors.push(`${m.title}: ${e.message}`); return null; }
+  })).filter(Boolean) as PC[];
+
+  // match each link to the card whose track names it shares the most words with
+  const todo = [...new Set(links.map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x) && !used.has(x)))];
+  const described = await pool(todo, 4, describeLink);
+  const cardWords = pcs.map((p) => [p.title, ...p.preview.map((x) => x.title)].map(words));
+  const extra: { url: string; title: string }[] = [];
+  todo.forEach((url, li) => {
+    const lw = described[li].texts.map(words).filter((w) => w.size);
+    let best = -1, bestScore = 0;
+    pcs.forEach((_, ci) => {
+      let sc = 0;
+      for (const a of lw) for (const b of cardWords[ci]) { let k = 0; for (const x of a) if (b.has(x)) k++; const r = k / Math.max(1, Math.min(a.size, b.size)); if (r >= 0.5 && k >= 2 || (r === 1 && k >= 1 && a.size <= 2)) sc += r; }
+      if (sc > bestScore) { bestScore = sc; best = ci; }
+    });
+    if (best >= 0 && bestScore >= 1) pcs[best].links.push(url);
+    else extra.push({ url, title: described[li].title });
+  });
+
+  for (const p of pcs) {
+    const old = await one("select id from library where yoto_card=$1", [p.cardId]);
+    const id = old?.id || newId("l_");
+    const cover = p.cover ? p.cover.toString("base64") : await drawCover(p.title, null, p.preview.map((x) => x.icon || ""), p.preview.map((x) => x.title));
+    await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, preview, yoto_card, hidden, updated_at)
+             values($1,$2,$3,'',null,$4,null,$5,$6,$7,$8,$9)
+             on conflict (id) do update set title=$3, cover_png=$4, links=case when $8 then library.links else $5 end, preview=$6, hidden=case when $8 then library.hidden else false end, updated_at=$9`,
+      [id, userId, p.title.slice(0, 80), cover, JSON.stringify(p.links), JSON.stringify(p.preview), p.cardId, p.links.length === 0, Date.now()]);
+    report.fromYoto.push({ title: p.title, links: p.links.length });
+  }
+  for (const x of extra) {
+    if (await one("select id from library where links @> $1::jsonb", [JSON.stringify([x.url])])) continue;
+    await publishLinks(userId, x.title || "כרטיס מוכן", "", null, [x.url]);
+    report.extraLinks++;
+  }
+  return report;
 }

@@ -10,10 +10,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (u instanceof NextResponse) return u;
   const { id } = await ctx.params;
   if (!(await isConnected(u.id))) return fail("צריך לחבר קודם את חשבון ה-Yoto", 409);
-  const { cards } = await req.json();
+  const { cards, share } = await req.json();
   if (!Array.isArray(cards) || !cards.length) return fail("אין רצועות לאישור");
   try {
-    await approve(id, u.id, cards);
+    await approve(id, u.id, cards, !!share);
   } catch (e: any) {
     return fail(e.message);
   }

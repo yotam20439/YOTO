@@ -130,9 +130,12 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
   });
   const bad = groups.some(tooBig);
 
+  const [share, setShare] = useState(false);
+  const fromLib = !!(v.job as any).lib;
+  const hasFiles = (v as any).sources?.some?.((x: any) => String(x.url || "").startsWith("blob:"));
   async function approve() {
     setBusy(true); setErr("");
-    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), theme: g.cover?.theme || undefined, photo: g.cover?.photo || undefined, items: g.ids.map((id) => ({ id, title: byId[id].title, icon: iconOf(id) })) })) };
+    const body = { cards: groups.map((g, gi) => ({ title: (g.title ?? defTitle(gi)).trim() || defTitle(gi), theme: g.cover?.theme || undefined, photo: g.cover?.photo || undefined, items: g.ids.map((id) => ({ id, title: byId[id].title, icon: iconOf(id) })) })), share: share && !fromLib };
     const r = await fetch(`/api/jobs/${v.job.id}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
@@ -204,6 +207,14 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
       {skipped.length > 0 && <p className="muted small">דילגנו על {skipped.length} רצועות ארוכות משעה. Yoto לא מקבל רצועה אחת ארוכה מזה.</p>}
       {bad && <div className="err">יש כרטיס עם יותר מ-100 רצועות או יותר מ-5 שעות. העבירו חלק מהרצועות לכרטיס אחר או לכרטיס חדש.</div>}
       {err && <div className="err">{err}</div>}
+      {!fromLib && (
+        <label className="sharecheck">
+          <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          <span><b>🌍 שתף כרטיס עם הקהילה</b><br /><span className="muted small">
+            {hasFiles ? "רצועות שהעליתם מהמכשיר לא משותפות, ולכן כרטיס עם קבצים כאלה לא ייכנס לספרייה." : "כשהכרטיס יהיה מוכן, הוא ייכנס אוטומטית לספריית הכרטיסים המוכנים, וכל אחד יוכל להוסיף אותו ל-Yoto שלו. משותפים רק שמות, אייקונים, כריכה וקישורים. תמונה אישית לא משותפת, ואפשר להסיר את הכרטיס מהספרייה בכל רגע."}
+          </span></span>
+        </label>
+      )}
       <div className="row" style={{ marginTop: 16 }}>
         <button className="btn primary big" onClick={approve} disabled={busy || !groups.length || bad}>{busy ? <span className="spin" /> : `מאשרים, ליצור ${groups.length === 1 ? "את הכרטיס" : `${groups.length} כרטיסים`} ✓`}</button>
         <button className="btn ghost" onClick={async () => { await fetch(`/api/jobs/${v.job.id}`, { method: "DELETE" }); location.href = "/home"; }}>ביטול</button>

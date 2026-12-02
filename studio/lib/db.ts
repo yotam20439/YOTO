@@ -60,10 +60,15 @@ const SCHEMA = [
   `alter table cards add column if not exists theme text`,
   `alter table cards add column if not exists photo text`,
   `alter table cards add column if not exists updated_at bigint default 0`,
+  `alter table cards add column if not exists exact_cover boolean default false`,
+  `alter table jobs add column if not exists share boolean default false`,
+  `alter table jobs add column if not exists lib text`,
   `create table if not exists library (
      id text primary key, owner text not null, title text not null, about text default '', theme text,
      cover_png text, tracks jsonb, links jsonb, adds int not null default 0, hidden boolean not null default false,
      source_card text unique, created_at timestamptz default now(), updated_at bigint default 0)`,
+  `alter table library add column if not exists preview jsonb`,
+  `alter table library add column if not exists yoto_card text`,
   `create table if not exists yoto_icons (
      media_id text primary key, title text not null default '', tags jsonb, url text, fetched bigint not null)`,
   `create index if not exists items_job on items(job_id, pos)`,

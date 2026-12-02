@@ -171,6 +171,11 @@ function wrapTitle(title: string): string[] {
 
 /** PNG bytes of an icon: one of ours ("star") or an official Yoto one ("y:<mediaId>"). */
 export async function iconBytes(ref: string): Promise<Buffer> {
+  if (ref.startsWith("p:")) {
+    const { one } = await import("./db");
+    const row = await one("select png from icon_png where id=$1", [ref.slice(2)]).catch(() => null);
+    return row?.png ? Buffer.from(row.png, "base64") : iconPng("star");
+  }
   if (!ref.startsWith("y:")) return iconPng(ref);
   try {
     const { one } = await import("./db");

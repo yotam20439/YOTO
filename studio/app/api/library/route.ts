@@ -11,15 +11,17 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   const text = new URL(req.url).searchParams.get("q") || "";
   const u = await currentUser().catch(() => null);
-  const list = await listLibrary(text);
+  const admin = !!u && isAdmin(u.email);
+  const list = await listLibrary(text, admin);
   return json({
     me: u ? { id: u.id, admin: isAdmin(u.email) } : null,
     cards: list.map((e) => ({
       id: e.id, title: e.title, about: e.about, adds: e.adds, updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
-      tracks: (e.tracks || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
-      sources: e.tracks?.length ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
+      hidden: e.hidden, links: admin ? e.links || [] : undefined,
+      tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
+      sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
     })),
   });
 }

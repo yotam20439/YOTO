@@ -290,3 +290,7 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .libfoot { margin-top: 6px; text-align: center; }
 .sharebox { margin-top: 18px; border: 2.5px solid var(--line); border-radius: 18px; padding: 14px 16px; background: #e3f7ff; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .navlink { font-weight: 700; padding: 6px 12px; }
+
+.libhidden { opacity: .75; outline: 3px dashed #f59e0b; outline-offset: 6px; border-radius: 18px; }
+.sharecheck { display:flex; gap:10px; align-items:flex-start; margin: 14px 0 4px; padding: 12px 14px; border: 2.5px solid var(--line); border-radius: 16px; background: #e3f7ff; cursor: pointer; }
+.sharecheck input { width: 22px; height: 22px; margin-top: 2px; accent-color: #ff5fa2; }

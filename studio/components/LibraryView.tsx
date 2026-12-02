@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
+import { SEED_LINKS } from "./seedLinks";
 
-type Entry = { id: string; title: string; about: string; adds: number; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -39,6 +40,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, שבת, חיות, שירים…" />
       </div>
       {err && <div className="err">{err}</div>}
+      {admin && <AdminImport onDone={() => load()} />}
       {admin && <AdminAdd onDone={() => load()} />}
       {list === null ? <p style={{ textAlign: "center", marginTop: 30 }}><span className="spin" /></p> : list.length === 0 ? (
         <div className="panel" style={{ textAlign: "center" }}>
@@ -48,7 +50,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       ) : (
         <div className="gallery libgrid">
           {list.map((e) => (
-            <FlipCard key={e.id} noEdit coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
+            <div key={e.id} className={e.hidden ? "libhidden" : ""}>
+            <FlipCard noEdit coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
               card={{ id: e.id, title: e.title, tracks: e.tracks }}
               emptyBack={e.kind === "links" ? <p className="small" style={{ opacity: .85 }}>הכרטיס נבנה מהמקורות האלה, ותוכלו לבחור את הרצועות לפני שהוא נוצר:<br /><b dir="ltr">{e.sources.join(" · ")}</b></p> : null}
               footer={
@@ -59,14 +62,59 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}
                     {e.adds > 0 && <span className="pill ok">{e.adds} הוסיפו</span>}
                   </div>
-                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
-                  {(e.mine || admin) && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
+                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
+                  {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
+                  {admin && e.kind === "links" && <LinksEdit e={e} onDone={() => load()} />}
                 </div>
               } />
+            </div>
           ))}
         </div>
       )}
       <p className="muted small" style={{ marginTop: 20, textAlign: "center" }}>🔒 בספרייה משותפים רק השמות, האייקונים, הכריכה והקישורים למקורות ציבוריים. קבצים שהעליתם ותמונות אישיות לא משותפים אף פעם.</p>
+    </div>
+  );
+}
+
+/** Admin only: read every card already made from Yoto and put them on the shelf. */
+function AdminImport({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [links, setLinks] = useState(SEED_LINKS);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function go() {
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/library/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setMsg(d.error || "הייבוא נכשל");
+    const need = (d.fromYoto || []).filter((x: any) => !x.links).length;
+    setMsg(`✅ ${d.snapshots} כרטיסים מהאתר, ${d.fromYoto.length} כרטיסים מה-Yoto (מהמחשב), ${d.extraLinks} כרטיסים מקישורים בודדים.` + (need ? ` ל-${need} כרטיסים לא נמצא קישור. הם מסומנים בקו מקווקו, ואפשר להדביק להם קישור.` : "") + (d.errors?.length ? ` שגיאות: ${d.errors.join(" · ")}` : ""));
+    onDone();
+  }
+  if (!open) return <p style={{ textAlign: "center" }}><button className="btn primary" onClick={() => setOpen(true)}>🔒 מנהל: ייבוא כל הכרטיסים שלי מ-Yoto</button></p>;
+  return (
+    <div className="panel">
+      <h3 style={{ marginTop: 0 }}>ייבוא הכרטיסים שלי לספרייה</h3>
+      <p className="muted small">קורא מחשבון ה-Yoto שלך את כל הכרטיסים, עם הכריכה, האייקונים ושמות הרצועות. כרטיסים מהאתר נכנסים כמו שהם. לכרטיסים שנעשו במחשב משייכים קישור מהרשימה לפי שמות הרצועות, כדי שאחרים יוכלו להוריד אותם בעצמם. אפשר להריץ שוב בכל פעם, בלי כפילויות.</p>
+      <label>קישורי המקור</label>
+      <textarea value={links} onChange={(e) => setLinks(e.target.value)} style={{ minHeight: 140, direction: "ltr", fontSize: 12 }} />
+      {msg && <div className={msg.startsWith("✅") ? "okbox" : "err"}>{msg}</div>}
+      <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={go} disabled={busy}>{busy ? <><span className="spin" /> קורא מ-Yoto… (עד כמה דקות)</> : "📥 לייבא"}</button><button className="btn ghost" onClick={() => setOpen(false)}>סגירה</button></div>
+    </div>
+  );
+}
+
+function LinksEdit({ e, onDone }: { e: Entry; onDone: () => void }) {
+  const [v, setV] = useState((e.links || []).join("\n"));
+  const [open, setOpen] = useState(!!e.hidden);
+  async function save() { await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: v }) }); onDone(); }
+  if (!open) return <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: 6 }} onClick={() => setOpen(true)}>🔒 קישורים</button>;
+  return (
+    <div style={{ marginTop: 8, textAlign: "right" }}>
+      {e.hidden && <p className="small" style={{ margin: "0 0 4px" }}><b>🔒 מוסתר: לא נמצא קישור מקור.</b></p>}
+      <textarea value={v} onChange={(x) => setV(x.target.value)} placeholder="קישור למקור של הכרטיס" style={{ minHeight: 60, direction: "ltr", fontSize: 12 }} />
+      <button className="btn primary small" style={{ width: "100%", marginTop: 4, padding: 6 }} onClick={save}>שמירה ופרסום</button>
     </div>
   );
 }

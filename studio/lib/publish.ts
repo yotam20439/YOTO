@@ -1,10 +1,10 @@
 import { q } from "./db";
 import * as yoto from "./yoto";
-import { chooseIcons, coverPng, iconPng, ICON_NAMES } from "./art";
+import { chooseIcons, coverPng, iconPng, iconBytes, ICON_NAMES } from "./art";
 import { publicIcons, chooseOfficial } from "./yoto-icons";
 
 type Item = { id: string; title: string; sha: string | null; info: any; icon: string | null };
-const valid = (ref: string | null | undefined) => !!ref && (ref.startsWith("y:") || ICON_NAMES.includes(ref));
+const valid = (ref: string | null | undefined) => !!ref && (ref.startsWith("y:") || ref.startsWith("p:") || ICON_NAMES.includes(ref));
 
 /**
  * Sends a whole card to Yoto (create, or update in place when it already has a Yoto id):
@@ -18,10 +18,11 @@ export async function publishCard(userId: string, card: any, items: Item[]) {
   const auto = chooseOfficial(titles, card.title, lib);
   const names = items.map((x, i) => (valid(x.icon) ? x.icon! : auto[i] ? `y:${auto[i]!.id}` : art[i]));
   const refs = new Map<string, string>();
-  for (const n of new Set(names)) refs.set(n, n.startsWith("y:") ? `yoto:#${n.slice(2)}` : await yoto.uploadIcon(userId, iconPng(n)));
+  for (const n of new Set(names)) refs.set(n, n.startsWith("y:") ? `yoto:#${n.slice(2)}` : await yoto.uploadIcon(userId, n.startsWith("p:") ? await iconBytes(n) : iconPng(n)));
   let cover: Buffer | null = null, coverUrl: string | undefined;
   try {
-    cover = await coverPng(card.title, "", art, card.title, { theme: card.theme || undefined, photo: card.photo ? Buffer.from(card.photo, "base64") : null, iconRefs: names });
+    // a card added from the library keeps the cover its creator made, exactly as it was
+    cover = card.exact_cover && card.photo ? Buffer.from(card.photo, "base64") : await coverPng(card.title, "", art, card.title, { theme: card.theme || undefined, photo: card.photo ? Buffer.from(card.photo, "base64") : null, iconRefs: names });
     coverUrl = await yoto.uploadCover(userId, cover);
   } catch (e) { console.error("cover", e); }
   const cardId = await yoto.saveCard(userId, {

@@ -116,7 +116,7 @@ export function cleanPhoto(p: any): string | null {
   return /^[A-Za-z0-9+/=]+$/.test(b64) && b64.length < 950_000 ? b64 : null;
 }
 
-export async function approve(jobId: string, userId: string, cards: { title: string; theme?: string; photo?: string | null; items: { id: string; title: string; icon?: string }[] }[]) {
+export async function approve(jobId: string, userId: string, cards: { title: string; theme?: string; photo?: string | null; items: { id: string; title: string; icon?: string }[] }[], share = false) {
   const job = await one("select * from jobs where id=$1 and user_id=$2", [jobId, userId]);
   if (!job) throw new Error("not found");
   if (job.status !== "review") throw new Error("already approved");
@@ -131,13 +131,14 @@ export async function approve(jobId: string, userId: string, cards: { title: str
     if (!c.items.length) continue;
     await q("insert into cards(id,job_id,user_id,idx,title,theme,photo) values($1,$2,$3,$4,$5,$6,$7)", [newId("c_"), jobId, userId, ci, c.title.trim().slice(0, 80) || `כרטיס ${ci + 1}`, cleanTheme(c.theme), cleanPhoto(c.photo)]);
     for (const it of c.items) {
-      const icon = typeof it.icon === "string" && /^(y:[\w-]{4,80}|[a-z0-9]{2,20})$/.test(it.icon) ? it.icon : null;
+      const icon = typeof it.icon === "string" && /^([yp]:[\w-]{4,80}|[a-z0-9]{2,20})$/.test(it.icon) ? it.icon : null;
       await q("update items set included=true, card_idx=$3, pos=$4, title=$5, icon=$6 where id=$1 and job_id=$2", [it.id, jobId, ci, pos++, (it.title || "").trim().slice(0, 120) || "רצועה", icon]);
     }
   }
   await q("update items set status='waiting_helper' where job_id=$1 and included and kind='youtube' and status='pending'", [jobId]);
   for (const r of await q("select url from items where job_id=$1 and not included and url like 'blob:%'", [jobId])) dropUpload(r.url);
-  await q("update jobs set status='processing', title=$2, updated_at=now() where id=$1", [jobId, cards[0]?.title || job.title]);
+  if (job.lib) await (await import("./library")).applyPreset(jobId, job.lib);
+  await q("update jobs set status='processing', title=$2, share=$3, updated_at=now() where id=$1", [jobId, cards[0]?.title || job.title, !!share && !job.lib]);
 }
 
 /** Removes an uploaded file from private storage (once Yoto has its own copy, or if it was left out). */
@@ -213,6 +214,12 @@ async function buildCards(userId: string, jobId: string) {
     await q("update cards set status='building' where id=$1", [c.id]);
     await publishCard(userId, c, ready);
     await track("card_done", { userId, meta: { title: c.title, tracks: ready.length } });
+    const j = await one("select share from jobs where id=$1", [jobId]);
+    if (j?.share) {
+      // the user ticked "share with the community": the finished card goes straight to the library
+      try { const lib = await import("./library"); const id = await lib.publishCard(userId, c.id); await track("library_share", { userId, meta: { entry: id, auto: true } }); }
+      catch (e) { console.error("auto share", e); }
+    }
   }
 }
 
@@ -269,7 +276,7 @@ export async function recover(jobId: string) {
 }
 
 export async function jobView(jobId: string, userId: string) {
-  const job = await one("select id,title,status,created_at from jobs where id=$1 and user_id=$2", [jobId, userId]);
+  const job = await one("select id,title,status,created_at,lib from jobs where id=$1 and user_id=$2", [jobId, userId]);
   if (!job) return null;
   const sources = await q("select id,url,kind,status,label,error from sources where job_id=$1 order by created_at", [jobId]);
   const items = await q("select id,source_id,pos,card_idx,title,kind,duration,bytes,included,status,error,icon from items where job_id=$1 order by pos", [jobId]);
