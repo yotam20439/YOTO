@@ -64,10 +64,15 @@ export default function Translate() {
       if (HEB.test(document.title)) document.title = tr(document.title);
     });
     mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    // the tab title can be set later, in <head> (streamed metadata, page changes)
+    const fixTitle = () => { if (!HEB.test(document.title)) return; const t = tr(document.title); if (t !== document.title) document.title = t; };
+    const ho = new MutationObserver(fixTitle);
+    ho.observe(document.head, { subtree: true, childList: true, characterData: true });
+    fixTitle();
     // window.confirm/alert texts come from code, not the page
     const c = window.confirm.bind(window);
     window.confirm = (msg?: string) => c(tr(String(msg ?? "")));
-    return () => mo.disconnect();
+    return () => { mo.disconnect(); ho.disconnect(); };
   }, []);
   return null;
 }

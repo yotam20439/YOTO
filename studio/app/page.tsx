@@ -20,7 +20,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <p className="muted">פודקאסטים, סיפורים ושירים: אנחנו מורידים, מעלים לחשבון ה-Yoto שלכם, ומציירים אייקון לכל רצועה וכריכה לכרטיס.</p>
         </div>
         <div className="feat">
-          <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או פלייליסט ביוטיוב.</p></div>
+          <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>
           <div className="c2"><Px name="hands" size={44} /><h3>2. בודקים ומאשרים</h3><p className="muted small">רואים את רשימת הרצועות וכמה כרטיסים זה ייתן, ומשנים שמות אם רוצים.</p></div>
           <div className="c3"><Px name="medals" size={44} /><h3>3. הכרטיס מוכן</h3><p className="muted small">עם אייקונים וכריכה, ישר בספרייה שלכם באפליקציית Yoto.</p></div>
         </div>
