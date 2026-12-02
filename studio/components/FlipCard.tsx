@@ -21,20 +21,20 @@ export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack }: 
             <div className="hint">לחצו כדי להפוך ↻</div>
           </div>
           <div className="face back">
-            <h4>{card.title}</h4>
+            <h4 translate="no">{card.title}</h4>
             {emptyBack}
             <ol>
               {card.tracks.map((t, i) => (
                 <li key={i}>
                   <img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" />
-                  <span>{i + 1}. {t.title}</span>
+                  <span translate="no">{i + 1}. {t.title}</span>
                 </li>
               ))}
             </ol>
           </div>
         </div>
       </div>
-      <div className="cardmeta">{card.title}{card.tracks.length > 0 && <small>{card.tracks.length} רצועות · {fmt(total)}</small>}</div>
+      <div className="cardmeta"><span translate="no">{card.title}</span>{card.tracks.length > 0 && <small>{card.tracks.length} רצועות · {fmt(total)}</small>}</div>
       {!noEdit && <a className="editlink" href={`/cards/${card.id}`}>✏️ עריכה: אייקונים, סדר וכריכה</a>}
       {footer}
     </div>

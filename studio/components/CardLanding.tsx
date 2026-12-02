@@ -21,7 +21,7 @@ export default function CardLanding({ id, title, about, tracks, likes, adds, v, 
   return (
     <div className="wrap landing">
       <p className="muted small" style={{ textAlign: "center", margin: 0 }}>🎁 מישהו שיתף איתך כרטיס Yoto</p>
-      <h1 style={{ textAlign: "center" }}>{title}</h1>
+      <h1 style={{ textAlign: "center" }} translate="no">{title}</h1>
       {about && <p className="muted" style={{ textAlign: "center" }}>{about}</p>}
       <div className="landcard"><FlipCard noEdit coverSrc={`/api/img/library/${id}?v=${v}`} card={{ id, title, tracks }} /></div>
       <p className="small" style={{ textAlign: "center" }}>

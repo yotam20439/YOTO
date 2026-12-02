@@ -430,3 +430,10 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .tracks.pick li.off { opacity: .45; }
 .tracks.pick li img { width: 26px; height: 26px; image-rendering: pixelated; }
 .tracks.pick input { width: 18px; height: 18px; accent-color: #ff5c8a; }
+
+/* English mode */
+html[lang=en] body { font-family: "Rubik", system-ui, sans-serif; }
+html[lang=en]:not(.tr-ready) main { visibility: hidden; animation: tr-show 0s 1.5s forwards; }
+@keyframes tr-show { to { visibility: visible; } }
+.langsw { position: fixed; z-index: 90; bottom: 14px; left: 14px; border: 2.5px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font: 800 13px "Rubik", sans-serif; color: var(--line); box-shadow: 3px 3px 0 var(--line); cursor: pointer; }
+html[lang=en] .langsw { left: auto; right: 14px; }

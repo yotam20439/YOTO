@@ -11,7 +11,7 @@ export default function Top({ name, admin }: { name?: string; admin?: boolean })
         <div className="row small">
           <a className="btn ghost" style={{ padding: "6px 12px" }} href="/library">📚 ספרייה</a>
           {admin && <a className="btn ghost" style={{ padding: "6px 12px" }} href="/admin">📊 סטטיסטיקות</a>}
-          <span className="muted">שלום, {name}</span>
+          <span className="muted">שלום, <span translate="no">{name}</span></span>
           <button className="btn ghost" style={{ padding: "6px 12px" }} onClick={logout}>יציאה</button>
         </div>
       )}

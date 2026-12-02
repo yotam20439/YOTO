@@ -59,7 +59,7 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
           <ul className="reqlist">
             {list.map((r) => (
               <li key={r.id} className={r.done ? "done" : ""}>
-                <div className="t"><b dir="auto">{r.text}</b><span className="muted small">{r.by ? `ביקש/ה ${r.by}` : ""}</span>
+                <div className="t"><b dir="auto" translate="no">{r.text}</b><span className="muted small">{r.by ? `ביקש/ה ${r.by}` : ""}</span>
                   {r.done && <a className="small" href={`/c/${r.done.id}`}>✅ יש כרטיס: {r.done.title} ←</a>}
                 </div>
                 <div className="a">

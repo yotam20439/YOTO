@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import Doodles from "@/components/Doodles";
 import Beacon from "@/components/Beacon";
 import { SW } from "@/components/AppBits";
+import { cookies, headers } from "next/headers";
+import Translate from "@/components/Translate";
+import LangSwitch from "@/components/LangSwitch";
 
 export const metadata: Metadata = {
   title: "Yoto Studio – כרטיסים לנגן בקלות", description: "יוצרים כרטיסי Yoto מפודקאסטים, שירים וסיפורים – עם אייקונים וכריכה",
@@ -11,14 +14,18 @@ export const metadata: Metadata = {
 };
 export const viewport = { themeColor: "#ff5c8a" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // a chosen language wins; otherwise visitors whose browser isn't in Hebrew get English
+  const chosen = (await cookies()).get("ys_lang")?.value;
+  const accept = ((await headers()).get("accept-language") || "he").toLowerCase();
+  const lang = chosen === "en" || chosen === "he" ? chosen : /^(he|iw)\b/.test(accept) || !accept ? "he" : "en";
   return (
-    <html lang="he" dir="rtl">
+    <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Secular+One&display=swap" />
       </head>
-      <body><Doodles /><Beacon /><SW /><main className="content">{children}</main></body>
+      <body><Doodles /><Beacon /><SW />{lang === "en" && <Translate />}<LangSwitch lang={lang} /><main className="content">{children}</main></body>
     </html>
   );
 }
