@@ -15,7 +15,7 @@ export default function HelpPopup({ trouble, open, onClose }: { trouble: Trouble
   useEffect(() => { if (open && !c) fetch("/api/contact").then((r) => r.json()).then(setC).catch(() => setC({ email: "", facebook: "" })); }, [open, c]);
   if (!open) return null;
   const body = [
-    "היי יותם,", "", `ניסיתי ליצור כרטיס ומשהו לא עבד: ${TEXT[trouble.reason]}`, "",
+    "היי,", "", `ניסיתי ליצור כרטיס ומשהו לא עבד: ${TEXT[trouble.reason]}`, "",
     `כרטיס: ${trouble.title || "—"}`, `מספר יצירה: ${trouble.jobId}`,
     ...(trouble.errors.length ? ["", "השגיאות שהופיעו:", ...trouble.errors.slice(0, 5).map((e) => `• ${e}`)] : []),
     "", "(אפשר להוסיף כאן איזה קישור הדבקתם)",
@@ -27,7 +27,7 @@ export default function HelpPopup({ trouble, open, onClose }: { trouble: Trouble
         <button className="x" onClick={onClose} aria-label="סגירה">✕</button>
         <h3>😕 משהו לא עבד</h3>
         <p>{TEXT[trouble.reason]} זה לא אמור לקרות, ואשמח לעזור.</p>
-        <p className="muted small">אני יותם, בניתי את האתר. כתבו לי ישירות ואבדוק מה קרה. ההודעה כבר תכלול את הפרטים שאני צריך.</p>
+        <p className="muted small">נתקעתם? כתבו לי ואעזור לכם לפתור את הבעיה. ההודעה כבר תכלול את הפרטים שצריך.</p>
         {trouble.errors.length > 0 && <div className="note small">{trouble.errors.slice(0, 3).map((e, i) => <div key={i}>• {e}</div>)}</div>}
         <div className="choices">
           {!c && <p className="muted"><span className="spin" /></p>}
