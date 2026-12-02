@@ -7,7 +7,6 @@ export default function Top({ name, admin }: { name?: string; admin?: boolean })
   return (
     <div className="top">
       <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Yoto <b>Studio</b></span></a>
-      {!name && <a className="btn ghost small navlink" href="/library">📚 ספריית כרטיסים</a>}
       {name && (
         <div className="row small">
           <a className="btn ghost" style={{ padding: "6px 12px" }} href="/library">📚 ספרייה</a>
