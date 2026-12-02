@@ -21,6 +21,18 @@ export default function CardEditor({ id }: { id: string }) {
   const [share, setShare] = useState<{ shareable: boolean; privateCount: number; youtubeCount?: number; shared: string | null } | null>(null);
   const [about, setAbout] = useState("");
   const [shareMsg, setShareMsg] = useState("");
+  const [follow, setFollow] = useState<{ on: boolean; can: boolean; added: number; checked: number } | null>(null);
+  const [followMsg, setFollowMsg] = useState("");
+  async function toggleFollow() {
+    if (!follow) return;
+    const on = !follow.on;
+    setFollowMsg(on ? "בודקים אם יש פרקים חדשים…" : "");
+    const r = await fetch(`/api/cards/${id}/follow`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return setFollowMsg(d.error || "לא הצלחתי לשמור");
+    setFollow({ ...follow, on });
+    setFollowMsg(!on ? "הכרטיס כבר לא יתעדכן לבד." : d.added ? `🎉 נמצאו ${d.added} פרקים חדשים, והם עולים עכשיו לכרטיס.` : "✅ מעכשיו נבדוק כל בוקר אם יש פרק חדש, ונוסיף אותו לכרטיס.");
+  }
   async function doShare(on: boolean) {
     setShareMsg("");
     const r = on ? await fetch("/api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cardId: id, about }) })
@@ -43,7 +55,7 @@ export default function CardEditor({ id }: { id: string }) {
       if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
       const d = await r.json();
       if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
-      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setShare(d.share);
+      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setShare(d.share); setFollow(d.follow || null);
     });
   }, [id]);
   if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
@@ -115,6 +127,19 @@ export default function CardEditor({ id }: { id: string }) {
         <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
         <a className="btn ghost" href="/home">חזרה</a>
       </div>
+      {follow?.can && (
+        <div className="sharebox follow">
+          <div style={{ flex: "1 1 260px" }}>
+            <b>🔔 פרקים חדשים לבד</b>
+            <p className="muted small" style={{ margin: "2px 0 0" }}>
+              {follow.on ? <>הכרטיס עוקב אחרי הפודקאסט. כל בוקר נבדוק אם יצא פרק חדש ונוסיף אותו לסוף הכרטיס, ישר לנגן.{follow.added ? ` עד עכשיו נוספו ${follow.added} פרקים.` : ""}</>
+                : "הפודקאסט מוציא פרקים חדשים? אפשר לתת לכרטיס להתעדכן לבד: כל פרק חדש יתווסף אליו בבוקר, בלי ליצור כרטיס חדש."}
+            </p>
+            {followMsg && <p className="small" style={{ margin: "6px 0 0" }}><b>{followMsg}</b></p>}
+          </div>
+          <button className={`btn ${follow.on ? "ghost" : "primary"}`} onClick={toggleFollow}>{follow.on ? "להפסיק לעקוב" : "🔔 לעקוב אחרי הפודקאסט"}</button>
+        </div>
+      )}
       {share && (
         <div className="sharebox">
           <div style={{ flex: "1 1 260px" }}>

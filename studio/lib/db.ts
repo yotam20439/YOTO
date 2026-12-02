@@ -61,6 +61,9 @@ const SCHEMA = [
   `alter table cards add column if not exists photo text`,
   `alter table cards add column if not exists updated_at bigint default 0`,
   `alter table cards add column if not exists exact_cover boolean default false`,
+  `alter table cards add column if not exists follow boolean default false`,
+  `alter table cards add column if not exists follow_checked bigint default 0`,
+  `alter table cards add column if not exists follow_added int default 0`,
   `alter table jobs add column if not exists share boolean default false`,
   `alter table jobs add column if not exists lib text`,
   `create table if not exists library (
