@@ -87,3 +87,26 @@ export async function userByHelperKey(key: string | null): Promise<User | null> 
   if (!key) return null;
   return ((await one("select id,email,name,helper_key from users where helper_key=$1", [key])) as User) || null;
 }
+
+/* ---------- forgot password: a short pass, given after signing in with the connected Yoto account ---------- */
+const RESET = "ys_reset";
+export async function startReset(userId: string) {
+  const token = await new SignJWT({ sub: userId, purpose: "reset" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("15m").sign(secret());
+  (await cookies()).set(RESET, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 15 * 60 });
+}
+export async function resetUser(): Promise<{ id: string; name: string; email: string } | null> {
+  const t = (await cookies()).get(RESET)?.value;
+  if (!t) return null;
+  try {
+    const { payload } = await jwtVerify(t, secret());
+    if (payload.purpose !== "reset") return null;
+    return (await one("select id, name, email from users where id=$1", [payload.sub])) as any;
+  } catch { return null; }
+}
+export async function setPassword(userId: string, pw: string) {
+  if (pw.length < 6) throw new Error("הסיסמה צריכה להיות באורך 6 תווים לפחות");
+  await q("update users set pass_hash=$2 where id=$1", [userId, await hashPassword(pw)]);
+  const u = await one("select email from users where id=$1", [userId]);
+  if (u) await q("delete from events where type='login_fail' and path=$1", [u.email]);
+}
+export async function endReset() { (await cookies()).delete(RESET); }

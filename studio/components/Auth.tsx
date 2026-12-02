@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Auth({ next = "/home", start }: { next?: string; start?: "signup" | "login" }) {
   const [mode, setMode] = useState<"signup" | "login">(start || (next === "/home" ? "signup" : "login"));
@@ -8,6 +8,15 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [recover, setRecover] = useState("");
+  const [deleted, setDeleted] = useState(false);
+  useEffect(() => {
+    // back from "forgot password" without a match
+    const r = new URLSearchParams(location.search).get("recover");
+    if (r) { setRecover(r); setMode("login"); setForgot(true); }
+    if (new URLSearchParams(location.search).get("deleted")) setDeleted(true);
+  }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(""); setBusy(true);
@@ -19,6 +28,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
   }
   return (
     <form className="panel" onSubmit={submit} style={{ maxWidth: 440, margin: "0 auto" }}>
+      {deleted && <div className="okbox small" style={{ marginBottom: 12 }}>החשבון נמחק. תודה שהייתם איתנו 💛</div>}
       <div className="tabs">
         <button type="button" className={mode === "signup" ? "on" : ""} onClick={() => setMode("signup")}>משתמש חדש</button>
         <button type="button" className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>כבר יש לי משתמש</button>
@@ -32,6 +42,16 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
       <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy}>
         {busy ? <span className="spin" /> : mode === "signup" ? "יוצרים משתמש ומתחילים" : "התחברות"}
       </button>
+      {mode === "login" && <p className="small" style={{ marginTop: 10, textAlign: "center" }}><button type="button" className="linkbtn" onClick={() => setForgot(!forgot)}>שכחתי סיסמה</button></p>}
+      {mode === "login" && forgot && (
+        <div className="note small">
+          {recover === "none" && <p style={{ margin: "0 0 8px" }}><b>חשבון ה-Yoto הזה לא מחובר לאף משתמש באתר.</b> אולי חיברתם חשבון Yoto אחר?</p>}
+          {recover === "retry" && <p style={{ margin: "0 0 8px" }}><b>הכניסה ל-Yoto לא הושלמה.</b> אפשר לנסות שוב.</p>}
+          <p style={{ margin: "0 0 8px" }}>אם חיברתם את האתר לחשבון ה-Yoto שלכם, נכנסים דרכו ובוחרים סיסמה חדשה.</p>
+          <a className="btn primary small" href="/api/yoto/recover">🔑 כניסה עם חשבון ה-Yoto</a>
+          <p className="muted" style={{ margin: "8px 0 0" }}>לא חיברתם Yoto? <a href="/api/contact" onClick={(e) => { e.preventDefault(); fetch("/api/contact").then((r) => r.json()).then((c) => { if (c.email) location.href = `mailto:${c.email}?subject=${encodeURIComponent("שכחתי סיסמה ב-Yoto Studio")}`; }); }}>כתבו לי</a> ואעזור.</p>
+        </div>
+      )}
       <p className="muted small" style={{ marginTop: 10 }}>כל הכרטיסים שתיצרו נשמרים במשתמש שלכם.</p>
     </form>
   );

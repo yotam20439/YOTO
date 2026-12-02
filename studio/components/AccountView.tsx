@@ -1,0 +1,61 @@
+"use client";
+import { useState } from "react";
+
+const call = async (method: string, body: any) => {
+  const r = await fetch("/api/account", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  return r.ok ? null : d.error || "משהו השתבש";
+};
+
+export default function AccountView({ name, email, yoto, cards, shared }: { name: string; email: string; yoto: boolean; cards: number; shared: number }) {
+  const [nm, setNm] = useState(name), [nameMsg, setNameMsg] = useState("");
+  const [cur, setCur] = useState(""), [pw, setPw] = useState(""), [pwMsg, setPwMsg] = useState<[string, boolean] | null>(null);
+  // one string, so the English version can translate it whole
+  const delText = `המחיקה מוחקת מהאתר את המשתמש, ${cards === 1 ? "את הכרטיס שיצרתם כאן" : cards ? `את ${cards} הכרטיסים שיצרתם כאן` : "את מה שיצרתם כאן"}${shared === 1 ? ", את הכרטיס ששיתפתם בספרייה" : shared ? `, את ${shared} הכרטיסים ששיתפתם בספרייה` : ""}, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.`;
+  const [del, setDel] = useState(false), [delPw, setDelPw] = useState(""), [delErr, setDelErr] = useState(""), [busy, setBusy] = useState(false);
+  return (
+    <div className="wrap account" style={{ maxWidth: 620 }}>
+      <h1>👤 החשבון שלי</h1>
+
+      <div className="panel">
+        <h3>הפרטים שלי</h3>
+        <label>שם</label>
+        <div className="row" style={{ gap: 10 }}>
+          <input type="text" value={nm} onChange={(e) => { setNm(e.target.value); setNameMsg(""); }} style={{ flex: 1 }} />
+          <button className="btn primary" disabled={!nm.trim() || nm === name} onClick={async () => { const e = await call("PATCH", { name: nm }); setNameMsg(e || "✅ נשמר"); if (!e) setTimeout(() => location.reload(), 600); }}>שמירה</button>
+        </div>
+        {nameMsg && <p className="small">{nameMsg}</p>}
+        <label>מייל</label>
+        <p dir="ltr" translate="no" style={{ margin: "4px 0 0", textAlign: "start" }}><b>{email}</b></p>
+        <label>חשבון ה-Yoto</label>
+        <p style={{ margin: "4px 0 0" }}>{yoto ? "✅ מחובר" : "❌ לא מחובר"} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
+        {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}
+      </div>
+
+      <div className="panel">
+        <h3>🔑 החלפת סיסמה</h3>
+        <label>הסיסמה הנוכחית</label>
+        <input type="password" value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
+        <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
+        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
+        {pwMsg && <div className={pwMsg[1] ? "okbox small" : "err"}>{pwMsg[0]}</div>}
+        <button className="btn primary" style={{ marginTop: 14 }} disabled={!cur || pw.length < 6} onClick={async () => { const e = await call("PATCH", { password: cur, newPassword: pw }); setPwMsg(e ? [e, false] : ["✅ הסיסמה הוחלפה", true]); if (!e) { setCur(""); setPw(""); } }}>החלפת סיסמה</button>
+      </div>
+
+      <div className="panel danger">
+        <h3>🗑️ מחיקת החשבון</h3>
+        <p className="small">{delText}</p>
+        <p className="small muted">הכרטיסים עצמם נשארים בחשבון ה-Yoto שלכם, וכרטיסים שחברים כבר הוסיפו מהספרייה נשארים אצלם.</p>
+        {!del ? <button className="btn ghost" onClick={() => setDel(true)}>אני רוצה למחוק את החשבון</button> : <>
+          <label>כדי לאשר, הקלידו את הסיסמה</label>
+          <input type="password" value={delPw} onChange={(e) => { setDelPw(e.target.value); setDelErr(""); }} dir="ltr" autoComplete="current-password" />
+          {delErr && <div className="err">{delErr}</div>}
+          <div className="row" style={{ gap: 10, marginTop: 14 }}>
+            <button className="btn delbtn" disabled={!delPw || busy} onClick={async () => { setBusy(true); const e = await call("DELETE", { password: delPw }); setBusy(false); if (e) return setDelErr(e); location.href = "/?deleted=1"; }}>{busy ? <span className="spin" /> : "מחיקה לצמיתות"}</button>
+            <button className="btn ghost" onClick={() => { setDel(false); setDelPw(""); }}>ביטול</button>
+          </div>
+        </>}
+      </div>
+    </div>
+  );
+}

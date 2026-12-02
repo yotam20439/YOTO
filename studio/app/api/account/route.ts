@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { requireUser, json, fail } from "@/lib/http";
+import { verifyLogin, setPassword, endSession } from "@/lib/auth";
+import { deleteAccount } from "@/lib/account";
+import { q } from "@/lib/db";
+
+/** Change the name, or the password (with the current one). */
+export async function PATCH(req: Request) {
+  const u = await requireUser();
+  if (u instanceof NextResponse) return u;
+  const b = await req.json().catch(() => ({}));
+  if (typeof b.name === "string") {
+    const name = b.name.trim().slice(0, 60);
+    if (!name) return fail("צריך שם");
+    await q("update users set name=$2 where id=$1", [u.id, name]);
+  }
+  if (b.newPassword !== undefined) {
+    try { await verifyLogin(u.email, String(b.password || "")); } catch { return fail("הסיסמה הנוכחית לא נכונה", 401); }
+    try { await setPassword(u.id, String(b.newPassword)); } catch (e: any) { return fail(e.message); }
+  }
+  return json({ ok: true });
+}
+
+/** Delete the account, after the password is typed again. */
+export async function DELETE(req: Request) {
+  const u = await requireUser();
+  if (u instanceof NextResponse) return u;
+  const b = await req.json().catch(() => ({}));
+  try { await verifyLogin(u.email, String(b.password || "")); } catch { return fail("הסיסמה לא נכונה", 401); }
+  await deleteAccount(u.id);
+  await endSession();
+  return json({ ok: true });
+}

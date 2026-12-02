@@ -37,23 +37,45 @@ export function buildAuthorize(origin: string) {
   return { url: u.toString(), verifier, state };
 }
 
-export async function exchangeCode(userId: string, code: string, verifier: string, origin: string) {
+export type Tokens = { access_token: string; refresh_token: string; expires_in: number };
+export async function tokensFromCode(code: string, verifier: string, origin: string): Promise<Tokens> {
   const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", client_id: clientId(), code_verifier: verifier, code, redirect_uri: redirectUri(origin) }),
   });
   if (!r.ok) throw new Error(`Yoto login failed: ${await r.text()}`);
-  const d: any = await r.json();
+  return (await r.json()) as Tokens;
+}
+export async function exchangeCode(userId: string, code: string, verifier: string, origin: string) {
+  await saveTokens(userId, await tokensFromCode(code, verifier, origin));
+}
+export async function saveTokens(userId: string, d: Tokens) {
   await saveToken(userId, d.access_token, d.refresh_token, Date.now() + d.expires_in * 1000);
+}
+
+/** The Yoto account a token belongs to (the "sub" of the token, read without checking: Yoto made it for us just now). */
+export function yotoSub(access: string): string | null {
+  try { const p = JSON.parse(Buffer.from(access.split(".")[1], "base64url").toString("utf8")); return typeof p.sub === "string" ? p.sub : null; } catch { return null; }
 }
 
 async function saveToken(userId: string, access: string, refresh: string | null, expiresAt: number) {
   await q(
-    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at) values($1,$2,$3,$4)
-     on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4`,
-    [userId, access, refresh, expiresAt],
+    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at,yoto_sub) values($1,$2,$3,$4,$5)
+     on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4, yoto_sub=coalesce($5, yoto_tokens.yoto_sub)`,
+    [userId, access, refresh, expiresAt, yotoSub(access)],
   );
+}
+
+/** The Studio account connected to this Yoto account. Older connections are matched by reading their saved token. */
+export async function userByYotoSub(sub: string): Promise<string | null> {
+  const hit = await one("select user_id from yoto_tokens where yoto_sub=$1 order by expires_at desc limit 1", [sub]);
+  if (hit) return hit.user_id;
+  for (const t of await q("select user_id, access_token from yoto_tokens where yoto_sub is null")) {
+    const s = yotoSub(t.access_token);
+    if (s) await q("update yoto_tokens set yoto_sub=$2 where user_id=$1", [t.user_id, s]);
+  }
+  return (await one("select user_id from yoto_tokens where yoto_sub=$1 order by expires_at desc limit 1", [sub]))?.user_id || null;
 }
 
 export async function isConnected(userId: string): Promise<boolean> {

@@ -447,3 +447,9 @@ html[lang=en] .langsw { left: auto; right: 14px; }
 /* library: the admin tools, with room around them */
 .admintools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; margin: 22px 0 30px; }
 .admintools > :not(.btn) { flex-basis: 100%; }
+
+/* account page */
+.account .panel { margin-bottom: 18px; }
+.account .panel h3 { margin-top: 0; }
+.panel.danger { border-color: #c2334f; }
+.btn.delbtn { background: #c2334f; color: #fff; }
