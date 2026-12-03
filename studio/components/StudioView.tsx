@@ -174,6 +174,8 @@ function ImportOne({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; entry?: string } | null>(null);
   const toggle = (k: "ages" | "tags", v: string) => setF({ ...f, [k]: f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v] });
+  // opened from a ready-made link: go straight to this panel
+  useEffect(() => { if (qs?.get("import")) document.getElementById("import")?.scrollIntoView({ behavior: "smooth", block: "start" }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   async function go() {
     setBusy(true); setMsg(null);
     try {
@@ -184,10 +186,14 @@ function ImportOne({ onDone }: { onDone: () => void }) {
     setBusy(false);
   }
   return (
-    <div className="panel">
+    <div className="panel" id="import" style={qs?.get("import") ? { outline: "3px solid var(--accent, #ff5a8a)" } : undefined}>
       <h3>ייבוא פרק מוכן מ-ElevenLabs</h3>
       <p className="muted small" style={{ margin: "0 0 6px" }}>לפרק שכבר הורכב שם, עם מוזיקה ורעשי רקע. מדביקים את קישור ההורדה של הקובץ, והשרת מוריד אותו, שומר אותו ומפרסם אותו בספרייה כהפקה שלנו.</p>
       <label>קישור לקובץ</label><input type="text" dir="ltr" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://elevenlabsusercontent.com/…/content.mp3?…" />
+      {/^https:\/\//.test(f.url.trim()) && <>
+        <label>🎧 האזנה לפני הפרסום</label>
+        <audio controls preload="metadata" src={f.url.trim()} style={{ width: "100%" }} />
+      </>}
       <label>שם הכרטיס</label><input type="text" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} />
       <label>שם הרצועה</label><input type="text" value={f.trackTitle} onChange={(e) => setF({ ...f, trackTitle: e.target.value })} maxLength={80} placeholder="אם ריק, כמו שם הכרטיס" />
       <label>תיאור קצר</label><input type="text" value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} maxLength={200} />
