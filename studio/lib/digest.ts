@@ -2,14 +2,14 @@ import { q, one } from "./db";
 
 /**
  * Once a week, a short "new in the library" notification to people who turned notifications on
- * (and didn't switch the weekly one off in their account). Thursday evening, or Friday morning if nobody
- * visited on Thursday; never on Shabbat. Nothing is sent in a week with no new cards.
+ * (and didn't switch the weekly one off in their account). Thursday evening; if nobody visited then,
+ * the next visit on Friday or Saturday (daytime) sends it. Nothing is sent in a week with no new cards.
  */
 function israelNow() {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", weekday: "short", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date());
   return { day: p.find((x) => x.type === "weekday")?.value || "", hour: Number(p.find((x) => x.type === "hour")?.value || 0) };
 }
-export const digestTime = () => { const t = israelNow(); return (t.day === "Thu" && t.hour >= 17 && t.hour < 21) || (t.day === "Fri" && t.hour >= 9 && t.hour < 13); };
+export const digestTime = () => { const t = israelNow(); return (t.day === "Thu" && t.hour >= 17 && t.hour < 21) || ((t.day === "Fri" || t.day === "Sat") && t.hour >= 9 && t.hour < 21); };
 
 export async function weeklyDigest(force = false) {
   if (!force && !digestTime()) return null;
