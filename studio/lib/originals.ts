@@ -27,7 +27,7 @@ export const elReady = () => !!process.env.ELEVENLABS_API_KEY;
 export const monthlyCap = () => Number(process.env.ELEVENLABS_MONTHLY_CHARS || 8000);
 const SLICE_MS = 230_000;
 
-export type OTrack = { path: string; bytes: number; title: string; duration: number };
+export type OTrack = { path: string; bytes: number; title: string; duration: number; icon?: string | null };
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
 /** A list for a jsonb column: empty means "not set" (then the library guesses from the name). */
 const jl = (v: any) => { const a = parse(v); return Array.isArray(a) && a.length ? JSON.stringify(a) : null; };
@@ -159,7 +159,7 @@ export async function redoPart(id: string, idx: number, text?: string, title?: s
 
 async function syncEntry(entryId: string, tracks: OTrack[]) {
   await q("update library set stored=$2, stored_bytes=$3, store_state='saved', preview=$4, updated_at=$5 where id=$1",
-    [entryId, JSON.stringify(tracks), tracks.reduce((a, t) => a + t.bytes, 0), JSON.stringify(tracks.map((t) => ({ title: t.title, icon: null, duration: t.duration }))), Date.now()]);
+    [entryId, JSON.stringify(tracks), tracks.reduce((a, t) => a + t.bytes, 0), JSON.stringify(tracks.map((t) => ({ title: t.title, icon: t.icon || null, duration: t.duration }))), Date.now()]);
 }
 
 /** Puts a finished production on the shelf (or refreshes it), marked as our pick. */
@@ -172,7 +172,7 @@ export async function publishOriginal(id: string, adminId: string) {
   const { drawCover } = await import("./library");
   const { autoThemes } = await import("./variety");
   const theme = r.theme || (await autoThemes(adminId, [r.title]))[0];
-  const cover = await drawCover(r.title, theme, [], tracks.map((t) => t.title));
+  const cover = await drawCover(r.title, theme, [...new Set([...tracks.map((t) => t.icon || ""), ...(r.voice === "imported" ? ["moon", "star", "shell", "pillow", "yawn", "beach", "heart", "fish"] : [])].filter(Boolean))], tracks.map((t) => t.title));
   const live = r.entry_id ? await one("select id from library where id=$1", [r.entry_id]) : null;
   const entry = live?.id || newId("l_");
   if (live) {
@@ -197,4 +197,54 @@ export async function deleteOriginal(id: string) {
   }
   await drop(((parse(r.tracks) || []) as OTrack[]).map((t) => t.path));
   await q("delete from originals where id=$1", [id]);
+}
+
+/** Seconds of an mp3, from its first frame's bitrate (constant-bitrate files, as ElevenLabs makes). */
+function mp3Seconds(buf: Buffer): number {
+  let i = 0;
+  if (buf.toString("latin1", 0, 3) === "ID3") i = 10 + ((buf[6] & 0x7f) << 21 | (buf[7] & 0x7f) << 14 | (buf[8] & 0x7f) << 7 | (buf[9] & 0x7f));
+  for (; i < Math.min(buf.length - 4, 200_000); i++) {
+    if (buf[i] !== 0xff || (buf[i + 1] & 0xe0) !== 0xe0) continue;
+    const v = (buf[i + 1] >> 3) & 3, idx = (buf[i + 2] >> 4) & 15;
+    const k = v === 3 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0][idx] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0][idx];
+    if (k) return Math.round(((buf.length - i) * 8) / (k * 1000));
+  }
+  return secondsOf(buf.length);
+}
+
+/** A Yoto icon for the track, found by words in Yoto's public icon list; otherwise one of ours. */
+async function iconFor(words: string[], fallback: string) {
+  try {
+    const { publicIcons, searchIcons } = await import("./yoto-icons");
+    const all = await publicIcons();
+    for (const w of words) { const hit = searchIcons(all, w, 1)[0]; if (hit) return `y:${hit.id}`; }
+  } catch {}
+  return fallback;
+}
+
+/**
+ * A production finished elsewhere (for example mixed with music in ElevenLabs): the server fetches the audio file
+ * from its link, keeps it in our storage and puts it on the shelf as one of our productions.
+ */
+export async function importOriginal(adminId: string, b: { url: string; title: string; trackTitle?: string; about?: string; ages?: any; tags?: any; theme?: string | null; icon?: string }) {
+  let u: URL;
+  try { u = new URL(String(b.url || "")); } catch { throw new Error("הקישור לא תקין"); }
+  if (!process.env.STUDIO_IMPORT_ANY_HOST && (u.protocol !== "https:" || !/(^|\.)(elevenlabsusercontent\.com|elevenlabs\.io|storage\.googleapis\.com)$/.test(u.hostname))) throw new Error("אפשר לייבא רק קובץ מ-ElevenLabs");
+  if (!String(b.title || "").trim()) throw new Error("צריך שם לכרטיס");
+  const r = await fetch(u, { signal: AbortSignal.timeout(120_000) });
+  if (!r.ok) throw new Error(`הקובץ לא ירד (${r.status}). ייתכן שהקישור פג. בקשו קישור חדש.`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  const mp3 = buf.toString("latin1", 0, 3) === "ID3" || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0);
+  if (!mp3 || buf.length < 10_000) throw new Error("מה שירד הוא לא קובץ MP3");
+  if (buf.length > 100 * 1024 * 1024) throw new Error("הקובץ גדול מ-100MB");
+  const id = newId("o_");
+  const path = await put(`originals/${id}/01.mp3`, buf, "audio/mpeg");
+  const icon = b.icon || (await iconFor(["turtle", "sea turtle", "צב"], "shell"));
+  const trackTitle = String(b.trackTitle || b.title).trim().slice(0, 80);
+  const track: OTrack = { path, bytes: buf.length, title: trackTitle, duration: mp3Seconds(buf), icon };
+  await q(`insert into originals(id,title,about,ages,tags,theme,voice,model,segments,chars,status,done,tracks,updated_at) values($1,$2,$3,$4,$5,$6,'imported','imported',$7,0,'ready',1,$8,$9)`,
+    [id, b.title.trim().slice(0, 80), String(b.about || "").slice(0, 200), JSON.stringify((Array.isArray(b.ages) ? b.ages : []).filter(isAge)),
+      JSON.stringify((Array.isArray(b.tags) ? b.tags : []).filter(isTag)), b.theme || null, JSON.stringify([{ title: trackTitle, text: "" }]), JSON.stringify([track]), Date.now()]);
+  const entry = await publishOriginal(id, adminId);
+  return { id, entry, duration: track.duration, icon };
 }

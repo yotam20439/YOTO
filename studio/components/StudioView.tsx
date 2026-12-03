@@ -33,12 +33,13 @@ export default function StudioView() {
     <div className="wrap admin studio" style={{ maxWidth: 820 }}>
       <h1>🎙️ הפקות מקור</h1>
       <p className="muted small">כותבים תסריט, ElevenLabs מקריאים אותו, מאזינים, מתקנים חלק שיצא לא טוב, ומפרסמים לספרייה ככרטיס מוכן. רק את/ה רואה את העמוד הזה. <a href="/admin">← לאדמין</a></p>
-      {!d.ready ? <Setup /> : (
+      {!d.ready ? <><Setup /><ImportOne onDone={load} /></> : (
         <>
           <div className="panel">
             <p style={{ margin: 0 }}>{`החודש הוקראו ${d.used.toLocaleString()} תווים מתוך התקרה שלנו, ${d.cap.toLocaleString()}.`}{d.account && d.account.limit > 0 && <span className="muted">{` ב-ElevenLabs נשארו ${(d.account.limit - d.account.used).toLocaleString()} קרדיטים${d.account.resetsAt ? `, ומתחדשים ב-${new Date(d.account.resetsAt).toLocaleDateString("he-IL")}` : ""}.`}</span>}</p>
             <p className="muted small" style={{ margin: "4px 0 0" }}>התקרה שומרת שטעות לא תגמור את הקרדיטים. אפשר לשנות אותה ב-Vercel, במשתנה ELEVENLABS_MONTHLY_CHARS.</p>
           </div>
+          <ImportOne onDone={load} />
           <NewOne d={d} left={left} onDone={load} />
         </>
       )}
@@ -140,7 +141,7 @@ function OneOrig({ o, voices, onChange }: { o: Orig; voices: { id: string; name:
               <div className="row" style={{ gap: 8, alignItems: "center" }}>
                 <b className="small" translate="no" style={{ flex: 1, minWidth: 120 }}>{s.title}</b>
                 {t ? <audio controls preload="none" src={`/api/admin/studio/${o.id}/audio/${i}?v=${t.v}`} style={{ height: 34, maxWidth: 260 }} /> : <span className="muted small">{o.status === "generating" && i === o.tracks.length ? "מקריאים…" : "עוד לא הוקרא"}</span>}
-                {t && <button className="linkbtn small" onClick={() => { setEdit(edit === i ? null : i); setText(s.text); }}>{edit === i ? "סגירה" : "✏️ תיקון"}</button>}
+                {t && o.voice !== "imported" && <button className="linkbtn small" onClick={() => { setEdit(edit === i ? null : i); setText(s.text); }}>{edit === i ? "סגירה" : "✏️ תיקון"}</button>}
               </div>
               {edit === i && (
                 <div style={{ marginTop: 6 }}>
@@ -161,6 +162,41 @@ function OneOrig({ o, voices, onChange }: { o: Orig; voices: { id: string; name:
         {(o.status === "error" || (!complete && o.status !== "generating" && o.status !== "queued")) && <button className="btn ghost" disabled={!!busy} onClick={() => act("res", { action: "resume" })}>▶️ להמשיך להקריא</button>}
         <button className="btn ghost" onClick={del}>🗑 מחיקה</button>
       </div>
+    </div>
+  );
+}
+
+/** A file finished in ElevenLabs (voice + music + waves): paste its link, and it goes straight to the library. */
+function ImportOne({ onDone }: { onDone: () => void }) {
+  const qs = typeof window !== "undefined" ? new URLSearchParams(location.search) : null;
+  const [f, setF] = useState({ url: qs?.get("import") || "", title: qs?.get("title") || "", trackTitle: qs?.get("track") || "", about: qs?.get("about") || "", theme: qs?.get("theme") || "sunset",
+    ages: (qs?.get("ages") || "").split(",").filter(Boolean), tags: (qs?.get("tags") || "sleep").split(",").filter(Boolean) });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; entry?: string } | null>(null);
+  const toggle = (k: "ages" | "tags", v: string) => setF({ ...f, [k]: f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v] });
+  async function go() {
+    setBusy(true); setMsg(null);
+    try {
+      const d = await post("/api/admin/studio/import", f);
+      setMsg({ ok: true, text: `✅ הכרטיס בספרייה (${mins(d.duration)} דקות).`, entry: d.entry });
+      onDone();
+    } catch (e: any) { setMsg({ ok: false, text: e.message }); }
+    setBusy(false);
+  }
+  return (
+    <div className="panel">
+      <h3>ייבוא פרק מוכן מ-ElevenLabs</h3>
+      <p className="muted small" style={{ margin: "0 0 6px" }}>לפרק שכבר הורכב שם, עם מוזיקה ורעשי רקע. מדביקים את קישור ההורדה של הקובץ, והשרת מוריד אותו, שומר אותו ומפרסם אותו בספרייה כהפקה שלנו.</p>
+      <label>קישור לקובץ</label><input type="text" dir="ltr" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://elevenlabsusercontent.com/…/content.mp3?…" />
+      <label>שם הכרטיס</label><input type="text" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} />
+      <label>שם הרצועה</label><input type="text" value={f.trackTitle} onChange={(e) => setF({ ...f, trackTitle: e.target.value })} maxLength={80} placeholder="אם ריק, כמו שם הכרטיס" />
+      <label>תיאור קצר</label><input type="text" value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} maxLength={200} />
+      <label>גילים</label>
+      <div className="agesedit" style={{ justifyContent: "flex-start" }}>{AGES.map((a) => <button key={a.id} type="button" className={`agechip${f.ages.includes(a.id) ? " on" : ""}`} onClick={() => toggle("ages", a.id)}>{a.short}</button>)}</div>
+      <label>נושאים</label>
+      <div className="agesedit" style={{ justifyContent: "flex-start" }}>{TAGS.map((t) => <button key={t.id} type="button" className={`agechip${f.tags.includes(t.id) ? " on" : ""}`} onClick={() => toggle("tags", t.id)}>{t.label}</button>)}</div>
+      {msg && <div className={msg.ok ? "okbox" : "err"}>{msg.text} {msg.entry && <a href={`/c/${msg.entry}`}><b>לכרטיס ←</b></a>}</div>}
+      <button className="btn primary" style={{ marginTop: 12 }} disabled={busy || !f.url.trim() || !f.title.trim()} onClick={go}>{busy ? <span className="spin" /> : "📥 לייבא ולפרסם בספרייה"}</button>
     </div>
   );
 }
