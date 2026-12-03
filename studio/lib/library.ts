@@ -22,8 +22,8 @@ const NO_YT = "כרטיסים מיוטיוב לא נכנסים לספרייה: �
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
 const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages), tags: parse(r.tags), pick: !!r.pick, original: !!r.original, hasStored: !!r.has_stored, reports: Number(r.reports || 0) });
 
-export async function drawCover(title: string, theme: string | null, icons: string[], titles: string[]) {
-  const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean) });
+export async function drawCover(title: string, theme: string | null, icons: string[], titles: string[], photo: Buffer | null = null) {
+  const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean), photo });
   return png.toString("base64");
 }
 
@@ -112,6 +112,8 @@ export async function addToUser(entryId: string, userId: string, only?: number[]
   if (!r) throw new Error("הכרטיס כבר לא בספרייה");
   const e = row(r);
   await q("update library set adds=adds+1 where id=$1", [entryId]);
+  // a series: a card that follows the series' own feed, so each new episode arrives by itself
+  if (r.series_id) { const { seriesJob } = await import("./studio"); return { jobId: await seriesJob(r.series_id, userId, keep), review: false }; }
   // Best: our own saved copy of the audio (Vercel Blob)
   const saved = await fromStored(r, e, userId, keep).catch((err) => { console.error("from stored", err); return null; });
   if (saved) return { jobId: saved, review: false };

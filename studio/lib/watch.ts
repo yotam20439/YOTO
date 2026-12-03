@@ -21,6 +21,8 @@ export async function watch() {
   const now = Date.now();
   const gate = await one(`insert into kv(k,v) values('watch',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 10 * 60_000]);
   if (!gate) return;
+  // 0. episodes scheduled for now
+  await (await import("./studio")).publishDue().catch((e) => console.error("publish due", e));
   // 1. the daily job (new episodes, cleanup, backup) should run every morning at 6:30
   const cron = await one("select v from kv where k='cron_ok'");
   if (!cron) await q("insert into kv(k,v) values('cron_ok',$1) on conflict do nothing", [now]);

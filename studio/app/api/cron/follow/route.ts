@@ -43,6 +43,7 @@ async function run(req: Request) {
   // creations stuck for over two hours: let the admin know (once per job)
   for (const j of await q("select id from jobs where status in ('resolving','processing') and updated_at < now() - interval '2 hours' and not coalesce(alerted,false) limit 20"))
     await alertTrouble(j.id, "היצירה נתקעה כבר יותר משעתיים");
+  await (await import("@/lib/studio")).publishDue(origin).catch((e) => console.error("publish due", e));
   // recordings nobody used, old recording links, and a fresh encrypted copy of the database
   await (await import("@/lib/invites")).cleanupInvites().catch((e) => console.error("invites cleanup", e));
   await (await import("@/lib/backup")).dailyBackup();

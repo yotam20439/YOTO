@@ -16,6 +16,12 @@ export async function POST(req: Request) {
           return { allowedContentTypes: ["audio/*", "video/mp4", "application/octet-stream"], maximumSizeInBytes: 100 * 1024 * 1024, addRandomSuffix: true, tokenPayload: JSON.stringify({ invite: inv[1] }) };
         }
         const u = await currentUser();
+        // the studio: the admin uploads finished episodes and background sounds
+        if (pathname.startsWith("studio/")) {
+          const { isAdmin } = await import("@/lib/track");
+          if (!u || !isAdmin(u.email)) throw new Error("אין הרשאה");
+          return { allowedContentTypes: ["audio/*", "application/octet-stream"], maximumSizeInBytes: 100 * 1024 * 1024, addRandomSuffix: true, tokenPayload: JSON.stringify({ studio: u.id }) };
+        }
         if (!u) throw new Error("צריך להתחבר");
         if (!pathname.startsWith(`u/${u.id}/`)) throw new Error("נתיב לא מורשה");
         return {

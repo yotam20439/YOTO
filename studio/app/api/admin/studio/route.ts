@@ -1,24 +1,26 @@
-import { currentUser } from "@/lib/auth";
-import { isAdmin } from "@/lib/track";
 import { json, fail, originOf } from "@/lib/http";
 import { VOICES, MODELS, elReady, monthlyCap, usedThisMonth, elAccount, listOriginals, createOriginal, kickOriginal, splitScript } from "@/lib/originals";
+import { listCharacters, listBeds, listSeries } from "@/lib/studio";
+import { MIX_DEFAULTS } from "@/lib/mix";
+import { studioAdmin } from "./_admin";
 
-async function admin() { const u = await currentUser().catch(() => null); return u && isAdmin(u.email) ? u : null; }
-
-/** The studio: productions so far, the voices, and how much of this month's reading is left. */
+/** The studio: productions so far, characters, backgrounds, series, the voices, and what's left to spend. */
 export async function GET() {
-  if (!(await admin())) return fail("אין הרשאה", 403);
-  const list = await listOriginals();
+  if (!(await studioAdmin())) return fail("אין הרשאה", 403);
+  const [list, characters, beds, series] = await Promise.all([listOriginals(), listCharacters(), listBeds(), listSeries()]);
   return json({
-    ready: elReady(), voices: VOICES, models: MODELS, cap: monthlyCap(), used: await usedThisMonth(), account: await elAccount(),
-    originals: list.map((o: any) => ({ id: o.id, title: o.title, about: o.about, ages: o.ages, tags: o.tags, voice: o.voice, model: o.model, status: o.status, error: o.error, chars: o.chars,
-      entry: o.entry_id, segments: o.segments, tracks: o.tracks.map((t: any, i: number) => ({ n: i, title: t.title, duration: t.duration, v: t.path.slice(-12) })), at: o.created_at })),
+    ready: elReady(), voices: VOICES, models: MODELS, cap: monthlyCap(), used: await usedThisMonth(), account: await elAccount(), mixDefaults: MIX_DEFAULTS,
+    direct: !process.env.BLOB_READ_WRITE_TOKEN, characters, beds, series,
+    originals: list.map((o: any) => ({ id: o.id, title: o.title, about: o.about, ages: o.ages, tags: o.tags, theme: o.theme, voice: o.voice, model: o.model, status: o.status, error: o.error, chars: o.chars,
+      entry: o.entry_id, segments: o.segments, character: o.character_id, series: o.series_id, ep: o.ep, publishAt: o.publish_at ? Number(o.publish_at) : null,
+      mixed: o.mixed ? { duration: o.mixed.duration, v: String(o.mixed.path).slice(-12) } : null,
+      tracks: o.tracks.map((t: any, i: number) => ({ n: i, title: t.title, duration: t.duration, v: t.path.slice(-12) })), at: o.created_at })),
   });
 }
 
 /** A new production from a script; {preview:true} only shows how the script splits and what it costs. */
 export async function POST(req: Request) {
-  if (!(await admin())) return fail("אין הרשאה", 403);
+  if (!(await studioAdmin())) return fail("אין הרשאה", 403);
   const b = await req.json().catch(() => ({}));
   if (b.preview) {
     const parts = splitScript(String(b.script || ""));

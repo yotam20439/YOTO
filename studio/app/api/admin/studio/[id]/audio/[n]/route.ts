@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/auth";
-import { isAdmin } from "@/lib/track";
 import { one } from "@/lib/db";
 import { readStored } from "@/lib/shelf-store";
+import { studioAdmin } from "../../../_admin";
 
-/** Listen to one part of a production (admin only). */
+/** Listen to one part of a production, or the mixed episode (n = "mix"). Admin only. */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; n: string }> }) {
-  const u = await currentUser().catch(() => null);
-  if (!u || !isAdmin(u.email)) return new NextResponse("forbidden", { status: 403 });
+  if (!(await studioAdmin())) return new NextResponse("forbidden", { status: 403 });
   const { id, n } = await ctx.params;
-  const r = await one("select tracks from originals where id=$1", [id]);
-  const t = ((typeof r?.tracks === "string" ? JSON.parse(r.tracks) : r?.tracks) || [])[Number(n)];
+  const r = await one("select tracks, mixed from originals where id=$1", [id]);
+  const p = (v: any) => (typeof v === "string" ? JSON.parse(v) : v);
+  const t = n === "mix" ? p(r?.mixed) : (p(r?.tracks) || [])[Number(n)];
   if (!t) return new NextResponse("not found", { status: 404 });
   try {
     const buf = await readStored(t.path);
