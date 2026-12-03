@@ -292,7 +292,6 @@
 "לכל הכרטיסים": "All cards",
 "+ כרטיס נוסף": "+ Another card",
 "📚 ספרייה": "📚 Library",
-"📊 סטטיסטיקות": "📊 Stats",
 "שלום,": "Hi,",
 "יציאה": "Log out",
 "{0} מחכות לכרטיס": "{0} waiting for a card",
@@ -688,5 +687,8 @@
 "🔔 התראות": "🔔 Notifications",
 "פעם בשבוע, ביום חמישי: מה חדש בספרייה": "Once a week, on Thursday: what's new in the library",
 "רק אם הפעלתם התראות באתר, ורק בשבוע שבאמת נוספו כרטיסים.": "Only if you turned on notifications on the site, and only in a week when cards were actually added.",
-"ElevenLabs, Inc. (ארה\"ב)": "ElevenLabs, Inc. (USA)"
+"ElevenLabs, Inc. (ארה\"ב)": "ElevenLabs, Inc. (USA)",
+"🔒 אדמין": "🔒 Admin",
+"אדמין 🔒": "Admin 🔒",
+"באדמין": "in Admin"
 }

@@ -32,7 +32,7 @@ export default function StudioView() {
   return (
     <div className="wrap admin studio" style={{ maxWidth: 820 }}>
       <h1>🎙️ הפקות מקור</h1>
-      <p className="muted small">כותבים תסריט, ElevenLabs מקריאים אותו, מאזינים, מתקנים חלק שיצא לא טוב, ומפרסמים לספרייה ככרטיס מוכן. רק את/ה רואה את העמוד הזה. <a href="/admin">← לסטטיסטיקות</a></p>
+      <p className="muted small">כותבים תסריט, ElevenLabs מקריאים אותו, מאזינים, מתקנים חלק שיצא לא טוב, ומפרסמים לספרייה ככרטיס מוכן. רק את/ה רואה את העמוד הזה. <a href="/admin">← לאדמין</a></p>
       {!d.ready ? <Setup /> : (
         <>
           <div className="panel">

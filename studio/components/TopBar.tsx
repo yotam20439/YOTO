@@ -50,7 +50,7 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
               {item("/home", "🎧 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}
               {item("/library", "📚 ספרייה")}
-              {admin && item("/admin", "📊 סטטיסטיקות")}
+              {admin && item("/admin", "🔒 אדמין")}
               {item("/account", "👤 החשבון שלי")}
               <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}>🌐 {other === "en" ? "English" : "עברית"}</button>
               <button className="menuitem" role="menuitem" onClick={logout}>🚪 יציאה</button>

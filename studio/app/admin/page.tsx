@@ -12,7 +12,7 @@ import BlockBtn from "@/components/BlockBtn";
 import HealthPanel from "@/components/HealthPanel";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots: { index: false, follow: false } };
+export const metadata = { title: "אדמין – Yoto Studio", robots: { index: false, follow: false } };
 
 const LABEL: Record<string, string> = {
   pageview: "צפייה בעמוד", signup: "נרשם/ה", login: "התחבר/ה", yoto_connect: "חיבר/ה Yoto",
@@ -53,7 +53,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
     <>
       <Top name={u.name} />
       <div className="wrap admin">
-        <h1>סטטיסטיקות 🔒</h1>
+        <h1>אדמין 🔒</h1>
         <p className="muted small">רק את/ה רואה את העמוד הזה. לכל מי שאינו מנהל הכתובת מחזירה "העמוד לא נמצא".</p>
         <p className="small scope">
           {all ? <>👀 כולל את הכניסות והכרטיסים שלך. <a href={link({ all: false })}>להוציא אותי מהספירה</a></>

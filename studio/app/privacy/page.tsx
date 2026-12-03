@@ -59,7 +59,7 @@ const HE = (PROVIDERS_HE: Sec): Sec[] => [
     ["אחסון מקומי", "אם הסתרתם את הצעת ההתקנה של האפליקציה, ואילו הודעות כבר ראיתם."],
   ], p: ["אין באתר עוגיות של פרסום או של מעקב מצד שלישי."] },
   PROVIDERS_HE,
-  { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד הסטטיסטיקות שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
+  { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד האדמין שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
   { h: "כמה זמן המידע נשמר", li: [
     ["החשבון והתוכן שלו", "כל עוד החשבון קיים."], ["קבצים שהעליתם", "עד שהם עולים ל-Yoto, או עד שמבטלים."],
     ["הקלטות שנשלחו אליכם", "עד שהן עולות ל-Yoto בכרטיס, או 30 יום אם לא השתמשתם בהן."], ["גיבויים של מסד הנתונים", "7 ימים. כל יום נוצר גיבוי מוצפן (AES-256), ונשמרים 7 האחרונים."], ["ניסיונות כניסה שגויים", "30 יום."], ["מי באתר עכשיו", "7 ימים."], ["נתוני שימוש", "עד 24 חודשים."],
@@ -90,7 +90,7 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
     ["Local storage", "whether you hid the install suggestion, and which notes you've already seen."],
   ], p: ["There are no advertising or third-party tracking cookies."] },
   PROVIDERS_EN,
-  { h: "Who sees what", p: ["Whoever runs the site sees, on the statistics page, names, emails, activity, failed links and who is online, for running the site and support only.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "We'll disclose data to authorities only when the law requires it."] },
+  { h: "Who sees what", p: ["Whoever runs the site sees, on the admin page, names, emails, activity, failed links and who is online, for running the site and support only.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "We'll disclose data to authorities only when the law requires it."] },
   { h: "How long data is kept", li: [
     ["Your account and its content", "as long as the account exists."], ["Files you upload", "until they're in Yoto, or until you cancel."],
     ["Recordings sent to you", "until they're in Yoto on a card, or 30 days if you don't use them."], ["Database backups", "7 days. An encrypted backup (AES-256) is made every day, and the last 7 are kept."], ["Wrong sign-in attempts", "30 days."], ["Who's online now", "7 days."], ["Usage data", "up to 24 months."],
