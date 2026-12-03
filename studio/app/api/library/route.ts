@@ -9,6 +9,7 @@ import { guessAges, isAge } from "@/lib/ages";
 import { guessTags, isTag } from "@/lib/tags";
 import { overLimit } from "@/lib/limits";
 import { one } from "@/lib/db";
+import { hideHebrew, isHebrewContent } from "@/lib/region";
 
 export const maxDuration = 60;
 
@@ -24,7 +25,10 @@ export async function GET(req: Request) {
     const { purgeHidden } = await import("@/lib/library");
     purged = await purgeHidden();
   }
-  const list = await listLibrary(text, admin);
+  const all = await listLibrary(text, admin);
+  // from abroad, in English: only cards in the visitor's language (the admin still sees everything)
+  const foreign = !admin && (await hideHebrew());
+  const list = foreign ? all.filter((e) => !isHebrewContent(e as any)) : all;
   const liked = await myLikes(u.id);
   kickStore(originOf(req));
   const kid = (await one("select kid_age from users where id=$1", [u.id]))?.kid_age;
@@ -37,7 +41,7 @@ export async function GET(req: Request) {
     return set ?? guessTags([e.title, e.about, ...(e.tracks || e.preview || []).slice(0, 12).map((t: any) => t.title)].join(" "), e.title);
   };
   return json({
-    purged,
+    purged, foreign,
     me: u ? { id: u.id, admin: isAdmin(u.email), kidAge: isAge(kid) ? kid : null } : null,
     cards: list.map((e) => ({
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,

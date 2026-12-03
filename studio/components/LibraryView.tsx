@@ -13,6 +13,7 @@ type Entry = { tags: string[]; tagsSet?: boolean; original?: boolean; reports?: 
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
   const [list, setList] = useState<Entry[] | null>(null);
+  const [foreign, setForeign] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -21,7 +22,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [copied, setCopied] = useState<string | null>(null);
   const [kid, setKid] = useState<string | null | undefined>(undefined);
   const [topic, setTopic] = useState<string | null>(null);
-  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); if (d.purged) setErr(`🧹 נמחקו מהספרייה ${d.purged} כרטיסים מוסתרים.`); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
+  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); setForeign(!!d.foreign); if (d.purged) setErr(`🧹 נמחקו מהספרייה ${d.purged} כרטיסים מוסתרים.`); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
   /** The kid's age: saved in the account, so it's there next time and on other devices. */
   function chooseAge(a: string | null) {
     setKid(a);
@@ -231,6 +232,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <div className="panel" style={{ textAlign: "center" }}>
           <p><b>{text ? "לא נמצא כרטיס כזה." : "הספרייה עוד ריקה."}</b></p>
           <p className="muted small">יצרתם כרטיס שאתם אוהבים? בעמוד העריכה של הכרטיס יש כפתור "🌍 שיתוף בספרייה".</p>
+          {foreign && <p className="muted small">מחוץ לישראל מוצגים כאן רק כרטיסים באנגלית. כרטיסים בעברית יופיעו אם תעברו לעברית בתפריט השפה.</p>}
         </div>
       ) : !shown.length ? (
         <div className="panel" style={{ textAlign: "center" }}>

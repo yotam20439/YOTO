@@ -653,7 +653,7 @@
 "נושאים:": "Topics:",
 "🎙️ הפקה שלנו": "🎙️ Our production",
 "עוד אין כרטיסים בנושא הזה.": "No cards on this topic yet.",
-"🔍 חיפוש: לילה טוב, חנוכה, פיג׳מה…": "🔍 Search: bedtime, Hanukkah, Pijama…",
+"🔍 חיפוש: לילה טוב, חנוכה, פיג׳מה…": "🔍 Search: bedtime, Hanukkah, Pajamas…",
 "סבא וסבתא רחוקים?": "Grandparents far away?",
 "שלחו להם קישור, והם יקליטו מהטלפון שלהם, בלי להירשם.": "Send them a link and they'll record from their own phone, no sign-up.",
 "📨 לבקש מהם להקליט": "📨 Ask them to record",
@@ -690,5 +690,13 @@
 "ElevenLabs, Inc. (ארה\"ב)": "ElevenLabs, Inc. (USA)",
 "🔒 אדמין": "🔒 Admin",
 "אדמין 🔒": "Admin 🔒",
-"באדמין": "in Admin"
+"באדמין": "in Admin",
+"מאשרים, ליצור את הכרטיס ✓": "Approve and create the card ✓",
+"מאשרים, ליצור {0} כרטיסים ✓": "Approve and create {0} cards ✓",
+"מחוץ לישראל מוצגים כאן רק כרטיסים באנגלית. כרטיסים בעברית יופיעו אם תעברו לעברית בתפריט השפה.": "Outside Israel, the library shows only cards in English. To see the Hebrew cards too, switch the site to Hebrew from the language menu.",
+"אוטומטי: {0}": "Automatic: {0}",
+"נושא": "Topic",
+"באילו נושאים הכרטיס": "Which topics the card is about",
+"רצועה אחת · {0}": "1 track · {0}",
+"{0} רצועות · {1}": "{0} tracks · {1}"
 }
