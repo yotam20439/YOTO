@@ -21,6 +21,8 @@ export async function watch() {
   const now = Date.now();
   const gate = await one(`insert into kv(k,v) values('watch',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 10 * 60_000]);
   if (!gate) return;
+  // once: a first shelf of English cards for visitors from abroad
+  await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
   // 0. episodes scheduled for now
   await (await import("./studio")).publishDue().catch((e) => console.error("publish due", e));
   // 1. the daily job (new episodes, cleanup, backup) should run every morning at 6:30
