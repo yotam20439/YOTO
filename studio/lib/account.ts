@@ -20,6 +20,8 @@ export async function deleteAccount(userId: string) {
   await q("delete from request_votes where user_id=$1", [userId]);
   await q("delete from request_votes where request_id in (select id from library_requests where user_id=$1)", [userId]);
   await q("delete from library_requests where user_id=$1", [userId]);
+  const { dropRecording } = await import("./invites");
+  for (const r of await q("select pathname from invite_recs where user_id=$1 and status='new'", [userId])) await dropRecording(r.pathname);
   await q("delete from push_subs where user_id=$1", [userId]);
   await q("delete from presence where user_id=$1", [userId]);
   const u = await one("select email from users where id=$1", [userId]);

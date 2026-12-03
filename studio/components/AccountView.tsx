@@ -8,7 +8,8 @@ const call = async (method: string, body: any) => {
   return r.ok ? null : d.error || "משהו השתבש";
 };
 
-export default function AccountView({ name, email, yoto, cards, shared, kidAge }: { name: string; email: string; yoto: boolean; cards: number; shared: number; kidAge: string | null }) {
+export default function AccountView({ name, email, yoto, cards, shared, kidAge, weekly }: { name: string; email: string; yoto: boolean; cards: number; shared: number; kidAge: string | null; weekly: boolean }) {
+  const [wk, setWk] = useState(weekly);
   const [kid, setKid] = useState(kidAge || "");
   const [nm, setNm] = useState(name), [nameMsg, setNameMsg] = useState("");
   const [cur, setCur] = useState(""), [pw, setPw] = useState(""), [pwMsg, setPwMsg] = useState<[string, boolean] | null>(null);
@@ -35,6 +36,12 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge }
           {AGES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
         <p className="muted small" style={{ margin: "4px 0 0" }}>בספרייה יופיעו קודם כרטיסים שמתאימים לטווח הזה.</p>
+        <label>🔔 התראות</label>
+        <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
+          <input type="checkbox" checked={wk} onChange={(e) => { setWk(e.target.checked); call("PATCH", { weekly: e.target.checked }); }} style={{ width: "auto" }} />
+          <span>פעם בשבוע, ביום חמישי: מה חדש בספרייה</span>
+        </label>
+        <p className="muted small" style={{ margin: "4px 0 0" }}>רק אם הפעלתם התראות באתר, ורק בשבוע שבאמת נוספו כרטיסים.</p>
         <label>חשבון ה-Yoto</label>
         <p style={{ margin: "4px 0 0" }}>{yoto ? "✅ מחובר" : "❌ לא מחובר"} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}

@@ -7,6 +7,7 @@ const LIMITS: Record<string, [number, string]> = {
   library_share: [10, "שיתופים בספרייה"],
   library_request: [10, "בקשות"],
   library_report: [20, "דיווחים"],
+  invite_create: [10, "קישורי הקלטה"],
 };
 export async function overLimit(u: { id: string; email: string }, type: keyof typeof LIMITS): Promise<string | null> {
   if (isAdmin(u.email)) return null;

@@ -112,6 +112,22 @@ const SCHEMA = [
   `create index if not exists presence_ts on presence(ts)`,
   `create index if not exists items_job on items(job_id, pos)`,
   `create index if not exists cards_user on cards(user_id, created_at)`,
+  // topics for the library (stories, songs, sleep…), set by hand or guessed from the name
+  `alter table library add column if not exists tags jsonb`,
+  // the site's own productions (narrated with ElevenLabs): their audio is never given back to make room
+  `alter table library add column if not exists original boolean not null default false`,
+  `alter table users add column if not exists weekly boolean not null default true`,
+  // a link a parent sends to grandma: she records a story with no account, and the parent adds it to a card
+  `create table if not exists invites (id text primary key, user_id text not null references users(id) on delete cascade,
+     note text default '', created_at timestamptz default now(), expires_at timestamptz not null, uses int not null default 0)`,
+  `create table if not exists invite_recs (id text primary key, invite_id text not null, user_id text not null references users(id) on delete cascade,
+     title text not null, from_name text default '', pathname text not null, bytes bigint default 0, status text not null default 'new', created_at timestamptz default now())`,
+  `create index if not exists invite_recs_user on invite_recs(user_id, created_at)`,
+  `create table if not exists originals (id text primary key, title text not null, about text default '', ages jsonb, tags jsonb, theme text,
+     voice text not null, model text not null, segments jsonb not null, chars int not null default 0, status text not null default 'draft',
+     done int not null default 0, tracks jsonb, entry_id text, error text, created_at timestamptz default now(), updated_at bigint default 0)`,
+  `create table if not exists backups (id text primary key, pathname text not null, bytes bigint not null, rows jsonb not null,
+     created_at timestamptz default now(), checked_at timestamptz, check_ok boolean, check_note text)`,
 ];
 
 export async function q(text: string, params: any[] = []): Promise<Row[]> {

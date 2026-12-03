@@ -6,6 +6,7 @@ import { isAdmin, track } from "@/lib/track";
 import { listLibrary, publishCard, publishLinks, myLikes } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
 import { guessAges, isAge } from "@/lib/ages";
+import { guessTags, isTag } from "@/lib/tags";
 import { overLimit } from "@/lib/limits";
 import { one } from "@/lib/db";
 
@@ -31,15 +32,19 @@ export async function GET(req: Request) {
     const set = Array.isArray(e.ages) ? e.ages.filter(isAge) : null;
     return set ?? guessAges([e.title, e.about, ...(e.tracks || e.preview || []).slice(0, 12).map((t: any) => t.title), ...(e.links || [])].join(" ").replace(/%[0-9a-f]{2}/gi, (m: string) => { try { return decodeURIComponent(m); } catch { return m; } }));
   };
+  const tagsOf = (e: any): string[] => {
+    const set = Array.isArray(e.tags) ? e.tags.filter(isTag) : null;
+    return set ?? guessTags([e.title, e.about, ...(e.tracks || e.preview || []).slice(0, 12).map((t: any) => t.title)].join(" "), e.title);
+  };
   return json({
     purged,
     me: u ? { id: u.id, admin: isAdmin(u.email), kidAge: isAge(kid) ? kid : null } : null,
     cards: list.map((e) => ({
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
-      kind: e.tracks?.length ? "ready" : "links",
+      kind: e.tracks?.length || (e.hasStored && !e.links?.length) ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
       hidden: e.hidden, links: admin ? e.links || [] : undefined,
-      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), pick: !!e.pick, reports: admin ? e.reports || 0 : undefined,
+      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, reports: admin ? e.reports || 0 : undefined,
       preview: !!e.hasStored || !!(e.tracks?.[0]?.url && /^https?:\/\//.test(e.tracks[0].url) && !/youtu/.test(e.tracks[0].url)),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),

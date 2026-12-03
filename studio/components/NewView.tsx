@@ -1,6 +1,6 @@
 "use client";
 import { Px } from "./Doodles";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Recorder from "./Recorder";
 
 type Alt = { kind: "show" | "episode" | "library"; title: string; show?: string; art?: string; link: string; why: string };
@@ -162,6 +162,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
         <label>🎙️ הקלטה</label>
         <p className="muted small" style={{ margin: "0 0 6px" }}>מקליטים ישר מהטלפון: סבא וסבתא מספרים סיפור, שיר לפני השינה, ברכה ליום הולדת.</p>
         <Recorder onFile={(f) => addFiles([f])} />
+        <Grandma ups={ups} setUps={setUps} />
         <input ref={pick} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
         {ups.length > 0 && (
           <ul className="tracks uplist">
@@ -186,6 +187,64 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
         </div>
       </div>
       <p className="muted small" style={{ marginTop: 16 }}>שום דבר לא עולה ל-Yoto לפני שתאשרו את רשימת הרצועות.</p>
+    </div>
+  );
+}
+
+type Rec = { id: string; title: string; from: string; size: number; at: string; pathname: string };
+
+/** 📨 A link for grandma and grandpa to record from their own phone, and the recordings they sent. */
+function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) => void }) {
+  const [recs, setRecs] = useState<Rec[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const load = () => fetch("/api/invites").then((r) => r.json()).then((d) => {
+    const list: Rec[] = d.recordings || [];
+    setRecs(list);
+    // new recordings go straight into the card; they can be taken out like any file
+    setUps((u) => [...u, ...list.filter((r) => !u.some((x) => x.pathname === r.pathname)).map((r) => ({ key: `rec-${r.id}`, name: r.title, size: r.size, pct: 100, pathname: r.pathname }))]);
+  }).catch(() => {});
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  async function invite() {
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setMsg(d.error || "משהו השתבש");
+    const text = "היי! הכנתי לך קישור להקליט סיפור לילדים, ישר מהטלפון. ההקלטה תגיע אליי, ואכניס אותה לכרטיס בנגן שלהם 💛";
+    try { if (navigator.share) { await navigator.share({ title: "הקלטת סיפור לילדים", text, url: d.url }); setMsg("✅ הקישור נשלח. כשתגיע הקלטה, היא תחכה לכם כאן."); return; } } catch (x: any) { if (x?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(d.url); } catch {}
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${d.url}`)}`, "_blank", "noopener");
+    setMsg("✅ הקישור הועתק. כשתגיע הקלטה, היא תחכה לכם כאן.");
+  }
+  async function dismiss(r: Rec) {
+    if (!confirm(`למחוק את ההקלטה "${r.title}"?`)) return;
+    await fetch(`/api/invites/rec/${r.id}`, { method: "DELETE" });
+    setRecs((l) => l.filter((x) => x.id !== r.id));
+    setUps((u) => u.filter((x) => x.pathname !== r.pathname));
+  }
+  const inCard = (r: Rec) => ups.some((x) => x.pathname === r.pathname);
+  return (
+    <div className="grandma">
+      <p className="small" style={{ margin: "10px 0 6px" }}><b>סבא וסבתא רחוקים?</b> שלחו להם קישור, והם יקליטו מהטלפון שלהם, בלי להירשם.</p>
+      <button type="button" className="btn ghost" onClick={invite} disabled={busy}>{busy ? <span className="spin" /> : "📨 לבקש מהם להקליט"}</button>
+      {msg && <p className="small" style={{ margin: "6px 0 0" }}>{msg}</p>}
+      {recs.length > 0 && (
+        <div className="recs">
+          <p className="small" style={{ margin: "12px 0 4px" }}><b>{recs.length === 1 ? "🎙️ הקלטה שנשלחה אליכם, והיא כבר ברשימה:" : `🎙️ ${recs.length} הקלטות שנשלחו אליכם, והן כבר ברשימה:`}</b></p>
+          <ul className="tracks uplist">
+            {recs.map((r) => (
+              <li key={r.id}>
+                <span>{inCard(r) ? "✅" : "⏸"}</span>
+                <span className="t"><span translate="no">{r.title}</span>{r.from && <span className="muted small"> · <span translate="no">{r.from}</span></span>}</span>
+                <audio controls preload="none" src={`/api/invites/rec/${r.id}`} style={{ height: 32, maxWidth: 180 }} />
+                {!inCard(r) && <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => setUps((u) => [...u, { key: `rec-${r.id}`, name: r.title, size: r.size, pct: 100, pathname: r.pathname }])}>➕</button>}
+                <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => dismiss(r)} title="מחיקת ההקלטה">🗑</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

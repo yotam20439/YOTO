@@ -21,7 +21,7 @@ export type Stored = { path: string; bytes: number; title: string; duration: num
 const localDir = () => process.env.LOCAL_BLOB_DIR || "";
 export const storeAvailable = () => !!(process.env.BLOB_READ_WRITE_TOKEN || localDir());
 
-async function put(name: string, buf: Buffer, contentType: string): Promise<string> {
+export async function put(name: string, buf: Buffer, contentType: string): Promise<string> {
   if (localDir()) {
     const p = path.join(localDir(), name.replace(/[^\w.-]/g, "_"));
     await fs.mkdir(localDir(), { recursive: true });
@@ -41,7 +41,7 @@ export async function readStored(p: string): Promise<Buffer> {
   return Buffer.from(await new Response(f.stream).arrayBuffer());
 }
 
-async function drop(paths: string[]) {
+export async function drop(paths: string[]) {
   for (const p of paths) {
     try {
       if (p.startsWith("local:")) await fs.unlink(path.join(localDir(), p.slice(6)));
@@ -66,9 +66,10 @@ export async function usedBytes(except = "") {
 
 /** Frees an entry's copy (when it leaves the shelf). */
 export async function forget(entryId: string) {
-  const r = await one("select stored from library where id=$1", [entryId]);
+  const r = await one("select stored, original from library where id=$1", [entryId]);
   await q("update library set stored=null, stored_bytes=0, store_state='none' where id=$1", [entryId]);
-  await drop(storedOf(r).map((s) => s.path));
+  // the site's own productions keep their audio in the studio, where they can be published again
+  if (!r?.original) await drop(storedOf(r).map((s) => s.path));
 }
 
 const ext = (b: Buffer) => b.toString("latin1", 4, 8) === "ftyp" ? ["m4a", "audio/mp4"] : b.toString("latin1", 0, 4) === "OggS" ? ["ogg", "audio/ogg"] : ["mp3", "audio/mpeg"];
@@ -114,7 +115,7 @@ export async function trim() {
   for (const r of await q("select id from library where hidden and stored is not null")) await forget(r.id);
   let used = await usedBytes();
   if (used <= BUDGET) return;
-  for (const r of await q("select id, stored_bytes from library where store_state='saved' order by adds asc, created_at desc")) {
+  for (const r of await q("select id, stored_bytes from library where store_state='saved' and not original order by adds asc, created_at desc")) {
     if (used <= BUDGET) break;
     await forget(r.id);
     await q("update library set store_state='full' where id=$1", [r.id]);

@@ -21,7 +21,7 @@ const mm = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).pa
 const MAX = 30 * 60;
 
 /** 🎙️ Record a story straight from the phone or computer; the recording joins the card like an uploaded file. */
-export default function Recorder({ onFile }: { onFile: (f: File) => void }) {
+export default function Recorder({ onFile, useLabel = "✅ להוסיף לכרטיס", namePlaceholder = "שם לרצועה, למשל: סבתא מספרת על הים" }: { onFile: (f: File) => void | Promise<void>; useLabel?: string; namePlaceholder?: string }) {
   const [state, setState] = useState<"idle" | "rec" | "done" | "busy">("idle");
   const [secs, setSecs] = useState(0);
   const [url, setUrl] = useState("");
@@ -67,12 +67,14 @@ export default function Recorder({ onFile }: { onFile: (f: File) => void }) {
   async function use() {
     if (!blob.current) return;
     setState("busy"); setErr("");
+    let file: File;
     try {
       const wav = await toWav(blob.current);
       const title = (name.trim() || `הקלטה ${new Date().toLocaleDateString("he-IL")}`).replace(/[\\/:*?"<>|]+/g, " ");
-      onFile(new File([wav], `${title}.wav`, { type: "audio/wav" }));
-      setName(""); reset();
-    } catch { setErr("לא הצלחתי לעבד את ההקלטה. נסו להקליט שוב."); setState("done"); }
+      file = new File([wav], `${title}.wav`, { type: "audio/wav" });
+    } catch { setErr("לא הצלחתי לעבד את ההקלטה. נסו להקליט שוב."); setState("done"); return; }
+    // if sending fails, the recording stays here so it can be sent again
+    try { await onFile(file); setName(""); reset(); } catch { setState("done"); }
   }
   return (
     <div className="recorder">
@@ -88,9 +90,9 @@ export default function Recorder({ onFile }: { onFile: (f: File) => void }) {
       {(state === "done" || state === "busy") && (
         <div className="rec-done">
           <audio controls src={url} />
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="שם לרצועה, למשל: סבתא מספרת על הים" maxLength={80} />
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={namePlaceholder} maxLength={80} />
           <div className="row">
-            <button type="button" className="btn primary" onClick={use} disabled={state === "busy"}>{state === "busy" ? <span className="spin" /> : "✅ להוסיף לכרטיס"}</button>
+            <button type="button" className="btn primary" onClick={use} disabled={state === "busy"}>{state === "busy" ? <span className="spin" /> : useLabel}</button>
             <button type="button" className="btn ghost" onClick={reset} disabled={state === "busy"}>🗑 להקליט מחדש</button>
           </div>
         </div>

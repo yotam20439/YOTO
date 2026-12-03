@@ -209,6 +209,9 @@ async function startUpload(userId: string, it: ItemRow) {
     } else if (it.url.startsWith("libblob:")) {
       // a library card: our own saved copy of the audio
       buf = await readStored(it.url.slice(8));
+    } else if (it.url.startsWith("blob:inv/")) {
+      // a recording a grandparent sent through a recording link
+      buf = await (await import("./invites")).readRecording(it.url.slice(5));
     } else if (it.url.startsWith("blob:")) {
       // a file the user uploaded from their device (private storage)
       const { get } = await import("@vercel/blob");

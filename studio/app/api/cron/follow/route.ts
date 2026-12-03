@@ -14,7 +14,18 @@ export async function GET(req: Request) {
   const auth = req.headers.get("authorization") || "";
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || req.headers.get("x-internal") === internalSecret();
   if (!ok) return fail("forbidden", 403);
+  try { return await run(req); }
+  catch (e: any) {
+    console.error("cron", e);
+    const { notifyAdmins } = await import("@/lib/push");
+    await notifyAdmins({ title: "⏰ המשימה היומית נכשלה", body: String(e?.message || e).slice(0, 180), url: "/admin", tag: "cron" });
+    return fail("cron failed", 500);
+  }
+}
+
+async function run(req: Request) {
   const origin = new URL(req.url).origin;
+  await q("insert into kv(k,v) values('cron_ok',$1) on conflict (k) do update set v=$1", [Date.now()]);
   // keeping data only as long as the privacy page says
   await q("delete from events where type='login_fail' and ts < now() - interval '30 days'").catch(() => {});
   await q("delete from presence where ts < now() - interval '7 days'").catch(() => {});
@@ -22,7 +33,7 @@ export async function GET(req: Request) {
   const t0 = Date.now();
   let checked = 0, added = 0;
   for (const c of await dueCards()) {
-    if (Date.now() - t0 > 240_000) break;
+    if (Date.now() - t0 > 200_000) break;
     try {
       const n = await checkCard(c.id);
       checked++; added += n;
@@ -32,6 +43,9 @@ export async function GET(req: Request) {
   // creations stuck for over two hours: let the admin know (once per job)
   for (const j of await q("select id from jobs where status in ('resolving','processing') and updated_at < now() - interval '2 hours' and not coalesce(alerted,false) limit 20"))
     await alertTrouble(j.id, "היצירה נתקעה כבר יותר משעתיים");
+  // recordings nobody used, old recording links, and a fresh encrypted copy of the database
+  await (await import("@/lib/invites")).cleanupInvites().catch((e) => console.error("invites cleanup", e));
+  await (await import("@/lib/backup")).dailyBackup();
   after(() => track("follow_round", { visitor: null, meta: { checked, added } }));
   return json({ checked, added });
 }

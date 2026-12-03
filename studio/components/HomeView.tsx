@@ -13,6 +13,7 @@ export default function HomeView() {
   const [me, setMe] = useState<Me | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [cards, setCards] = useState<CardData[]>([]);
+  const [recs, setRecs] = useState(0);
   const qs = typeof window !== "undefined" ? new URLSearchParams(location.search) : null;
   const flash = qs?.get("yoto");
   const deleted = qs?.get("deleted") === "1";
@@ -23,6 +24,7 @@ export default function HomeView() {
       fetch("/api/cards").then((r) => r.json()).then((d) => setCards(d.cards || []));
     };
     load();
+    fetch("/api/invites").then((r) => r.json()).then((d) => setRecs((d.recordings || []).length)).catch(() => {});
     const t = setInterval(load, 8000);
     return () => clearInterval(t);
   }, []);
@@ -33,6 +35,7 @@ export default function HomeView() {
     <div className="wrap">
       {flash === "ok" && <div className="okbox">✅ חשבון ה-Yoto חובר בהצלחה!</div>}
       {deleted && <div className="okbox">🗑️ הכרטיס נמחק.</div>}
+      {recs > 0 && <div className="okbox">{recs === 1 ? "🎙️ הקלטה חדשה מחכה לכם." : `🎙️ ${recs} הקלטות חדשות מחכות לכם.`} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
       {flash === "denied" && <div className="err">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}
       {flash === "retry" && <div className="err">החיבור ל-Yoto לא הושלם. לחצו שוב על "חיבור ל-Yoto" (בלי לרענן את המסך של Yoto באמצע).</div>}
 

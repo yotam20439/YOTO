@@ -3,6 +3,7 @@ import { requireUser, json, fail } from "@/lib/http";
 import { isAdmin } from "@/lib/track";
 import { unpublish, setLinks } from "@/lib/library";
 import { isAge } from "@/lib/ages";
+import { isTag } from "@/lib/tags";
 import { q, one } from "@/lib/db";
 
 /** Removes an entry from the library (its owner, or the admin). Cards already added by others stay theirs. */
@@ -25,6 +26,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (!e || (e.owner !== u.id && !isAdmin(u.email))) return fail("אין הרשאה", 403);
     const ages = b.ages.filter(isAge);
     await q("update library set ages=$2 where id=$1", [id, ages.length ? JSON.stringify(ages) : null]);
+    return json({ ok: true });
+  }
+  if (Array.isArray(b.tags)) {
+    // topics, the same way: an empty list goes back to guessing
+    const e = await one("select owner from library where id=$1", [id]);
+    if (!e || (e.owner !== u.id && !isAdmin(u.email))) return fail("אין הרשאה", 403);
+    const tags = b.tags.filter(isTag);
+    await q("update library set tags=$2 where id=$1", [id, tags.length ? JSON.stringify(tags) : null]);
     return json({ ok: true });
   }
   if (!isAdmin(u.email)) return fail("אין הרשאה", 403);

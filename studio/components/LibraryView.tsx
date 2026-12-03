@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import Loader from "./Loader";
 import { AGES } from "@/lib/ages";
+import { TAGS } from "@/lib/tags";
 import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 
-type Entry = { reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -19,6 +20,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [burst, setBurst] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [kid, setKid] = useState<string | null | undefined>(undefined);
+  const [topic, setTopic] = useState<string | null>(null);
   const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); if (d.purged) setErr(`🧹 נמחקו מהספרייה ${d.purged} כרטיסים מוסתרים.`); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
   /** The kid's age: saved in the account, so it's there next time and on other devices. */
   function chooseAge(a: string | null) {
@@ -72,6 +74,10 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, ages, agesSet: true } : x)));
     await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ages }) });
   }
+  async function setTags(e: Entry, tags: string[]) {
+    setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, tags, tagsSet: true } : x)));
+    await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tags }) });
+  }
   useEffect(() => { const h = setTimeout(() => load(text), 250); return () => clearTimeout(h); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [text]);
 
   const [picker, setPicker] = useState<{ e: Entry; on: boolean[] } | null>(null);
@@ -96,7 +102,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
   // "most loved" shows only cards with hearts, "most added" only cards someone added
-  const shown = (list || []).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
+  const shown = (list || []).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -194,7 +200,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <p className="muted">כרטיסים שאנשים כבר הכינו ושעבדו להם. לוחצים על "להוסיף ל-Yoto שלי", והכרטיס נבנה בחשבון שלכם עם אותם אייקונים ואותה כריכה.</p>
       </div>
       <div className="panel" style={{ padding: 14 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, שבת, חיות, שירים…" />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, פיג׳מה…" />
         <div className="sorts" role="group" aria-label="מיון">
           {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
             <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}>{l}</button>
@@ -205,6 +211,11 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           <span className="small muted">👶 לאיזה גיל?</span>
           <button className={`chipbtn small${!kid ? " on" : ""}`} onClick={() => chooseAge(null)}>כל הגילים</button>
           {AGES.map((a) => <button key={a.id} className={`chipbtn small${kid === a.id ? " on" : ""}`} onClick={() => chooseAge(a.id)} title={a.label}>{a.short}</button>)}
+        </div>
+        <div className="ages topics" role="group" aria-label="נושא">
+          <span className="small muted">🏷️ נושא:</span>
+          <button className={`chipbtn small${!topic ? " on" : ""}`} onClick={() => setTopic(null)}>הכל</button>
+          {TAGS.map((t) => <button key={t.id} className={`chipbtn small${topic === t.id ? " on" : ""}`} onClick={() => setTopic(topic === t.id ? null : t.id)}>{t.label}</button>)}
         </div>
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
@@ -223,8 +234,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         </div>
       ) : !shown.length ? (
         <div className="panel" style={{ textAlign: "center" }}>
-          <p><b>{sort === "likes" ? "עוד אף כרטיס לא קיבל ❤️." : "עוד אף כרטיס לא נוסף."}</b></p>
-          <p className="muted small">{sort === "likes" ? "לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן." : "כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן."} <button className="linkbtn" onClick={() => setSort("new")}>לכל הכרטיסים</button></p>
+          <p><b>{topic && !(list || []).some((e) => e.tags.includes(topic)) ? "עוד אין כרטיסים בנושא הזה." : sort === "likes" ? "עוד אף כרטיס לא קיבל ❤️." : "עוד אף כרטיס לא נוסף."}</b></p>
+          <p className="muted small">{sort === "likes" ? "לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן." : "כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן."} <button className="linkbtn" onClick={() => { setSort("new"); setTopic(null); }}>לכל הכרטיסים</button></p>
         </div>
       ) : (
         <div className="gallery libgrid">
@@ -237,7 +248,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
-                    {e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
+                    {e.original ? <span className="pill pick">🎙️ הפקה שלנו</span> : e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
                     {fits(e) && <span className="pill ok">👶 מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}
@@ -260,6 +271,12 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
                       <span className="small muted">גילים:</span>
                       {AGES.map((a) => { const on = e.ages.includes(a.id); return <button key={a.id} className={`agechip${on ? " on" : ""}`} onClick={() => setAges(e, on ? e.ages.filter((x) => x !== a.id) : [...e.ages, a.id])}>{a.short}</button>; })}
+                    </div>
+                  )}
+                  {(e.mine || admin) && !e.hidden && (
+                    <div className="agesedit" title="באילו נושאים הכרטיס">
+                      <span className="small muted">נושאים:</span>
+                      {TAGS.map((t) => { const on = e.tags.includes(t.id); return <button key={t.id} className={`agechip${on ? " on" : ""}`} onClick={() => setTags(e, on ? e.tags.filter((x) => x !== t.id) : [...e.tags, t.id])}>{t.label}</button>; })}
                     </div>
                   )}
                   {admin && e.kind === "links" && <LinksEdit e={e} onDone={() => load()} />}

@@ -1,0 +1,46 @@
+import { q, one } from "./db";
+
+/**
+ * Keeping an eye on the site, so the admin hears about trouble before users do:
+ * the daily job not running, many tracks failing within an hour, creations stuck, and server errors.
+ * Each kind of alert is sent at most once in a while, so a bad hour isn't a flood of notifications.
+ */
+export async function alertOnce(key: string, everyMin: number, n: { title: string; body: string; url?: string }) {
+  const now = Date.now();
+  const gate = await one(`insert into kv(k,v) values($1,$2) on conflict (k) do update set v=$2 where kv.v < $3 returning v`, [`alert_${key}`.slice(0, 80), now, now - everyMin * 60_000]);
+  if (!gate) return false;
+  const { notifyAdmins } = await import("./push");
+  await notifyAdmins({ ...n, url: n.url || "/admin", tag: `alert-${key}` });
+  return true;
+}
+
+const admins = () => (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+
+/** Runs from site visits, at most every 10 minutes for the whole site. */
+export async function watch() {
+  const now = Date.now();
+  const gate = await one(`insert into kv(k,v) values('watch',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 10 * 60_000]);
+  if (!gate) return;
+  // 1. the daily job (new episodes, cleanup, backup) should run every morning at 6:30
+  const cron = await one("select v from kv where k='cron_ok'");
+  if (!cron) await q("insert into kv(k,v) values('cron_ok',$1) on conflict do nothing", [now]);
+  else if (Number(cron.v) < now - 26 * 3600_000)
+    await alertOnce("cron", 12 * 60, { title: "⏰ המשימה היומית לא רצה", body: "עברו יותר מ-26 שעות מהריצה האחרונה: פרקים חדשים, ניקוי וגיבוי מחכים. כדאי לבדוק את ה-Cron ב-Vercel." });
+  // 2. many failed tracks in the last hour (not the admin's own tests)
+  const f = await q(`select coalesce(nullif(split_part(i.error, ':', 1), ''), 'שגיאה') as e, count(*)::int as n from items i join jobs j on j.id=i.job_id join users u on u.id=j.user_id
+      where i.status='error' and i.updated_at > $1 and lower(u.email) <> all($2) group by 1 order by 2 desc`, [now - 3600_000, admins()]);
+  const total = f.reduce((a, r) => a + Number(r.n), 0);
+  if (total >= 5) await alertOnce("fails", 180, { title: `⚠️ ${total} רצועות נכשלו בשעה האחרונה`, body: `הכי נפוץ: ${String(f[0].e).slice(0, 90)} (${f[0].n})` });
+  // 3. creations stuck for over two hours (once per creation)
+  const { alertTrouble } = await import("./push");
+  for (const j of await q("select id from jobs where status in ('resolving','processing') and updated_at < now() - interval '2 hours' and created_at > now() - interval '3 days' and not coalesce(alerted,false) limit 5"))
+    await alertTrouble(j.id, "היצירה נתקעה כבר יותר משעתיים");
+}
+
+/** A server error (from instrumentation): one notification per kind of error per hour. */
+export async function reportServerError(err: any, path: string) {
+  const msg = String(err?.message || err || "שגיאה").replace(/\s+/g, " ").slice(0, 140);
+  if (/NEXT_(REDIRECT|NOT_FOUND|HTTP_ERROR)|aborted|ECONNRESET/i.test(msg)) return;
+  const key = "err_" + Buffer.from(msg.replace(/[0-9a-f]{8,}|\d+/gi, "#")).toString("base64url").slice(0, 40);
+  await alertOnce(key, 60, { title: "🐞 שגיאה באתר", body: `${path}: ${msg}`.slice(0, 180) });
+}

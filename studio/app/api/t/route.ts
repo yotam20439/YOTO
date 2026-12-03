@@ -20,6 +20,8 @@ export async function POST(req: Request) {
     [visitor, u?.id || null, path, /mobile|android|iphone/i.test(ua), b.lang === "en" ? "en" : "he"]).catch(() => {});
   await kickStale(originOf(req)).catch(() => {});
   await remindReview().catch(() => {});
+  await (await import("@/lib/watch")).watch().catch((e) => console.error("watch", e));
+  await (await import("@/lib/digest")).weeklyDigest().catch((e) => console.error("digest", e));
   if (b.ping || path.startsWith("/admin")) return new Response(null, { status: 204 });
   const ref = String(b.ref || "").slice(0, 160);
   const from = String(b.from || "").toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, "").slice(0, 40);

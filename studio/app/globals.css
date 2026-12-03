@@ -546,3 +546,15 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
   .panel.users .pill.stage { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;
     border-radius: 12px; text-align: start; font-size: 12.5px; line-height: 1.35; padding: 4px 10px; max-width: 100%; }
 }
+
+/* recording links for grandparents */
+.grandma { margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--line); }
+.grandma .uplist li { flex-wrap: wrap; }
+@media (max-width: 560px) { .grandma .uplist audio { max-width: 100% !important; width: 100%; order: 5; } }
+/* the studio */
+.studio .parts { padding-inline-start: 20px; margin: 6px 0; }
+.studio .parts li { margin: 8px 0; }
+.studio .parts audio { max-width: 100%; }
+@media (max-width: 560px) { .studio .parts audio { width: 100%; max-width: 100% !important; } }
+.topics { margin-top: 6px; }
+.backupbox { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

@@ -12,7 +12,11 @@ export async function POST(req: Request) {
   const limit = await overLimit(u, "job_create");
   if (limit) return fail(limit, 429);
   const { links, title, files } = await req.json();
-  const ups = (Array.isArray(files) ? files : []).filter((f: any) => typeof f?.pathname === "string" && f.pathname.startsWith(`u/${u.id}/`)).slice(0, 100);
+  const given = (Array.isArray(files) ? files : []).filter((f: any) => typeof f?.pathname === "string");
+  // recordings grandparents sent me through a recording link are mine to use too
+  const recs = await q("select pathname, title from invite_recs where user_id=$1 and status='new' and pathname = any($2::text[])", [u.id, given.map((f: any) => f.pathname)]);
+  const mineRec = new Map(recs.map((r) => [r.pathname as string, r.title as string]));
+  const ups = given.filter((f: any) => f.pathname.startsWith(`u/${u.id}/`) || mineRec.has(f.pathname)).slice(0, 100);
   const urls = String(links || "")
     .split(/[\s,]+/)
     .map((s) => s.trim())
@@ -20,6 +24,7 @@ export async function POST(req: Request) {
   if (!urls.length && !ups.length) return fail("לא מצאתי קישורים. הדביקו כתובת שמתחילה ב-https://, או בחרו קבצים מהמכשיר");
   if (urls.length > 40) return fail("עד 40 קישורים בכל פעם");
   const id = await createJob(u.id, [...new Set(urls)], String(title || (ups.length && !urls.length ? "הקבצים שלי" : "")));
+  if (mineRec.size) await q("update invite_recs set status='used' where user_id=$1 and pathname = any($2::text[])", [u.id, ups.map((f: any) => f.pathname).filter((p: string) => mineRec.has(p))]);
   if (ups.length) await addUploads(id, ups.map((f: any) => ({ pathname: f.pathname, name: String(f.name || "רצועה").slice(0, 120), size: Number(f.size) || 0 })));
   await track("job_create", { userId: u.id, meta: { job: id, links: urls.length, hosts: [...new Set(urls.map((x) => { try { return new URL(x).hostname.replace(/^www\./, ""); } catch { return ""; } }))] } });
   kick(originOf(req), id);

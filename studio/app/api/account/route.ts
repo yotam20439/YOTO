@@ -15,6 +15,7 @@ export async function PATCH(req: Request) {
     if (!name) return fail("צריך שם");
     await q("update users set name=$2 where id=$1", [u.id, name]);
   }
+  if (typeof b.weekly === "boolean") await q("update users set weekly=$2 where id=$1", [u.id, b.weekly]);
   if (b.kidAge !== undefined) await q("update users set kid_age=$2 where id=$1", [u.id, isAge(b.kidAge) ? b.kidAge : null]);
   if (b.newPassword !== undefined) {
     try { await verifyLogin(u.email, String(b.password || "")); } catch { return fail("הסיסמה הנוכחית לא נכונה", 401); }

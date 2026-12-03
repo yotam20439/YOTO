@@ -9,6 +9,7 @@ import Tip from "@/components/Tip";
 import Pager from "@/components/Pager";
 import LiveNow from "@/components/LiveNow";
 import BlockBtn from "@/components/BlockBtn";
+import HealthPanel from "@/components/HealthPanel";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "סטטיסטיקות – Yoto Studio", robots: { index: false, follow: false } };
@@ -61,6 +62,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         </p>
 
         <LiveNow />
+        <HealthPanel />
 
         <div className="kpis">
           <div className="kpi c1"><Tip text="כמה אנשים שונים פתחו עמוד באתר היום (לפי שעון ישראל). כל דפדפן נספר פעם אחת, כך שמי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים. בוטים ומנועי חיפוש לא נספרים." /><b>{n(kpi.v1)}</b><span>מבקרים היום</span></div>
