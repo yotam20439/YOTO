@@ -110,6 +110,8 @@ const SCHEMA = [
   `create table if not exists kv (k text primary key, v bigint not null default 0)`,
   `create table if not exists presence (visitor text primary key, user_id text, path text, mobile boolean, lang text, ts timestamptz not null default now())`,
   `create index if not exists presence_ts on presence(ts)`,
+  `alter table presence add column if not exists country text`,
+  `alter table users add column if not exists country text`,
   `create index if not exists items_job on items(job_id, pos)`,
   `create index if not exists cards_user on cards(user_id, created_at)`,
   // topics for the library (stories, songs, sleep…), set by hand or guessed from the name

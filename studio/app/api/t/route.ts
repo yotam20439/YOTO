@@ -15,9 +15,13 @@ export async function POST(req: Request) {
   const u = await currentUser().catch(() => null);
   // who is on the site right now: one row per browser, refreshed by each page view and a ping every minute
   const visitor = await visitorId(true);
-  if (visitor) await q(`insert into presence(visitor,user_id,path,mobile,lang,ts) values($1,$2,$3,$4,$5,now())
-      on conflict (visitor) do update set user_id=$2, path=$3, mobile=$4, lang=$5, ts=now()`,
-    [visitor, u?.id || null, path, /mobile|android|iphone/i.test(ua), b.lang === "en" ? "en" : "he"]).catch(() => {});
+  // the country of this visit, from Vercel (two letters; none on local runs)
+  const cc = (req.headers.get("x-vercel-ip-country") || process.env.DEMO_COUNTRY || "").toUpperCase();
+  const country = /^[A-Z]{2}$/.test(cc) ? cc : null;
+  if (visitor) await q(`insert into presence(visitor,user_id,path,mobile,lang,country,ts) values($1,$2,$3,$4,$5,$6,now())
+      on conflict (visitor) do update set user_id=$2, path=$3, mobile=$4, lang=$5, country=$6, ts=now()`,
+    [visitor, u?.id || null, path, /mobile|android|iphone/i.test(ua), b.lang === "en" ? "en" : "he", country]).catch(() => {});
+  if (u && country) await q("update users set country=$2 where id=$1 and country is distinct from $2", [u.id, country]).catch(() => {});
   await kickStale(originOf(req)).catch(() => {});
   await remindReview().catch(() => {});
   await (await import("@/lib/watch")).watch().catch((e) => console.error("watch", e));

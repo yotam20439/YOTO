@@ -1,8 +1,9 @@
 "use client";
+import { flag, countryName } from "@/lib/flag";
 import { useEffect, useState } from "react";
 import Tip from "./Tip";
 
-type P = { name: string; email: string; path: string; mobile: boolean; lang: string; ago: number; me: boolean };
+type P = { name: string; email: string; path: string; mobile: boolean; lang: string; country: string | null; ago: number; me: boolean };
 const PLACE: [RegExp, string][] = [[/^\/home/, "הכרטיסים שלי"], [/^\/new/, "יוצר/ת כרטיס חדש"], [/^\/jobs/, "בתהליך יצירה"], [/^\/cards/, "עורך/ת כרטיס"],
   [/^\/library/, "בספרייה"], [/^\/c\//, "בעמוד כרטיס משותף"], [/^\/admin/, "באדמין"], [/^\/account/, "בעמוד החשבון"], [/^\/reset/, "מאפס/ת סיסמה"], [/^\/$/, "בדף הפתיחה"]];
 const place = (p: string) => PLACE.find(([r]) => r.test(p || ""))?.[1] || p;
@@ -10,7 +11,7 @@ const ago = (s: number) => (s < 15 ? "עכשיו" : s < 60 ? `לפני ${s} שנ
 
 /** The live panel: refreshed every 15 seconds. */
 export default function LiveNow() {
-  const [d, setD] = useState<{ people: P[]; guests: number } | null>(null);
+  const [d, setD] = useState<{ people: P[]; guests: number; guestFrom?: Record<string, number> } | null>(null);
   useEffect(() => {
     let on = true;
     const load = () => fetch("/api/admin/live").then((r) => r.json()).then((x) => on && setD(x)).catch(() => {});
@@ -27,10 +28,11 @@ export default function LiveNow() {
           <div className="kpi c3"><b>{d.people.length}</b><span>משתמשים מחוברים</span></div>
           <div className="kpi c4"><b>{d.guests}</b><span>אורחים</span></div>
         </div>
+        {d.guests > 0 && d.guestFrom && Object.keys(d.guestFrom).length > 0 && <p className="small" style={{ margin: "6px 0" }}>{"אורחים מ: "}{Object.entries(d.guestFrom).sort((a, b) => b[1] - a[1]).map(([c, n]) => <span key={c} title={countryName(c)} style={{ marginInlineEnd: 10 }}>{`${flag(c)} ${n}`}</span>)}</p>}
         {d.people.length ? <table className="tbl"><thead><tr><th>שם</th><th>איפה</th><th>מתי</th></tr></thead>
           <tbody>{d.people.map((p) => <tr key={p.email}>
-            <td><b translate="no">{p.name}</b>{p.me && <span className="muted small"> (את/ה)</span>}<div className="muted small" dir="ltr" translate="no">{p.email}</div></td>
-            <td className="small">{place(p.path)} {p.mobile ? "📱" : "💻"}{p.lang === "en" ? " 🇬🇧" : ""}</td>
+            <td>{p.country && <span title={countryName(p.country)} style={{ marginInlineEnd: 6 }}>{`${flag(p.country)}\u00a0`}</span>}<b translate="no">{p.name}</b>{p.me && <span className="muted small"> (את/ה)</span>}<div className="muted small" dir="ltr" translate="no">{p.email}</div></td>
+            <td className="small">{place(p.path)} {p.mobile ? "📱" : "💻"}{p.lang === "en" ? <span className="muted"> · EN</span> : ""}</td>
             <td className="small muted">{ago(p.ago)}</td></tr>)}</tbody></table>
           : <p className="muted small">אף משתמש מחובר לא נמצא באתר כרגע.</p>}
       </>}

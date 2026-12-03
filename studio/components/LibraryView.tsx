@@ -14,6 +14,7 @@ type Entry = { tags: string[]; tagsSet?: boolean; original?: boolean; reports?: 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
   const [list, setList] = useState<Entry[] | null>(null);
   const [foreign, setForeign] = useState(false);
+  const [abroad, setAbroad] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -22,7 +23,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [copied, setCopied] = useState<string | null>(null);
   const [kid, setKid] = useState<string | null | undefined>(undefined);
   const [topic, setTopic] = useState<string | null>(null);
-  const load = (t = text) => fetch(`/api/library?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => { setList(d.cards || []); setForeign(!!d.foreign); if (d.purged) setErr(`🧹 נמחקו מהספרייה ${d.purged} כרטיסים מוסתרים.`); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
+  const load = (t = text, ab = abroad) => fetch(`/api/library?q=${encodeURIComponent(t)}${ab ? "&abroad=1" : ""}`).then((r) => r.json()).then((d) => { setList(d.cards || []); setForeign(!!d.foreign); if (d.purged) setErr(`🧹 נמחקו מהספרייה ${d.purged} כרטיסים מוסתרים.`); setKid((k) => (k === undefined ? d.me?.kidAge ?? null : k)); }).catch(() => setList([]));
   /** The kid's age: saved in the account, so it's there next time and on other devices. */
   function chooseAge(a: string | null) {
     setKid(a);
@@ -221,6 +222,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
+      {admin && <p className="small" style={{ textAlign: "center", margin: "6px 0" }}><label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={abroad} onChange={(e) => { setAbroad(e.target.checked); load(text, e.target.checked); }} />{"🌍 לראות כמו גולש מחו\"ל (בלי הכרטיסים בעברית)"}</label></p>}
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
         {(list || []).some((e) => e.hidden) && <button className="btn ghost" onClick={async () => {
           const n = (list || []).filter((e) => e.hidden).length;

@@ -27,7 +27,8 @@ export async function GET(req: Request) {
   }
   const all = await listLibrary(text, admin);
   // from abroad, in English: only cards in the visitor's language (the admin still sees everything)
-  const foreign = !admin && (await hideHebrew());
+  const asAbroad = admin && new URL(req.url).searchParams.get("abroad") === "1";
+  const foreign = asAbroad || (!admin && (await hideHebrew()));
   const list = foreign ? all.filter((e) => !isHebrewContent(e as any)) : all;
   const liked = await myLikes(u.id);
   kickStore(originOf(req));
