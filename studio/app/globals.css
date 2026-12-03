@@ -558,3 +558,9 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 @media (max-width: 560px) { .studio .parts audio { width: 100%; max-width: 100% !important; } }
 .topics { margin-top: 6px; }
 .backupbox { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+/* "who's online": the table always fits the panel; long emails wrap instead of pushing it wider */
+.panel.live { overflow: hidden; }
+.panel.live .tbl { table-layout: fixed; width: 100%; }
+.panel.live .tbl th:nth-child(1) { width: 48%; } .panel.live .tbl th:nth-child(2) { width: 32%; } .panel.live .tbl th:nth-child(3) { width: 20%; }
+.panel.live .tbl td [dir=ltr] { overflow-wrap: anywhere; }
+.panel.live .kpis.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
