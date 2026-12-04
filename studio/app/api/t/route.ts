@@ -26,6 +26,10 @@ export async function POST(req: Request) {
   await remindReview().catch(() => {});
   await (await import("@/lib/watch")).watch().catch((e) => console.error("watch", e));
   await (await import("@/lib/digest")).weeklyDigest().catch((e) => console.error("digest", e));
+  if (b.type === "share_whatsapp") {
+    await track("share_whatsapp", { userId: u?.id, visitor, path, meta: { id: String(b.meta?.id || "").slice(0, 40) } });
+    return new Response(null, { status: 204 });
+  }
   if (b.ping || path.startsWith("/admin")) return new Response(null, { status: 204 });
   const ref = String(b.ref || "").slice(0, 160);
   const from = String(b.from || "").toLowerCase().replace(/[^\p{L}\p{N}_.-]/gu, "").slice(0, 40);

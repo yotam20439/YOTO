@@ -16,8 +16,9 @@ function clientId(): string {
 }
 const b64url = (b: Buffer) => b.toString("base64url");
 
+/** Where Yoto sends people back after login: must be an Allowed Callback URL in Yoto's developer console. */
 export function redirectUri(origin: string) {
-  return `${(process.env.APP_URL || origin).replace(/\/$/, "")}/api/yoto/callback`;
+  return `${(process.env.YOTO_CALLBACK_BASE || process.env.APP_URL || origin).replace(/\/$/, "")}/api/yoto/callback`;
 }
 
 export function buildAuthorize(origin: string) {

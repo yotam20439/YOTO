@@ -564,3 +564,10 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .panel.live .tbl th:nth-child(1) { width: 48%; } .panel.live .tbl th:nth-child(2) { width: 32%; } .panel.live .tbl th:nth-child(3) { width: 20%; }
 .panel.live .tbl td [dir=ltr] { overflow-wrap: anywhere; }
 .panel.live .kpis.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* WhatsApp share */
+.washare { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.wabtn { display: inline-flex; gap: 8px; align-items: center; background: #25d366; color: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: 10px 18px; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.wabtn:hover { background: #1ebe5b; }
+.wabtn.small { padding: 4px 12px; font-size: 13px; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
+.share.big { padding: 10px 16px; }

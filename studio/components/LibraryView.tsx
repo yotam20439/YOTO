@@ -7,6 +7,7 @@ import FlipCard from "./FlipCard";
 import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
+import WhatsAppShare from "./WhatsAppShare";
 
 type Entry = { tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
@@ -262,7 +263,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     </button>
                     {playBtn(e)}
                     {!e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס">🚩</button>}
-                    {!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בוואטסאפ או בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>}
+                    {!e.hidden && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤"}</button>}
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
                   {(e.mine || admin) && (
