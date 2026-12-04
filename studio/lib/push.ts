@@ -17,8 +17,11 @@ async function lib() {
 
 export async function saveSub(userId: string, sub: any, ua = "") {
   if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) throw new Error("bad subscription");
+  const endpoint = String(sub.endpoint).slice(0, 1000);
   await q(`insert into push_subs(endpoint, user_id, keys, ua) values($1,$2,$3,$4)
-           on conflict (endpoint) do update set user_id=$2, keys=$3, ua=$4`, [String(sub.endpoint).slice(0, 1000), userId, JSON.stringify(sub.keys), ua.slice(0, 200)]);
+           on conflict (endpoint) do update set user_id=$2, keys=$3, ua=$4`, [endpoint, userId, JSON.stringify(sub.keys), ua.slice(0, 200)]);
+  // the same browser subscribing again (e.g. on the new address) replaces its old subscription, so nobody gets every push twice
+  if (ua) await q("delete from push_subs where user_id=$1 and ua=$2 and endpoint<>$3", [userId, ua.slice(0, 200), endpoint]);
 }
 export async function dropSub(endpoint: string) { await q("delete from push_subs where endpoint=$1", [endpoint]); }
 export async function hasSub(userId: string) { return !!(await one("select 1 from push_subs where user_id=$1 limit 1", [userId])); }

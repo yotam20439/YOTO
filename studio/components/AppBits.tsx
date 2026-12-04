@@ -17,6 +17,50 @@ function b64ToBytes(s: string) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
+/** Asks the browser for permission (must run from a tap) and saves this device's subscription. */
+async function turnOn(): Promise<"on" | "off" | "blocked"> {
+  try {
+    const { key } = await fetch("/api/push").then((r) => r.json());
+    const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("/sw.js"));
+    await navigator.serviceWorker.ready;
+    if ((await Notification.requestPermission()) !== "granted") return "blocked";
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
+    const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON() }) });
+    return r.ok ? "on" : "off";
+  } catch { return "off"; }
+}
+
+/**
+ * 🔔 A friendly ask, once: only where notifications can work and the browser hasn't asked yet.
+ * "Not now" hides it for two weeks. On iPhone it shows only inside the app saved to the Home Screen.
+ */
+export function NotifyPrompt() {
+  const [show, setShow] = useState(false);
+  const [st, setSt] = useState<"" | "busy" | "on" | "blocked">("");
+  useEffect(() => {
+    (async () => {
+      if (!pushable() || Notification.permission !== "default") return;
+      try { if (Number(localStorage.getItem("ys_notify_later") || 0) > Date.now()) return; } catch {}
+      const d = await fetch("/api/push").then((r) => r.json()).catch(() => ({}));
+      if (d.key && !d.on) setShow(true);
+    })();
+  }, []);
+  const later = () => { setShow(false); try { localStorage.setItem("ys_notify_later", String(Date.now() + 14 * 24 * 3600_000)); } catch {} };
+  if (!show) return null;
+  if (st === "on") return <div className="install notifyask"><span className="big">🔔</span><div><b>מעולה, ההתראות פועלות!</b><span className="small muted">נעדכן כשיש כרטיסים חדשים בספרייה וכשכרטיס שלכם מוכן.</span></div></div>;
+  return (
+    <div className="install notifyask">
+      <span className="big">🔔</span>
+      <div>
+        <b>רוצים לדעת כשיש כרטיסים חדשים?</b>
+        <span className="small muted">{st === "blocked" ? "ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר." : "התראה קצרה כשנוספים כרטיסים לספרייה וכשכרטיס שלכם מוכן. לכל היותר פעם ביום, ואפשר לכבות בכל רגע."}</span>
+      </div>
+      {st !== "blocked" && <button className="btn primary sm" disabled={st === "busy"} onClick={async () => { setSt("busy"); const r = await turnOn(); setSt(r === "on" ? "on" : r === "blocked" ? "blocked" : ""); }}>{st === "busy" ? <span className="spin" /> : "להפעיל"}</button>}
+      <button className="x" onClick={later} aria-label="לא עכשיו" title="לא עכשיו">✕</button>
+    </div>
+  );
+}
+
 /** 🔔 "Tell me when it's ready": turns on notifications for this device. */
 export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס מוכן", compact = false }: { label?: string; compact?: boolean }) {
   const [st, setSt] = useState<"loading" | "off" | "on" | "busy" | "blocked" | "ios" | "none">("loading");
@@ -33,15 +77,7 @@ export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס 
   }, []);
   async function on() {
     setSt("busy");
-    try {
-      const { key } = await fetch("/api/push").then((r) => r.json());
-      const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("/sw.js"));
-      await navigator.serviceWorker.ready;
-      if ((await Notification.requestPermission()) !== "granted") return setSt("blocked");
-      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
-      const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON() }) });
-      setSt(r.ok ? "on" : "off");
-    } catch { setSt("off"); }
+    setSt(await turnOn());
   }
   if (st === "loading" || st === "none") return null;
   if (st === "on") return compact ? null : <p className="small muted notify">🔔 ההתראות פועלות במכשיר הזה.</p>;

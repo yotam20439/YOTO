@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   try {
     if (b.sub) { await saveSub(u.id, b.sub, req.headers.get("user-agent") || ""); await track("push_on", { userId: u.id }); }
-    if (b.test || b.sub) await notify(u.id, { title: "🔔 ההתראות פועלות", body: "נודיע לכם כאן כשכרטיס מוכן.", url: "/home", tag: "welcome" });
+    if (b.test || b.sub) await notify(u.id, { title: "🔔 ההתראות פועלות", body: "נודיע לכם כאן כשכרטיס שלכם מוכן וכשיש כרטיסים חדשים בספרייה.", url: "/home", tag: "welcome" });
     return json({ ok: true });
   } catch (e: any) { return fail(e?.message || "לא הצלחתי"); }
 }

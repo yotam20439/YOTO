@@ -576,3 +576,5 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .pill.fresh { background: #ff5c8a; color: #fff; border-color: var(--ink); animation: freshpop 2.4s ease-in-out infinite; }
 @keyframes freshpop { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(2deg) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .pill.fresh { animation: none; } }
+
+.notifyask .big { font-size: 34px; text-align: center; }

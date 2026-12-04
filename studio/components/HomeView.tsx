@@ -1,5 +1,5 @@
 "use client";
-import { InstallBanner, NotifyButton } from "./AppBits";
+import { InstallBanner, NotifyButton, NotifyPrompt } from "./AppBits";
 import Loader from "./Loader";
 import { Px } from "./Doodles";
 import { useEffect, useState } from "react";
@@ -64,6 +64,7 @@ export default function HomeView() {
       )}
 
       {me.yoto && firstDone && <InstallBanner />}
+      {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (
         <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/library">📚 מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}

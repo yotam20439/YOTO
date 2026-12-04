@@ -8,6 +8,7 @@ import { Parade } from "./Doodles";
 import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 import WhatsAppShare from "./WhatsAppShare";
+import { NotifyPrompt } from "./AppBits";
 
 type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
@@ -145,6 +146,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const luckyNow = lucky ? (list || []).find((x) => x.id === lucky.e.id) || lucky.e : null;
   return (
     <div className="wrap">
+      <NotifyPrompt />
       {luckyNow && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setLucky(null); }}>
           <div className="modalbox luckybox">
