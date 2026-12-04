@@ -49,7 +49,7 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
           {open && (
             <div className="menu" role="menu">
               <div className="menuhead"><Avatar seed={seed || name} size={44} /><b translate="no">{name}</b></div>
-              {item("/home", "🎧 הכרטיסים שלי")}
+              {item("/home", "🧰 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}
               {item("/library", "📚 ספרייה")}
               {admin && item("/admin", "🔒 אדמין")}

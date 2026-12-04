@@ -49,6 +49,10 @@ export async function stats(includeAdmin: boolean) {
       count(distinct visitor) filter (where type='pageview' and ts > now() - interval '30 days' and meta->>'mobile' = 'true') as mob30
     from ev`);
   const [users] = await W(`select count(*) as n, count(*) filter (where created_at > now() - interval '7 days') as s7 from us`);
+  // coming back: browsers seen on more than one day (Israel time) in 30 days, and today's visitors who had been here on an earlier day
+  const [back] = await W(`, d as (select visitor, (ts at time zone '${TZ}')::date as day from ev where type='pageview' and ts > now() - interval '30 days' and visitor is not null group by 1, 2)
+    select (select count(*) from (select visitor from d group by visitor having count(*) >= 2) x) as v30,
+           (select count(*) from d t where t.day = (now() at time zone '${TZ}')::date and exists (select 1 from d e where e.visitor = t.visitor and e.day < t.day)) as today`);
 
   const days = await W(`select to_char(d, 'DD/MM') as day,
       (select count(distinct visitor) from ev e where e.type='pageview' and (e.ts at time zone '${TZ}')::date = d) as v,
@@ -167,7 +171,7 @@ export async function stats(includeAdmin: boolean) {
     ${views ? "" : "where e.type not in ('pageview','login_fail')"} order by e.ts desc limit 200`);
 
   return {
-    kpi, users, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret,
+    kpi, users, back, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret,
     people: people.map((p: any) => ({ ...p, stage: stage(p) }) as any), recent, excluded: ids.length > 0,
   };
 }

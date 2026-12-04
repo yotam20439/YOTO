@@ -38,7 +38,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   };
 
   const S = await stats(all);
-  const { kpi, users, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret, people } = S;
+  const { kpi, users, back, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret, people } = S;
   const recent = await S.recent(views);
   const st = await storeStats();
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
@@ -69,6 +69,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           <div className="kpi c2"><Tip text="אנשים שונים שביקרו בשבוע האחרון. מי שחזר כמה פעמים נספר פעם אחת." /><b>{n(kpi.v7)}</b><span>מבקרים ב-7 ימים</span></div>
           <div className="kpi c3"><Tip text="אנשים שונים שביקרו בחודש האחרון. &quot;צפיות&quot; סופר כל פתיחה של עמוד, ו&quot;מהטלפון&quot; אומר כמה מהמבקרים הגיעו מטלפון." /><b>{n(kpi.v30)}</b><span>מבקרים ב-30 יום</span><small>{n(kpi.pv30)} צפיות · {pct(n(kpi.mob30), n(kpi.v30))}% מהטלפון</small></div>
           <div className="kpi c4"><Tip text="כל מי שנרשם לאתר אי פעם. &quot;+ השבוע&quot; הוא כמה נרשמו ב-7 הימים האחרונים." /><b>{n(users.n)}</b><span>משתמשים רשומים</span><small>+{n(users.s7)} השבוע</small></div>
+          <div className="kpi c2"><Tip text="מבקרים שנכנסו לאתר ביותר מיום אחד בחודש האחרון, ומתוך כל המבקרים בחודש. &quot;היום&quot;: מי שנכנס היום ונכנס גם ביום קודם. זה המדד שאומר אם אנשים חוזרים בלי שפרסמת משהו חדש." /><b>{n(back.v30)}</b><span>מבקרים חוזרים</span><small>{pct(n(back.v30), n(kpi.v30))}% מהמבקרים · {n(back.today)} היום</small></div>
+          <div className="kpi c3"><Tip text="כמה מהמשתמשים הרשומים יצרו לפחות כרטיס אחד. אם האחוז נמוך, אנשים נרשמים ונתקעים לפני הכרטיס הראשון, למשל בחיבור ל-Yoto." /><b>{n(ret.made)}</b><span>יצרו כרטיס</span><small>{pct(n(ret.made), n(users.n))}% מהרשומים</small></div>
           <div className="kpi c1"><Tip text="כרטיסים שסיימו להיווצר בהצלחה ב-Yoto של מישהו, כולל כרטיסים שנוספו מהספרייה, וכמה רצועות יש בהם בסך הכול. זה המדד הכי חשוב: הוא אומר שהאתר באמת עבד בשביל מישהו." /><b>{n(kpi.cards)}</b><span>כרטיסים נוצרו</span><small>{n(kpi.tracks)} רצועות</small></div>
           {st.available && (() => {
             const tot = st.total?.bytes ?? st.used;
