@@ -12,6 +12,7 @@ import BlockBtn from "@/components/BlockBtn";
 import HealthPanel from "@/components/HealthPanel";
 import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
+import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "אדמין – Yoto Studio", robots: { index: false, follow: false } };
@@ -55,8 +56,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         <h1>אדמין 🔒</h1>
         <p className="muted small">רק את/ה רואה את העמוד הזה. לכל מי שאינו מנהל הכתובת מחזירה "העמוד לא נמצא".</p>
         <p className="small scope">
-          {all ? <>👀 כולל את הכניסות והכרטיסים שלך. <a href={link({ all: false })}>להוציא אותי מהספירה</a></>
-            : <>🙈 בלי הכניסות, הבדיקות והכרטיסים שלך{S.excluded ? "" : " (אין עדיין חשבון מנהל)"}. <a href={link({ all: true })}>לכלול גם אותי</a></>}
+          {all ? <><Ico n="eyes" />כולל את הכניסות והכרטיסים שלך. <a href={link({ all: false })}>להוציא אותי מהספירה</a></>
+            : <><Ico n="hidden" />בלי הכניסות, הבדיקות והכרטיסים שלך{S.excluded ? "" : " (אין עדיין חשבון מנהל)"}. <a href={link({ all: true })}>לכלול גם אותי</a></>}
           <Tip text="כברירת מחדל העמוד לא סופר את החשבון שלך ואף דפדפן שהתחברת ממנו אי פעם, כדי שהבדיקות שלך לא ינפחו את המספרים." />
         </p>
 
@@ -75,7 +76,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             return (
               <div className={`kpi ${p >= 90 ? "c4" : p >= 70 ? "c3" : "c2"}`}><Tip text="כמה מתוך ה-1GB החינמי של Vercel תפוס: עותקים של כרטיסי הספרייה (עד 600MB) וקבצים שחברים מעלים כרגע מהטלפון. ירוק עד 70%, צהוב עד 90%, ואז אדום. גם כשמתמלא שום דבר לא נשבר: כרטיסים שלא נכנסו מועתקים מה-Yoto שלך." />
                 <b>{p}%</b><span>מקום ב-Vercel</span>
-                <small>{mb(tot)}MB מתוך 1GB</small><small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>
+                <small>{mb(tot)}MB מתוך 1GB</small>{st.r2 ? <small>{`ועוד ${mb(st.used)}MB כרטיסי ספרייה ב-Cloudflare R2`}</small> : <small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>}
                 <i className="meter"><i style={{ width: `${Math.min(100, p)}%` }} /></i>
               </div>
             );
@@ -148,12 +149,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             })()}
             {errors.length ? <table className="tbl"><thead><tr><th>שגיאה</th><th>פעמים</th><th>איפה</th></tr></thead>
               <tbody>{errors.map((e, i) => <tr key={i}><td dir="auto" className="small">{e.msg}</td><td>{n(e.n)}</td><td dir="ltr" className="small">{(e.hosts || []).filter(Boolean).join(", ")}</td></tr>)}</tbody></table>
-              : <p className="muted small">🎉 אין שגיאות בחודש האחרון.</p>}
-            {failedLinks.length > 0 && <details style={{ marginTop: 12 }}><summary className="small"><b>🔗 הקישורים שנכשלו ({failedLinks.length})</b></summary>
+              : <p className="muted small"><Ico n="party" />אין שגיאות בחודש האחרון.</p>}
+            {failedLinks.length > 0 && <details style={{ marginTop: 12 }}><summary className="small"><b><Ico n="link" />הקישורים שנכשלו ({failedLinks.length})</b></summary>
               <table className="tbl"><tbody>{failedLinks.map((f: any, i: number) => <tr key={i}><td className="small">
                 <a href={f.url} target="_blank" rel="noreferrer" dir="ltr" style={{ wordBreak: "break-all" }}>{String(f.url).slice(0, 110)}</a>
                 <div className="muted">{f.at} · {f.name || "?"} · {String(f.error || "").slice(0, 90)}</div></td></tr>)}</tbody></table></details>}
-            {stuckJobs.length > 0 && <details style={{ marginTop: 8 }}><summary className="small"><b>⏳ הניסיונות שנתקעו ({stuckJobs.length})</b></summary>
+            {stuckJobs.length > 0 && <details style={{ marginTop: 8 }}><summary className="small"><b><Ico n="hourglass" />הניסיונות שנתקעו ({stuckJobs.length})</b></summary>
               <table className="tbl"><tbody>{stuckJobs.map((j: any) => <tr key={j.id}><td className="small">
                 <b>{j.status}</b> · {j.at} · {j.name || "?"} · {j.n} רצועות ({j.item_states || "—"})
                 <div dir="ltr" className="muted" style={{ wordBreak: "break-all" }}>{String(j.urls || "").slice(0, 140)}</div>
@@ -180,8 +181,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             {favs.length ? <><p className="small"><b>הכי פופולריים:</b></p>
               <ol className="small favs">{favs.map((f, i) => <li key={i}>{f.title} <span className="muted">({n(f.n)})</span></li>)}</ol></>
               : <p className="muted small">עוד אף אחד לא הוסיף מהספרייה.</p>}
-            {loved.length > 0 && <><p className="small"><b>❤️ הכי אהובים:</b></p>
-              <ol className="small favs">{loved.map((f, i) => <li key={i}>{f.title} <span className="muted">({n(f.likes)} ❤️)</span></li>)}</ol></>}
+            {loved.length > 0 && <><p className="small"><b><Ico n="heart" />הכי אהובים:</b></p>
+              <ol className="small favs">{loved.map((f, i) => <li key={i}>{f.title} <span className="muted">({n(f.likes)} <Ico n="heart" />)</span></li>)}</ol></>}
             <h3 style={{ marginTop: 18 }}>חוזרים או חד-פעמיים<Tip text="&quot;יצרו שוב&quot; הם מי שיצרו כרטיסים ביותר משבוע אחד: הם משתמשים באתר באמת, לא רק ניסו. &quot;חזרו לאתר&quot; הם מי שנכנסו מחוברים ביותר מיום אחד." /></h3>
             <div className="kpis mini">
               <div className="kpi c1"><b>{n(ret.made)}</b><span>יצרו כרטיס</span></div>
@@ -200,13 +201,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           <div className="panel">
             <h3>אחסון כרטיסי הספרייה ב-Vercel<Tip text="כרטיסים בספרייה נשמרים כאן פעם אחת, וכשחבר מוסיף כרטיס הוא מקבל את העותק מכאן. &quot;לא נכנסו&quot; הם כרטיסים שאין להם מקום, ואותם חברים מקבלים בהעתקה ישירה מה-Yoto שלך. &quot;נכשלו&quot; אפשר לנסות שוב בכפתור למטה." /></h3>
             {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
-              {st.r2 ? <p className="small">{st.r2.error ? `⚠️ Cloudflare R2 מוגדר אבל לא עובד: ${st.r2.error}` : `☁️ עותקי הספרייה נשמרים ב-Cloudflare R2 (עד ${mb(st.budget)}MB). ${st.r2.waiting ? `${st.r2.waiting} כרטיסים עוד עוברים מ-Vercel, ` : ""}${st.r2.moved} כרטיסים כבר שם.`}</p>
+              {st.r2 ? <p className="small">{st.r2.error ? <><Ico n="warn" />{`Cloudflare R2 מוגדר אבל לא עובד: ${st.r2.error}`}</> : <><Ico n="cloud" />{`עותקי הספרייה נשמרים ב-Cloudflare R2 (עד ${mb(st.budget)}MB). ${st.r2.waiting ? `${st.r2.waiting} כרטיסים עוד עוברים מ-Vercel, ` : ""}${st.r2.moved} כרטיסים כבר שם.`}</>}</p>
                 : <p className="small muted">מכל ה-1GB, עד {mb(st.budget)}MB לכרטיסי הספרייה; השאר נשאר פנוי לקבצים שחברים מעלים מהטלפון.</p>}
               <div className="frow"><span>ספרייה: {mb(st.used)}MB מתוך {mb(st.budget)}MB</span><div className="bar"><i style={{ width: `${Math.min(100, (st.used / st.budget) * 100)}%` }} /></div><b>{Math.round((st.used / st.budget) * 100)}%</b></div>
               {st.total && <div className="frow"><span>כל האחסון: {mb(st.total.bytes)}MB מתוך 1GB</span><div className="bar"><i style={{ width: `${Math.min(100, (st.total.bytes / st.limit) * 100)}%` }} /></div><b>{st.total.files} קבצים</b></div>}
               {st.total?.folders && <p className="small" style={{ margin: "6px 0" }}>{"מה תופס מקום: "}{Object.entries(st.total.folders).sort((a: any, b: any) => b[1].bytes - a[1].bytes).map(([f, v]: any) => `${({ library: "📚 עותקי ספרייה", u: "📤 קבצים שמשתמשים מעלים", inv: "👵 הקלטות סבא וסבתא", uploads: "📤 העלאות בתהליך", backups: "💾 גיבויים", originals: "🎙️ הפקות מקור", studio: "🎵 רקעים וקבצי סטודיו" } as Record<string, string>)[f] || f} ${mb(v.bytes)}MB`).join(" · ")}</p>}
-              <p className="small">✅ שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו: {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}</p>
-              {st.errors.map((e: any, i: number) => <p key={i} className="muted small">⚠️ {e.title}: {e.store_error}</p>)}
+              <p className="small"><Ico n="check" />שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו: {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}</p>
+              {st.errors.map((e: any, i: number) => <p key={i} className="muted small"><Ico n="warn" />{e.title}: {e.store_error}</p>)}
               <StoreRetry />
             </>}
           </div>

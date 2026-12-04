@@ -2,6 +2,7 @@
 import { flag, countryName } from "@/lib/flag";
 import { useEffect, useState } from "react";
 import Tip from "./Tip";
+import Ico from "./Ico";
 
 type P = { id: string; name: string; email: string; path: string; mobile: boolean; lang: string; country: string | null; ago: number; me: boolean };
 const PLACE: [RegExp, string][] = [[/^\/home/, "הכרטיסים שלי"], [/^\/new/, "יוצר/ת כרטיס חדש"], [/^\/jobs/, "בתהליך יצירה"], [/^\/cards/, "עורך/ת כרטיס"],
@@ -32,7 +33,7 @@ export default function LiveNow() {
         {d.people.length ? <table className="tbl"><thead><tr><th>שם</th><th>איפה</th><th>מתי</th></tr></thead>
           <tbody>{d.people.map((p) => <tr key={p.email}>
             <td>{p.country && <span title={countryName(p.country)} style={{ marginInlineEnd: 6 }}>{`${flag(p.country)}\u00a0`}</span>}<a href={`/admin/users/${p.id}`}><b translate="no">{p.name}</b></a>{p.me && <span className="muted small"> (את/ה)</span>}<div className="muted small" dir="ltr" translate="no">{p.email}</div></td>
-            <td className="small">{place(p.path)} {p.mobile ? "📱" : "💻"}{p.lang === "en" ? <span className="muted"> · EN</span> : ""}</td>
+            <td className="small">{place(p.path)} {p.mobile ? <Ico n="phone" /> : <Ico n="laptop" />}{p.lang === "en" ? <span className="muted"> · EN</span> : ""}</td>
             <td className="small muted">{ago(p.ago)}</td></tr>)}</tbody></table>
           : <p className="muted small">אף משתמש מחובר לא נמצא באתר כרגע.</p>}
       </>}

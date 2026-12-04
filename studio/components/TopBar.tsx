@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Avatar from "./Avatar";
 import { switchLang } from "./LangSwitch";
+import Ico, { IcoText } from "./Ico";
+import { NotifyMenuItem } from "./AppBits";
 
 export default function TopBar({ name, seed, admin }: { name?: string; seed?: string; admin?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -29,7 +31,7 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
     if (same && history.length > 1) history.back(); else location.href = "/home";
   }
-  const item = (href: string, label: string) => <a className={`menuitem${here === href ? " on" : ""}`} href={href} role="menuitem">{label}</a>;
+  const item = (href: string, label: string) => <a className={`menuitem${here === href ? " on" : ""}`} href={href} role="menuitem"><IcoText t={label} /></a>;
   return (
     <div className="top">
       <div className="topstart">
@@ -52,8 +54,9 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
               {item("/library", "📚 ספרייה")}
               {admin && item("/admin", "🔒 אדמין")}
               {item("/account", "👤 החשבון שלי")}
-              <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}>🌐 {other === "en" ? "English" : "עברית"}</button>
-              <button className="menuitem" role="menuitem" onClick={logout}>🚪 יציאה</button>
+              <NotifyMenuItem />
+              <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}><Ico n="globe" />{other === "en" ? "English" : "עברית"}</button>
+              <button className="menuitem" role="menuitem" onClick={logout}><Ico n="door" />יציאה</button>
             </div>
           )}
         </div>

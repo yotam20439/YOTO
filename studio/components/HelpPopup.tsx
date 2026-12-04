@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Ico from "./Ico";
 
 export type Trouble = { reason: "empty" | "failed" | "stuck"; jobId: string; title: string; errors: string[] };
 
@@ -24,15 +25,15 @@ export default function HelpPopup({ trouble, open, onClose }: { trouble: Trouble
   return (
     <div className="modal" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modalbox">
-        <button className="x" onClick={onClose} aria-label="סגירה">✕</button>
-        <h3>😕 משהו לא עבד</h3>
+        <button className="x" onClick={onClose} aria-label="סגירה"><Ico n="x" /></button>
+        <h3><Ico n="sad" />משהו לא עבד</h3>
         <p>{TEXT[trouble.reason]} זה לא אמור לקרות, ואשמח לעזור.</p>
         <p className="muted small">נתקעתם? כתבו לי ואעזור לכם לפתור את הבעיה. ההודעה כבר תכלול את הפרטים שצריך.</p>
         {trouble.errors.length > 0 && <div className="note small">{trouble.errors.slice(0, 3).map((e, i) => <div key={i}>• {e}</div>)}</div>}
         <div className="choices">
           {!c && <p className="muted"><span className="spin" /></p>}
-          {mail && <a className="choice" href={mail}><b>✉️ לכתוב לי במייל</b><span dir="ltr" style={{ alignSelf: "flex-start" }}>{c!.email}</span></a>}
-          {c?.facebook && <a className="choice" href={c.facebook} target="_blank" rel="noopener"><b>💬 לכתוב לי בפייסבוק</b><span>נפתח בחלון חדש</span></a>}
+          {mail && <a className="choice" href={mail}><b><Ico n="mail" />לכתוב לי במייל</b><span dir="ltr" style={{ alignSelf: "flex-start" }}>{c!.email}</span></a>}
+          {c?.facebook && <a className="choice" href={c.facebook} target="_blank" rel="noopener"><b><Ico n="chat" />לכתוב לי בפייסבוק</b><span>נפתח בחלון חדש</span></a>}
         </div>
         <div className="row" style={{ marginTop: 12 }}><button className="btn ghost" onClick={onClose}>לא עכשיו</button></div>
       </div>

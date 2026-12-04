@@ -720,5 +720,9 @@
 "ההתראות חסומות. באנדרואיד: לוחצים על המנעול ליד הכתובת (או בהגדרות האפליקציה) ← הרשאות ← התראות ← לאפשר.": "Notifications are blocked. On Android: tap the lock next to the address (or the app's settings) → Permissions → Notifications → Allow.",
 "ההתראות חסומות בדפדפן. לוחצים על המנעול ליד הכתובת ← התראות ← לאפשר, ומרעננים.": "Notifications are blocked in the browser. Click the lock next to the address → Notifications → Allow, then refresh.",
 "לא אושר. לוחצים שוב על \"להפעיל\" ובוחרים \"אפשר\".": "Not allowed yet. Tap \"Turn on\" again and choose \"Allow\".",
-"משהו נכשל בהפעלה. אפשר לנסות שוב.": "Something went wrong. Please try again."
+"משהו נכשל בהפעלה. אפשר לנסות שוב.": "Something went wrong. Please try again.",
+"הפעלת התראות": "Turn on notifications",
+"מפעילים…": "Turning on…",
+"ההתראות חסומות": "Notifications blocked",
+"🔔 להפעיל התראות במכשיר הזה": "🔔 Turn on notifications on this device"
 }

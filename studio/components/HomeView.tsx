@@ -4,6 +4,7 @@ import Loader from "./Loader";
 import { Px } from "./Doodles";
 import { useEffect, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
+import Ico from "./Ico";
 
 type Me = { name: string; yoto: boolean; helperOnline: boolean };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
@@ -33,18 +34,18 @@ export default function HomeView() {
   const firstDone = cards.length > 0;
   return (
     <div className="wrap">
-      {flash === "ok" && <div className="okbox">✅ חשבון ה-Yoto חובר בהצלחה!</div>}
-      {deleted && <div className="okbox">🗑️ הכרטיס נמחק.</div>}
-      {recs > 0 && <div className="okbox">{recs === 1 ? "🎙️ הקלטה חדשה מחכה לכם." : `🎙️ ${recs} הקלטות חדשות מחכות לכם.`} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
+      {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
+      {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
+      {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
       {flash === "denied" && <div className="err">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}
       {flash === "retry" && <div className="err">החיבור ל-Yoto לא הושלם. לחצו שוב על "חיבור ל-Yoto" (בלי לרענן את המסך של Yoto באמצע).</div>}
 
       {(!me.yoto || !firstDone) && (
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>3 צעדים ואתם שם</h2>
-          <div className="check done"><div className="n">✓</div><div className="body"><h3>יצירת משתמש</h3><p className="muted small">בוצע. הכול נשמר כאן.</p></div></div>
+          <div className="check done"><div className="n"><Ico n="check" /></div><div className="body"><h3>יצירת משתמש</h3><p className="muted small">בוצע. הכול נשמר כאן.</p></div></div>
           <div className={`check ${me.yoto ? "done" : "now"}`}>
-            <div className="n">{me.yoto ? "✓" : 2}</div>
+            <div className="n">{me.yoto ? <Ico n="check" /> : 2}</div>
             <div className="body">
               <h3>חיבור חשבון ה-Yoto</h3>
               {me.yoto ? <p className="muted small">מחובר. הכרטיסים יופיעו אצלכם בספרייה באפליקציית Yoto.</p> : (
@@ -56,7 +57,7 @@ export default function HomeView() {
             </div>
           </div>
           <div className={`check ${firstDone ? "done" : me.yoto ? "now" : ""}`}>
-            <div className="n">{firstDone ? "✓" : 3}</div>
+            <div className="n">{firstDone ? <Ico n="check" /> : 3}</div>
             <div className="body"><h3>הכרטיס הראשון</h3><p className="muted small">מדביקים קישור לפודקאסט, לסיפורים או לפלייליסט, ואנחנו עושים את השאר.</p>
               {me.yoto && <a className="btn primary" href="/new" style={{ marginTop: 8 }}>+ כרטיס חדש</a>}</div>
           </div>
@@ -66,7 +67,7 @@ export default function HomeView() {
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (
-        <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/library">📚 מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
+        <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
 
       {active.length > 0 && (
@@ -78,14 +79,14 @@ export default function HomeView() {
                 <b>{j.title || "כרטיס חדש"}</b>
                 <span className="jobstate">
                 {j.helper && !me?.helperOnline
-                  ? <span className="pill wait">▶️ מחכה לעוזר ליוטיוב במחשב</span>
+                  ? <span className="pill wait"><Ico n="play" />מחכה לעוזר ליוטיוב במחשב</span>
                   : <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>}
                 <button className="jobx" title="ביטול ההכנה" aria-label="ביטול ההכנה" onClick={async (e) => {
                   e.preventDefault(); e.stopPropagation();
                   if (!confirm(`לבטל את ההכנה של "${j.title || "כרטיס חדש"}"?`)) return;
                   await fetch(`/api/jobs/${j.id}`, { method: "DELETE" });
                   setJobs((l: any) => (l || []).filter((x: any) => x.id !== j.id));
-                }}>✕</button>
+                }}><Ico n="x" /></button>
                 </span>
               </div>
               {j.status === "processing" && j.total > 0 && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${Math.round((100 * j.done) / j.total)}%` }} /></div>}

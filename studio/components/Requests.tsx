@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Ico from "./Ico";
 
 type R = { id: string; text: string; votes: number; voted: boolean; mine: boolean; by: string; done: { id: string; title: string } | null; at: number };
 type E = { id: string; title: string; hidden?: boolean };
@@ -44,7 +45,7 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
   return (
     <div className="panel requests" id="requests">
       <button className="reqhead" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <b>📝 בקשות מהקהילה</b>
+        <b><Ico n="memo" />בקשות מהקהילה</b>
         <span className="muted small">{list === null ? "" : openCount ? `${openCount} מחכות לכרטיס` : "חסר לכם כרטיס? בקשו אותו"}</span>
         <span className="chev">{open ? "▲" : "▼"}</span>
       </button>
@@ -60,12 +61,12 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
             {list.map((r) => (
               <li key={r.id} className={r.done ? "done" : ""}>
                 <div className="t"><b dir="auto" translate="no">{r.text}</b><span className="muted small">{r.by ? `ביקש/ה ${r.by}` : ""}</span>
-                  {r.done && <a className="small" href={`/c/${r.done.id}`}>✅ יש כרטיס: {r.done.title} ←</a>}
+                  {r.done && <a className="small" href={`/c/${r.done.id}`}><Ico n="check" />יש כרטיס: {r.done.title} ←</a>}
                 </div>
                 <div className="a">
-                  {!r.done && <button className={`chipbtn${r.voted ? " on" : ""}`} onClick={() => vote(r)} title="גם אני רוצה">🙋 {r.votes}</button>}
-                  {!r.done && shelf.length > 0 && <button className="chipbtn" onClick={() => { setPicking(picking === r.id ? null : r.id); setPick(""); }}>💡 יש לי</button>}
-                  {(r.mine || admin) && <button className="chipbtn" onClick={() => remove(r)} aria-label="מחיקה">🗑</button>}
+                  {!r.done && <button className={`chipbtn${r.voted ? " on" : ""}`} onClick={() => vote(r)} title="גם אני רוצה"><Ico n="hand" />{r.votes}</button>}
+                  {!r.done && shelf.length > 0 && <button className="chipbtn" onClick={() => { setPicking(picking === r.id ? null : r.id); setPick(""); }}><Ico n="bulb" />יש לי</button>}
+                  {(r.mine || admin) && <button className="chipbtn" onClick={() => remove(r)} aria-label="מחיקה"><Ico n="trash" /></button>}
                 </div>
                 {picking === r.id && (
                   <div className="pickrow">

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Ico from "./Ico";
 
 export default function Auth({ next = "/home", start }: { next?: string; start?: "signup" | "login" }) {
   const [mode, setMode] = useState<"signup" | "login">(start || (next === "/home" ? "signup" : "login"));
@@ -49,7 +50,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
           {recover === "none" && <p style={{ margin: "0 0 8px" }}><b>חשבון ה-Yoto הזה לא מחובר לאף משתמש באתר.</b> אולי חיברתם חשבון Yoto אחר?</p>}
           {recover === "retry" && <p style={{ margin: "0 0 8px" }}><b>הכניסה ל-Yoto לא הושלמה.</b> אפשר לנסות שוב.</p>}
           <p style={{ margin: "0 0 8px" }}>אם חיברתם את האתר לחשבון ה-Yoto שלכם, נכנסים דרכו ובוחרים סיסמה חדשה.</p>
-          <a className="btn primary small" href="/api/yoto/recover">🔑 כניסה עם חשבון ה-Yoto</a>
+          <a className="btn primary small" href="/api/yoto/recover"><Ico n="key" />כניסה עם חשבון ה-Yoto</a>
           <p className="muted" style={{ margin: "8px 0 0" }}>לא חיברתם Yoto? <a href="/api/contact" onClick={(e) => { e.preventDefault(); fetch("/api/contact").then((r) => r.json()).then((c) => { if (c.email) location.href = `mailto:${c.email}?subject=${encodeURIComponent("שכחתי סיסמה ב-Yoto Studio")}`; }); }}>כתבו לי</a> ואעזור.</p>
         </div>
       )}

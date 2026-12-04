@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { AGES } from "@/lib/ages";
+import Ico from "./Ico";
+import { NotifyButton } from "./AppBits";
 
 const call = async (method: string, body: any) => {
   const r = await fetch("/api/account", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -18,7 +20,7 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
   const [del, setDel] = useState(false), [delPw, setDelPw] = useState(""), [delErr, setDelErr] = useState(""), [busy, setBusy] = useState(false);
   return (
     <div className="wrap account" style={{ maxWidth: 620 }}>
-      <h1>👤 החשבון שלי</h1>
+      <h1><Ico n="user" />החשבון שלי</h1>
 
       <div className="panel">
         <h3>הפרטים שלי</h3>
@@ -30,25 +32,26 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         {nameMsg && <p className="small">{nameMsg}</p>}
         <label>מייל</label>
         <p dir="ltr" translate="no" style={{ margin: "4px 0 0", textAlign: "start" }}><b>{email}</b></p>
-        <label>👶 טווח גילים מועדף לתוכן <span className="muted small">(לא חובה)</span></label>
+        <label><Ico n="baby" />טווח גילים מועדף לתוכן <span className="muted small">(לא חובה)</span></label>
         <select value={kid} onChange={(e) => { setKid(e.target.value); call("PATCH", { kidAge: e.target.value }); }}>
           <option value="">בלי העדפה</option>
           {AGES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
         <p className="muted small" style={{ margin: "4px 0 0" }}>בספרייה יופיעו קודם כרטיסים שמתאימים לטווח הזה.</p>
-        <label>🔔 התראות</label>
+        <label><Ico n="bell" />התראות</label>
         <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
           <input type="checkbox" checked={wk} onChange={(e) => { setWk(e.target.checked); call("PATCH", { weekly: e.target.checked }); }} style={{ width: "auto" }} />
           <span>כשנוספים כרטיסים חדשים לספרייה</span>
         </label>
         <p className="muted small" style={{ margin: "4px 0 0" }}>לכל היותר פעם ביום, בערב, ורק על כרטיסים שעוד לא ראיתם. צריך להפעיל התראות באתר (באייפון: אחרי ששומרים את האתר כאפליקציה במסך הבית).</p>
+        <div style={{ marginTop: 8 }}><NotifyButton label="🔔 להפעיל התראות במכשיר הזה" /></div>
         <label>חשבון ה-Yoto</label>
-        <p style={{ margin: "4px 0 0" }}>{yoto ? "✅ מחובר" : "❌ לא מחובר"} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
+        <p style={{ margin: "4px 0 0" }}>{yoto ? <><Ico n="check" />{"מחובר"}</> : <><Ico n="x" />{"לא מחובר"}</>} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}
       </div>
 
       <div className="panel">
-        <h3>🔑 החלפת סיסמה</h3>
+        <h3><Ico n="key" />החלפת סיסמה</h3>
         <label>הסיסמה הנוכחית</label>
         <input type="password" value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
         <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
@@ -58,7 +61,7 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
       </div>
 
       <div className="panel danger">
-        <h3>🗑️ מחיקת החשבון</h3>
+        <h3><Ico n="trash" />מחיקת החשבון</h3>
         <p className="small">{delText}</p>
         <p className="small muted">הכרטיסים עצמם נשארים בחשבון ה-Yoto שלכם, וכרטיסים שחברים כבר הוסיפו מהספרייה נשארים אצלם.</p>
         {!del ? <button className="btn ghost" onClick={() => setDel(true)}>אני רוצה למחוק את החשבון</button> : <>

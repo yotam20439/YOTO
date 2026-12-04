@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Ico from "./Ico";
 
 /** Mono 16-bit WAV, which every converter accepts (the browser records webm or mp4, depending on the phone). */
 async function toWav(blob: Blob): Promise<Blob> {
@@ -84,7 +85,7 @@ export default function Recorder({ onFile, useLabel = "✅ להוסיף לכרט
           <span className="dot live" style={{ transform: `scale(${1 + level * 1.6})` }} />
           <b className="rec-time">{mm(secs)}</b>
           <span className="muted small">מקליטים… עד 30 דקות</span>
-          <button type="button" className="btn primary" onClick={stop}>⏹ סיום</button>
+          <button type="button" className="btn primary" onClick={stop}><Ico n="stop" />סיום</button>
         </div>
       )}
       {(state === "done" || state === "busy") && (
@@ -93,7 +94,7 @@ export default function Recorder({ onFile, useLabel = "✅ להוסיף לכרט
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={namePlaceholder} maxLength={80} />
           <div className="row">
             <button type="button" className="btn primary" onClick={use} disabled={state === "busy"}>{state === "busy" ? <span className="spin" /> : useLabel}</button>
-            <button type="button" className="btn ghost" onClick={reset} disabled={state === "busy"}>🗑 להקליט מחדש</button>
+            <button type="button" className="btn ghost" onClick={reset} disabled={state === "busy"}><Ico n="trash" />להקליט מחדש</button>
           </div>
         </div>
       )}

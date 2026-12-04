@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Ico from "./Ico";
 
 export default function IconPicker({ title, current, onPick, onClose }: { title: string; current?: string; onPick: (ref: string) => void; onClose: () => void }) {
   const [text, setText] = useState(title);
@@ -13,7 +14,7 @@ export default function IconPicker({ title, current, onPick, onClose }: { title:
   return (
     <div className="modal" onClick={onClose}>
       <div className="panel picker" onClick={(e) => e.stopPropagation()}>
-        <div className="row between"><h3 style={{ margin: 0 }}>בחירת אייקון</h3><button className="btn ghost" style={{ padding: "4px 12px" }} onClick={onClose}>✕</button></div>
+        <div className="row between"><h3 style={{ margin: 0 }}>בחירת אייקון</h3><button className="btn ghost" style={{ padding: "4px 12px" }} onClick={onClose}><Ico n="x" /></button></div>
         <p className="muted small">"{title}"{total ? ` · חיפוש בתוך ${total} אייקונים רשמיים של Yoto` : ""}</p>
         <input type="text" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="חפשו: ארנב, ירח, rocket…" />
         <div className="icongrid">

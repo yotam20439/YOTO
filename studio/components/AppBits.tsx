@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Ico, { IcoText } from "./Ico";
 
 const isIOS = () => typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone = () => typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as any).standalone === true);
@@ -57,18 +58,37 @@ export function NotifyPrompt() {
   }, []);
   const later = () => { setShow(false); try { localStorage.setItem("ys_notify_later", String(Date.now() + 14 * 24 * 3600_000)); } catch {} };
   if (!show) return null;
-  if (st === "on") return <div className="install notifyask"><span className="big">🔔</span><div><b>מעולה, ההתראות פועלות!</b><span className="small muted">נעדכן כשיש כרטיסים חדשים בספרייה וכשכרטיס שלכם מוכן.</span></div></div>;
+  if (st === "on") return <div className="install notifyask"><span className="big"><Ico n="bell" /></span><div><b>מעולה, ההתראות פועלות!</b><span className="small muted">נעדכן כשיש כרטיסים חדשים בספרייה וכשכרטיס שלכם מוכן.</span></div></div>;
   return (
     <div className="install notifyask">
-      <span className="big">🔔</span>
+      <span className="big"><Ico n="bell" /></span>
       <div>
         <b>רוצים לדעת כשיש כרטיסים חדשים?</b>
         <span className="small muted">{st === "blocked" ? blockedHelp() : st === "dismissed" ? "לא אושר. לוחצים שוב על \"להפעיל\" ובוחרים \"אפשר\"." : st === "off" ? "משהו נכשל בהפעלה. אפשר לנסות שוב." : "התראה קצרה כשנוספים כרטיסים לספרייה וכשכרטיס שלכם מוכן. לכל היותר פעם ביום, ואפשר לכבות בכל רגע."}</span>
       </div>
       {st !== "blocked" && <button className="btn primary sm" disabled={st === "busy"} onClick={async () => { setSt("busy"); setSt(await turnOn()); }}>{st === "busy" ? <span className="spin" /> : "להפעיל"}</button>}
-      <button className="x" onClick={later} aria-label="לא עכשיו" title="לא עכשיו">✕</button>
+      <button className="x" onClick={later} aria-label="לא עכשיו" title="לא עכשיו"><Ico n="x" /></button>
     </div>
   );
+}
+
+/** In the user menu: "turn on notifications", only while this device doesn't get them yet. */
+export function NotifyMenuItem() {
+  const [st, setSt] = useState<"" | "show" | "busy" | "on" | "blocked">("");
+  useEffect(() => {
+    (async () => {
+      if (!pushable()) return;
+      if (Notification.permission === "denied") return setSt("blocked");
+      const d = await fetch("/api/push").then((r) => r.json()).catch(() => ({}));
+      if (!d.key) return;
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (!(sub && d.on)) setSt("show");
+    })();
+  }, []);
+  if (!st || st === "on") return null;
+  if (st === "blocked") return <button className="menuitem" role="menuitem" onClick={() => alert(blockedHelp())}><Ico n="bell" />ההתראות חסומות</button>;
+  return <button className="menuitem" role="menuitem" disabled={st === "busy"} onClick={async () => { setSt("busy"); const r = await turnOn(); setSt(r === "on" ? "on" : r === "blocked" ? "blocked" : "show"); }}><Ico n="bell" />{st === "busy" ? "מפעילים…" : "הפעלת התראות"}</button>;
 }
 
 /** 🔔 "Tell me when it's ready": turns on notifications for this device. */
@@ -91,10 +111,10 @@ export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס 
     setSt(r === "dismissed" ? "off" : r);
   }
   if (st === "loading" || st === "none") return null;
-  if (st === "on") return compact ? null : <p className="small muted notify">🔔 ההתראות פועלות במכשיר הזה.</p>;
-  if (st === "blocked") return compact ? null : <p className="small muted notify">🔕 {blockedHelp()}</p>;
-  if (st === "ios") return compact ? null : <p className="small muted notify">🔔 באייפון אפשר לקבל התראות אחרי שמוסיפים את האתר למסך הבית (שיתוף ← "הוספה למסך הבית").</p>;
-  return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" /> : label}</button>;
+  if (st === "on") return compact ? null : <p className="small muted notify"><Ico n="bell" />ההתראות פועלות במכשיר הזה.</p>;
+  if (st === "blocked") return compact ? null : <p className="small muted notify"><Ico n="bell_off" />{blockedHelp()}</p>;
+  if (st === "ios") return compact ? null : <p className="small muted notify"><Ico n="bell" />באייפון אפשר לקבל התראות אחרי שמוסיפים את האתר למסך הבית (שיתוף ← "הוספה למסך הבית").</p>;
+  return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" /> : <IcoText t={label} />}</button>;
 }
 
 /** 📲 Install as an app: the browser's own prompt where there is one, a short how-to on iPhone. */
@@ -117,11 +137,11 @@ export function InstallBanner() {
     <div className="install">
       <img src="/icon-192.png" alt="" />
       <div>
-        <b>📲 Yoto Studio כאפליקציה</b>
-        <span className="small muted">{ios ? <>בספארי: לוחצים על כפתור השיתוף <b>⬆️</b> ← <b>"הוספה למסך הבית"</b>. ככה גם מקבלים התראות.</> : "אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
+        <b><Ico n="phone" />Yoto Studio כאפליקציה</b>
+        <span className="small muted">{ios ? <>בספארי: לוחצים על כפתור השיתוף <b><Ico n="up" /></b> ← <b>"הוספה למסך הבית"</b>. ככה גם מקבלים התראות.</> : "אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
       </div>
       {evt && <button className="btn primary sm" onClick={async () => { evt.prompt(); await evt.userChoice.catch(() => null); setEvt(null); close(); }}>להתקין</button>}
-      <button className="x" onClick={close} aria-label="סגירה">✕</button>
+      <button className="x" onClick={close} aria-label="סגירה"><Ico n="x" /></button>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { NotifyButton } from "./AppBits";
 import FlipCard, { type CardData } from "./FlipCard";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
+import Ico from "./Ico";
 
 type Source = { id: string; url: string; kind: string; status: string; label: string; error: string };
 type Item = { id: string; source_id: string; pos: number; card_idx: number; title: string; kind: string; duration: number; bytes: number; included: boolean; status: string; error: string; icon: string | null };
@@ -26,7 +27,7 @@ function Steps({ at }: { at: number }) {
   return (
     <div className="steps">
       {names.map((n, i) => (
-        <div key={n} className={`step ${i < at ? "done" : i === at ? "now" : ""}`}><div className="b">{i < at ? "✓" : i + 1}</div>{n}</div>
+        <div key={n} className={`step ${i < at ? "done" : i === at ? "now" : ""}`}><div className="b">{i < at ? <Ico n="check" /> : i + 1}</div>{n}</div>
       ))}
     </div>
   );
@@ -36,7 +37,7 @@ function Helper({ online, needed }: { online: boolean; needed: string }) {
   return (
     <div className="panel helper">
       <div className="row between">
-        <h3>▶️ העוזר ליוטיוב</h3>
+        <h3><Ico n="play" />העוזר ליוטיוב</h3>
         <span className="row small"><i className={`dotlive ${online ? "on" : ""}`} /> {online ? "העוזר מחובר ועובד" : "העוזר לא פועל כרגע"}</span>
       </div>
       <p className="small">{needed} יוטיוב לא מאפשר להוריד מהשרת, אז זה נעשה דרך עוזר קטן במחשב שלכם (Windows).</p>
@@ -153,7 +154,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
     <>
       <h1>בדיקה ואישור</h1>
       <p className="muted">מצאנו {rows.length} רצועות. זה ייתן <b>{groups.length} {groups.length === 1 ? "כרטיס" : "כרטיסים"}</b>. כרטיס מחזיק עד 5 שעות ו-100 רצועות.</p>
-      <div className="note small dndtip">✋ אפשר <b>לגרור רצועה</b> בעזרת הידית <b>⠿</b>, כדי לשנות את הסדר או להעביר אותה לכרטיס אחר. בטלפון משתמשים בכפתור <b>⇄</b>. לחיצה על <b>האייקון</b> פותחת בחירה מתוך ספריית האייקונים הרשמית של Yoto. אפשר גם לשנות שמות ולהוריד רצועות.</div>
+      <div className="note small dndtip"><Ico n="hand" />אפשר <b>לגרור רצועה</b> בעזרת הידית <b>⠿</b>, כדי לשנות את הסדר או להעביר אותה לכרטיס אחר. בטלפון משתמשים בכפתור <b><Ico n="swap" /></b>. לחיצה על <b>האייקון</b> פותחת בחירה מתוך ספריית האייקונים הרשמית של Yoto. אפשר גם לשנות שמות ולהוריד רצועות.</div>
       {groups.map((g, gi) => {
         const secs = secsOf(g);
         return (
@@ -166,7 +167,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
               <span className={`pill${tooBig(g) ? " bad" : ""}`}>{g.ids.length} רצועות · {fmt(secs)}{tooBig(g) ? " · יותר מדי!" : ""}</span>
             </div>
             <details className="coverbox">
-              <summary>🎨 <b>כריכה ורקע</b> <span className="muted small">{g.cover?.photo ? "· תמונה שלי" : g.cover?.theme ? "· נבחר ידנית" : "· אוטומטי: מתאים לתוכן ושונה משאר הכרטיסים"}</span></summary>
+              <summary><Ico n="palette" /><b>כריכה ורקע</b> <span className="muted small">{g.cover?.photo ? "· תמונה שלי" : g.cover?.theme ? "· נבחר ידנית" : "· אוטומטי: מתאים לתוכן ושונה משאר הכרטיסים"}</span></summary>
               <CoverPicker batch={autoTitles} slot={Math.max(0, autoKeys.indexOf(g.key))} title={g.title ?? defTitle(gi)} icons={g.ids.map(iconOf).filter(Boolean) as string[]} titles={g.ids.map((id) => byId[id].title)}
                 value={g.cover || {}} onChange={(c) => setCover(g.key, c)} />
             </details>
@@ -183,15 +184,15 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
                     </button>
                     <input type="text" value={r.title} onChange={(e) => rename(id, e.target.value)} />
                     <span className="dur">{r.duration ? fmt(r.duration) : "~" + fmt(est(r))}</span>
-                    {r.kind === "youtube" && <span className="pill">▶️</span>}
-                    <label className="mover" title="העברה לכרטיס אחר">⇄
+                    {r.kind === "youtube" && <span className="pill"><Ico n="play" /></span>}
+                    <label className="mover" title="העברה לכרטיס אחר"><Ico n="swap" />
                       <select value="" onChange={(e) => { const t = e.target.value; if (t) move(id, t === "new" ? "new" : Number(t)); }}>
                         <option value="">להעביר אל…</option>
                         {groups.map((o, oi) => o.key !== g.key && <option key={o.key} value={o.key}>כרטיס {oi + 1}: {(o.title ?? defTitle(oi)).slice(0, 30)}</option>)}
                         <option value="new">+ כרטיס חדש</option>
                       </select>
                     </label>
-                    <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => remove(id)}>✕</button>
+                    <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => remove(id)}><Ico n="x" /></button>
                   </li>
                 );
               })}
@@ -199,7 +200,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
           </div>
         );
       })}
-      <div className={`newcard${drag ? " show" : ""}${over?.g === "new" ? " over" : ""}`} {...dropProps("new", 0)}>➕ גררו לכאן כדי לפתוח כרטיס חדש</div>
+      <div className={`newcard${drag ? " show" : ""}${over?.g === "new" ? " over" : ""}`} {...dropProps("new", 0)}><Ico n="plus" />גררו לכאן כדי לפתוח כרטיס חדש</div>
       {excluded.length > 0 && (
         <details className="panel">
           <summary><b>{excluded.length} רצועות שלא נכנסו</b> <span className="muted small">(לחצו כדי לראות ולהחזיר)</span></summary>
@@ -217,7 +218,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
       {!fromLib && (
         <label className="sharecheck">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
-          <span><b>🌍 שתף כרטיס עם הקהילה</b><br /><span className="muted small">
+          <span><b><Ico n="globe" />שתף כרטיס עם הקהילה</b><br /><span className="muted small">
             {hasFiles ? "רצועות שהעליתם מהמכשיר לא משותפות, ולכן כרטיס עם קבצים כאלה לא ייכנס לספרייה." : "כשהכרטיס יהיה מוכן, הוא ייכנס אוטומטית לספריית הכרטיסים המוכנים, וכל אחד יוכל להוסיף אותו ל-Yoto שלו. משותפים רק שמות, אייקונים, כריכה וקישורים. תמונה אישית לא משותפת, ואפשר להסיר את הכרטיס מהספרייה בכל רגע."}
           </span></span>
         </label>
@@ -302,7 +303,7 @@ export default function JobView({ id }: { id: string }) {
   return (
     <div className="wrap">
       <HelpPopup trouble={trouble} open={helpOpen} onClose={() => setHelpOpen(false)} />
-      {reason && <p className="helpbar"><button className="linkbtn" onClick={() => setHelpOpen(true)}>💬 משהו לא עבד? כתבו לי</button></p>}
+      {reason && <p className="helpbar"><button className="linkbtn" onClick={() => setHelpOpen(true)}><Ico n="chat" />משהו לא עבד? כתבו לי</button></p>}
       <Steps at={at} />
       {st === "needs_yoto" && (
         <div className="err">החיבור ל-Yoto פג. <a href={`/api/yoto/connect?back=/jobs/${id}`}><b>לחצו כאן כדי להתחבר מחדש</b></a>, וההעלאה תמשיך מאיפה שעצרה.</div>
@@ -326,7 +327,7 @@ export default function JobView({ id }: { id: string }) {
             {v.sources.filter((s) => s.status === "error").map((s) => <div key={s.id} className="note small"><b dir="ltr">{s.url}</b><br />{s.error}</div>)}
           </div>
           {ytOpen > 0 && <Helper online={helperOnline} needed="כדי לקרוא את רשימת הסרטונים." />}
-          <p className="small" style={{ textAlign: "center" }}><button className="linkbtn" onClick={() => cancelJob(v.job.id, v.job.title)}>✕ ביטול ההכנה</button></p>
+          <p className="small" style={{ textAlign: "center" }}><button className="linkbtn" onClick={() => cancelJob(v.job.id, v.job.title)}><Ico n="x" />ביטול ההכנה</button></p>
         </>
       )}
       {st === "empty" && (
@@ -340,10 +341,10 @@ export default function JobView({ id }: { id: string }) {
       {(st === "processing" || st === "needs_yoto" || st === "done") && (
         <>
           <h1>{st === "done" ? "הכרטיס מוכן! 🎉" : "מעלים ל-Yoto ומעצבים…"}</h1>
-          {v.job.auto && <div className="note small">⚡ הקישור היה קצר, אז דילגנו על שלב הבחירה והכרטיס נבנה ישר. אפשר לשנות שם, אייקונים ורקע אחר כך, בעמוד הכרטיס.</div>}
+          {v.job.auto && <div className="note small"><Ico n="bolt" />הקישור היה קצר, אז דילגנו על שלב הבחירה והכרטיס נבנה ישר. אפשר לשנות שם, אייקונים ורקע אחר כך, בעמוד הכרטיס.</div>}
           {st !== "done" && <p className="muted">אפשר לסגור את הדף ולחזור אחר כך. העבודה ממשיכה ברקע{ytOpen ? ", חוץ מהורדות היוטיוב שצריכות את העוזר במחשב" : ""}.</p>}
           {st !== "done" && <NotifyButton />}
-          {st !== "done" && <p className="small" style={{ textAlign: "center" }}><button className="linkbtn" onClick={() => cancelJob(v.job.id, v.job.title)}>✕ ביטול ההכנה</button></p>}
+          {st !== "done" && <p className="small" style={{ textAlign: "center" }}><button className="linkbtn" onClick={() => cancelJob(v.job.id, v.job.title)}><Ico n="x" />ביטול ההכנה</button></p>}
           {st !== "done" && (
             <div className="panel">
               <div className="row between"><b>{ready} מתוך {inc.length} רצועות עלו</b>{failed > 0 && <span className="pill bad">{failed} נכשלו</span>}</div>
@@ -386,7 +387,7 @@ export default function JobView({ id }: { id: string }) {
             );
           })}
           {failed > 0 && (
-            <button className="btn ghost" onClick={async () => { await fetch(`/api/jobs/${id}/retry`, { method: "POST" }); load(); }}>🔁 לנסות שוב את מה שנכשל</button>
+            <button className="btn ghost" onClick={async () => { await fetch(`/api/jobs/${id}/retry`, { method: "POST" }); load(); }}><Ico n="refresh" />לנסות שוב את מה שנכשל</button>
           )}
           <div className="row" style={{ marginTop: 18 }}><a className="btn ghost" href="/home">לכל הכרטיסים</a><a className="btn primary" href="/new">+ כרטיס נוסף</a></div>
         </>

@@ -1,7 +1,9 @@
 "use client";
+import type React from "react";
 import { useState } from "react";
 import FlipCard from "./FlipCard";
 import WhatsAppShare from "./WhatsAppShare";
+import Ico from "./Ico";
 
 type T = { title: string; icon: string | null; duration: number };
 
@@ -21,16 +23,16 @@ export default function CardLanding({ id, title, about, tracks, likes, adds, v, 
   const mins = Math.round(tracks.reduce((a, t) => a + (t.duration || 0), 0) / 60);
   return (
     <div className="wrap landing">
-      <p className="muted small" style={{ textAlign: "center", margin: 0 }}>🎁 מישהו שיתף איתך כרטיס Yoto</p>
+      <p className="muted small" style={{ textAlign: "center", margin: 0 }}><Ico n="gift" />מישהו שיתף איתך כרטיס Yoto</p>
       <h1 style={{ textAlign: "center" }} translate="no">{title}</h1>
       {about && <p className="muted" style={{ textAlign: "center" }}>{about}</p>}
       <div className="landcard"><FlipCard noEdit coverSrc={`/api/img/library/${id}?v=${v}`} card={{ id, title, tracks }} /></div>
       <p className="small" style={{ textAlign: "center" }}>
-        {[tracks.length === 1 ? "רצועה אחת" : tracks.length ? `${tracks.length} רצועות` : "", mins ? `${mins} דק׳` : "", likes ? `❤️ ${likes}` : "", adds ? `➕ ${adds} הוסיפו` : ""].filter(Boolean).join(" · ")}
+        {([tracks.length === 1 ? "רצועה אחת" : tracks.length ? `${tracks.length} רצועות` : "", mins ? `${mins} דק׳` : "", likes ? <><Ico n="heart" />{`${likes}`}</> : "", adds ? <><Ico n="plus" />{`${adds} הוסיפו`}</> : ""] as React.ReactNode[]).filter(Boolean).map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}
       </p>
       {err && <div className="err">{err}</div>}
       <div style={{ textAlign: "center" }}>
-        <button className="btn primary big" onClick={add} disabled={busy}>{busy ? <span className="spin" /> : loggedIn ? (yoto ? "➕ להוסיף ל-Yoto שלי" : "🔗 לחבר Yoto ולהוסיף") : "➕ אני רוצה את הכרטיס הזה"}</button>
+        <button className="btn primary big" onClick={add} disabled={busy}>{busy ? <span className="spin" /> : loggedIn ? (yoto ? <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</> : <><Ico n="link" />{"לחבר Yoto ולהוסיף"}</>) : <><Ico n="plus" />{"אני רוצה את הכרטיס הזה"}</>}</button>
         <div style={{ marginTop: 14 }}><p className="muted small" style={{ margin: "0 0 6px" }}>מכירים מישהו שהכרטיס הזה יתאים לו?</p><WhatsAppShare id={id} title={title} /></div>
         {loggedIn && <p className="small"><a href="/library">לעוד כרטיסים בספרייה ←</a></p>}
       </div>

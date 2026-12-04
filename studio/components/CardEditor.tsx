@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Loader from "./Loader";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
+import Ico from "./Ico";
 
 type T = { id: string; title: string; icon: string | null; duration: number; included: boolean };
 const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} שעות` : `${Math.max(1, Math.round(s / 60))} דק׳`);
@@ -86,13 +87,13 @@ export default function CardEditor({ id }: { id: string }) {
   return (
     <div className="wrap">
       <a href="/home" className="small">→ חזרה לכרטיסים שלי</a>
-      <h1 className="ttl">✏️ עריכת כרטיס</h1>
+      <h1 className="ttl"><Ico n="pencil" />עריכת כרטיס</h1>
       <p className="muted">משנים אייקונים, שמות, סדר וכריכה. בשמירה הכרטיס מתעדכן ב-Yoto, וגם הכרטיס הפיזי יתעדכן בפעם הבאה שהנגן יתחבר לרשת. לא צריך לקשר אותו מחדש.</p>
       <div className="panel">
         <label style={{ marginTop: 0 }}>שם הכרטיס</label>
         <input type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
         <details className="coverbox" open>
-          <summary>🎨 <b>כריכה ורקע</b></summary>
+          <summary><Ico n="palette" /><b>כריכה ורקע</b></summary>
           <CoverPicker title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto}
             onChange={(c) => { setCover(c); setSaved(false); }} />
         </details>
@@ -109,7 +110,7 @@ export default function CardEditor({ id }: { id: string }) {
               <input type="text" value={t.title} onChange={(e) => set(t.id, { title: e.target.value })} />
               <span className="dur">{fmt(t.duration || 0)}</span>
               {i > 0 && <button className="btn ghost mobile-only" style={{ padding: "4px 9px" }} title="למעלה" onClick={() => moveTo(t.id, on[i - 1].id)}>↑</button>}
-              <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => set(t.id, { included: false })}>✕</button>
+              <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => set(t.id, { included: false })}><Ico n="x" /></button>
             </li>
           ))}
         </ul>
@@ -123,7 +124,7 @@ export default function CardEditor({ id }: { id: string }) {
         )}
       </div>
       {err && <div className="err">{err}</div>}
-      {saved && <div className="okbox">✅ נשמר! הכרטיס עודכן ב-Yoto.</div>}
+      {saved && <div className="okbox"><Ico n="check" />נשמר! הכרטיס עודכן ב-Yoto.</div>}
       <div className="row" style={{ marginTop: 16 }}>
         <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
         <a className="btn ghost" href="/home">חזרה</a>
@@ -131,20 +132,20 @@ export default function CardEditor({ id }: { id: string }) {
       {follow?.can && (
         <div className="sharebox follow">
           <div style={{ flex: "1 1 260px" }}>
-            <b>🔔 פרקים חדשים לבד</b>
+            <b><Ico n="bell" />פרקים חדשים לבד</b>
             <p className="muted small" style={{ margin: "2px 0 0" }}>
               {follow.on ? <>הכרטיס עוקב אחרי הפודקאסט. כל בוקר נבדוק אם יצא פרק חדש ונוסיף אותו לסוף הכרטיס, ישר לנגן.{follow.added ? ` עד עכשיו נוספו ${follow.added} פרקים.` : ""}</>
                 : "הפודקאסט מוציא פרקים חדשים? אפשר לתת לכרטיס להתעדכן לבד: כל פרק חדש יתווסף אליו בבוקר, בלי ליצור כרטיס חדש."}
             </p>
             {followMsg && <p className="small" style={{ margin: "6px 0 0" }}><b>{followMsg}</b></p>}
           </div>
-          <button className={`btn ${follow.on ? "ghost" : "primary"}`} onClick={toggleFollow}>{follow.on ? "להפסיק לעקוב" : "🔔 לעקוב אחרי הפודקאסט"}</button>
+          <button className={`btn ${follow.on ? "ghost" : "primary"}`} onClick={toggleFollow}>{follow.on ? "להפסיק לעקוב" : <><Ico n="bell" />{"לעקוב אחרי הפודקאסט"}</>}</button>
         </div>
       )}
       {share && (
         <div className="sharebox">
           <div style={{ flex: "1 1 260px" }}>
-            <b>🌍 שיתוף בספרייה</b>
+            <b><Ico n="globe" />שיתוף בספרייה</b>
             <p className="muted small" style={{ margin: "2px 0 6px" }}>
               {share.shared ? <>הכרטיס מופיע ב<a href="/library">ספריית הכרטיסים המוכנים</a>. אחרי שמירה של שינויים לוחצים "עדכון בספרייה".</>
                 : share.shareable ? <>הכרטיס עבד לכם? שתפו אותו, וחברים רשומים באתר יוכלו להוסיף אותו ל-Yoto שלהם בלחיצה. תמונה אישית לא משותפת.<br /><b>שתפו רק תוכן שמותר להפיץ:</b> פודקאסטים ציבוריים, תוכן שיצרתם בעצמכם, או תוכן שקיבלתם עליו אישור. לא מוזיקה מסחרית.</>
@@ -156,7 +157,7 @@ export default function CardEditor({ id }: { id: string }) {
           </div>
           {share.shareable && (
             <div className="row">
-              <button className="btn primary" onClick={() => doShare(true)}>{share.shared ? "🔄 עדכון בספרייה" : "🌍 שיתוף בספרייה"}</button>
+              <button className="btn primary" onClick={() => doShare(true)}>{share.shared ? <><Ico n="refresh" />{"עדכון בספרייה"}</> : <><Ico n="globe" />{"שיתוף בספרייה"}</>}</button>
               {share.shared && <button className="btn ghost" onClick={() => doShare(false)}>הסרה</button>}
             </div>
           )}
@@ -164,7 +165,7 @@ export default function CardEditor({ id }: { id: string }) {
       )}
       <div className="danger">
         <div><b>מחיקת הכרטיס</b><p className="muted small" style={{ margin: "2px 0 0" }}>מוחק את הכרטיס מהאתר, ואם תבחרו גם מספריית ה-Yoto שלכם.</p></div>
-        <button className="btn ghost dangerbtn" onClick={() => setDel(true)}>🗑️ מחיקת הכרטיס</button>
+        <button className="btn ghost dangerbtn" onClick={() => setDel(true)}><Ico n="trash" />מחיקת הכרטיס</button>
       </div>
       {del && (
         <div className="modal" onClick={() => !busy && setDel(false)}>

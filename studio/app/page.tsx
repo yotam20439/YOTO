@@ -4,6 +4,7 @@ import Top from "@/components/Top";
 import Auth from "@/components/Auth";
 import { Parade, Px } from "@/components/Doodles";
 import { one } from "@/lib/db";
+import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +22,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <Parade names={["sheep", "star", "rainbow", "frog", "moon", "bear", "balloon"]} />
           <h1>מדביקים קישור – מקבלים כרטיס Yoto מוכן</h1>
           <p className="muted">פודקאסטים, סיפורים ושירים: אנחנו מורידים, מעלים לחשבון ה-Yoto שלכם, ומציירים אייקון לכל רצועה וכריכה לכרטיס.</p>
-          <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth">✨ מתחילים בחינם</a></p>
-          {made >= 25 && <p className="small muted">{`🎧 כבר ${made} כרטיסים נוצרו כאן`}</p>}
+          <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth"><Ico n="sparkle" />מתחילים בחינם</a></p>
+          {made >= 25 && <p className="small muted"><Ico n="headphones" />{`כבר ${made} כרטיסים נוצרו כאן`}</p>}
         </div>
         <div className="feat">
           <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>
@@ -31,7 +32,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </div>
         <div id="auth"><Auth next={next} /></div>
         <div className="sharebox">
-          <div><b>📚 רוצים משהו מוכן?</b><p className="muted small" style={{ margin: "2px 0 0" }}>אחרי ההרשמה מחכה לכם ספריית כרטיסים שחברים כבר הכינו. מוסיפים ל-Yoto שלכם בלחיצה.</p></div>
+          <div><b><Ico n="books" />רוצים משהו מוכן?</b><p className="muted small" style={{ margin: "2px 0 0" }}>אחרי ההרשמה מחכה לכם ספריית כרטיסים שחברים כבר הכינו. מוסיפים ל-Yoto שלכם בלחיצה.</p></div>
           <a className="btn primary" href="#auth">להרשמה ↑</a>
         </div>
       </div>

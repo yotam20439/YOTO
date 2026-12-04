@@ -9,6 +9,7 @@ import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 import WhatsAppShare from "./WhatsAppShare";
 import { NotifyPrompt } from "./AppBits";
+import Ico, { IcoText } from "./Ico";
 
 type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
@@ -56,7 +57,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   useEffect(() => () => { audio.current?.pause(); clearInterval(timer.current); }, []);
   const playBtn = (e: Entry) => e.preview && !e.hidden ? (
     <button className={`share play${playing?.id === e.id ? " on" : ""}`} onClick={() => preview(e)} title="האזנה לחצי דקה מהרצועה הראשונה">
-      {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : `⏸ ${playing.left}`) : "▶️ האזנה"}
+      {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
     </button>) : null;
   async function report(e: Entry) {
     const reason = prompt(`מה הבעיה בכרטיס "${e.title}"?\nלמשל: לא מתאים לילדים, זכויות יוצרים, לא עובד`);
@@ -150,8 +151,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {luckyNow && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setLucky(null); }}>
           <div className="modalbox luckybox">
-            <button className="x" onClick={() => { setLucky(null); stopPreview(); }} aria-label="סגירה">✕</button>
-            <h3>{lucky!.rolling ? "🎲 מגרילים…" : "🎁 ההפתעה שלכם!"}</h3>
+            <button className="x" onClick={() => { setLucky(null); stopPreview(); }} aria-label="סגירה"><Ico n="x" /></button>
+            <h3>{lucky!.rolling ? <><Ico n="dice" />{"מגרילים…"}</> : <><Ico n="gift" />{"ההפתעה שלכם!"}</>}</h3>
             <div className={`luckycard${lucky!.rolling ? " rolling" : " landed"}`}>
               <img src={`/api/img/library/${luckyNow.id}?v=${luckyNow.updated_at}`} alt={luckyNow.title} />
             </div>
@@ -161,13 +162,13 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
               {luckyNow.tracks.length > 0 && <p className="small muted" style={{ textAlign: "center", margin: "0 0 10px" }}>{`${luckyNow.tracks.length === 1 ? "רצועה אחת" : `${luckyNow.tracks.length} רצועות`}${luckyNow.adds >= SHOW_FROM ? ` · ${luckyNow.adds} הוסיפו` : ""}`}</p>}
               <div className="row" style={{ justifyContent: "center", gap: 8, marginBottom: 12 }}>
                 <button className={`heart${luckyNow.liked ? " on" : ""}${burst === luckyNow.id ? " burst" : ""}`} onClick={() => like(luckyNow)} aria-pressed={luckyNow.liked} aria-label={luckyNow.liked ? "ביטול אהבתי" : "אהבתי"}>
-                  <span className="h">{luckyNow.liked ? "❤️" : "🤍"}</span>{luckyNow.likes >= SHOW_FROM && <span>{luckyNow.likes}</span>}
+                  <span className="h">{luckyNow.liked ? <Ico n="heart" /> : <Ico n="heart_empty" />}</span>{luckyNow.likes >= SHOW_FROM && <span>{luckyNow.likes}</span>}
                 </button>
                 {playBtn(luckyNow)}
-                <button className="share" onClick={() => share(luckyNow)}>{copied === luckyNow.id ? "✅ הקישור הועתק" : "📤 שיתוף"}</button>
+                <button className="share" onClick={() => share(luckyNow)}>{copied === luckyNow.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <><Ico n="share" />{"שיתוף"}</>}</button>
               </div>
-              <button className="btn primary big" style={{ width: "100%" }} onClick={() => { setLucky(null); add(luckyNow); }} disabled={busy === luckyNow.id}>➕ להוסיף ל-Yoto שלי</button>
-              {luckyPool().length > 1 && <button className="btn ghost" style={{ width: "100%", marginTop: 8 }} onClick={feelingLucky}>🎲 עוד הפתעה</button>}
+              <button className="btn primary big" style={{ width: "100%" }} onClick={() => { setLucky(null); add(luckyNow); }} disabled={busy === luckyNow.id}><Ico n="plus" />להוסיף ל-Yoto שלי</button>
+              {luckyPool().length > 1 && <button className="btn ghost" style={{ width: "100%", marginTop: 8 }} onClick={feelingLucky}><Ico n="dice" />עוד הפתעה</button>}
             </>}
           </div>
         </div>
@@ -175,7 +176,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {picker && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget) setPicker(null); }}>
           <div className="modalbox">
-            <button className="x" onClick={() => setPicker(null)} aria-label="סגירה">✕</button>
+            <button className="x" onClick={() => setPicker(null)} aria-label="סגירה"><Ico n="x" /></button>
             <h3>אילו רצועות להוסיף?</h3>
             <p className="muted small">"{picker.e.title}" · אפשר להוריד רצועות שלא מתאימות לכם, והכרטיס ייבנה רק עם השאר.</p>
             <div className="row" style={{ gap: 8, margin: "6px 0" }}>
@@ -193,7 +194,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
               ))}
             </ul>
             <div className="row" style={{ marginTop: 12 }}>
-              <button className="btn primary" disabled={!picked} onClick={() => add(picker.e, picker.on.map((v, i) => (v ? i : -1)).filter((i) => i >= 0))}>➕ להוסיף {picked === picker.on.length ? "את כל הכרטיס" : `${picked} רצועות`}</button>
+              <button className="btn primary" disabled={!picked} onClick={() => add(picker.e, picker.on.map((v, i) => (v ? i : -1)).filter((i) => i >= 0))}><Ico n="plus" />להוסיף {picked === picker.on.length ? "את כל הכרטיס" : `${picked} רצועות`}</button>
               <button className="btn ghost" onClick={() => setPicker(null)}>ביטול</button>
             </div>
           </div>
@@ -208,31 +209,31 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, פיג׳מה…" />
         <div className="sorts" role="group" aria-label="מיון">
           {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
-            <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}>{l}</button>
+            <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}><IcoText t={l} /></button>
           ))}
-          <button className="chipbtn lucky" onClick={feelingLucky} disabled={!luckyPool().length} title="כרטיס אחד בהפתעה">🎲 בא לי הפתעה</button>
+          <button className="chipbtn lucky" onClick={feelingLucky} disabled={!luckyPool().length} title="כרטיס אחד בהפתעה"><Ico n="dice" />בא לי הפתעה</button>
         </div>
         <div className="ages" role="group" aria-label="גיל">
-          <span className="small muted">👶 לאיזה גיל?</span>
+          <span className="small muted"><Ico n="baby" />לאיזה גיל?</span>
           <button className={`chipbtn small${!kid ? " on" : ""}`} onClick={() => chooseAge(null)}>כל הגילים</button>
           {AGES.map((a) => <button key={a.id} className={`chipbtn small${kid === a.id ? " on" : ""}`} onClick={() => chooseAge(a.id)} title={a.label}>{a.short}</button>)}
         </div>
         <div className="ages topics" role="group" aria-label="נושא">
-          <span className="small muted">🏷️ נושא:</span>
+          <span className="small muted"><Ico n="tag" />נושא:</span>
           <button className={`chipbtn small${!topic ? " on" : ""}`} onClick={() => setTopic(null)}>הכל</button>
-          {TAGS.map((t) => <button key={t.id} className={`chipbtn small${topic === t.id ? " on" : ""}`} onClick={() => setTopic(topic === t.id ? null : t.id)}>{t.label}</button>)}
+          {TAGS.map((t) => <button key={t.id} className={`chipbtn small${topic === t.id ? " on" : ""}`} onClick={() => setTopic(topic === t.id ? null : t.id)}><IcoText t={t.label} /></button>)}
         </div>
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
       {err && <div className="err">{err}</div>}
-      {admin && <p className="small" style={{ textAlign: "center", margin: "6px 0" }}><label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={abroad} onChange={(e) => { setAbroad(e.target.checked); load(text, e.target.checked); }} />{"🌍 לראות כמו גולש מחו\"ל (בלי הכרטיסים בעברית)"}</label></p>}
+      {admin && <p className="small" style={{ textAlign: "center", margin: "6px 0" }}><label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={abroad} onChange={(e) => { setAbroad(e.target.checked); load(text, e.target.checked); }} /><Ico n="globe" />{"לראות כמו גולש מחו\"ל (בלי הכרטיסים בעברית)"}</label></p>}
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
         {(list || []).some((e) => e.hidden) && <button className="btn ghost" onClick={async () => {
           const n = (list || []).filter((e) => e.hidden).length;
           if (!confirm(`למחוק לצמיתות ${n} כרטיסים מוסתרים מהספרייה?`)) return;
           const r = await fetch("/api/library/purge", { method: "POST" }).then((x) => x.json()).catch(() => ({}));
           setErr(`🧹 נמחקו ${r.removed ?? 0} כרטיסים מוסתרים.`); load();
-        }}>🧹 מחיקת הכרטיסים המוסתרים</button>}</div>}
+        }}><Ico n="broom" />מחיקת הכרטיסים המוסתרים</button>}</div>}
       {list === null ? <Loader page={false} label="מביאים את הכרטיסים…" /> : list.length === 0 ? (
         <div className="panel" style={{ textAlign: "center" }}>
           <p><b>{text ? "לא נמצא כרטיס כזה." : "הספרייה עוד ריקה."}</b></p>
@@ -255,24 +256,24 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
-                    {e.original ? <span className="pill pick">🎙️ הפקה שלנו</span> : e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
-                    {fits(e) && <span className="pill ok">👶 מתאים לגיל</span>}
+                    {e.original ? <span className="pill pick"><Ico n="mic" />הפקה שלנו</span> : e.pick && <span className="pill pick"><Ico n="star" />בחירה שלנו</span>}
+                    {fits(e) && <span className="pill ok"><Ico n="baby" />מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
-                    {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}
+                    {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב"><Ico n="play" />יוטיוב</span>}
                     {e.adds >= SHOW_FROM && <span className="pill ok">{e.adds} הוסיפו</span>}
                     <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={e.hidden} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
-                      <span className="h">{e.liked ? "❤️" : "🤍"}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
+                      <span className="h">{e.liked ? <Ico n="heart" /> : <Ico n="heart_empty" />}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
                     {playBtn(e)}
-                    {!e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס">🚩</button>}
-                    {!e.hidden && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? "✅ הקישור הועתק" : "📤"}</button>}
+                    {!e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס"><Ico n="flag" /></button>}
+                    {!e.hidden && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <Ico n="share" />}</button>}
                   </div>
-                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : "➕ להוסיף ל-Yoto שלי"}</button>
+                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</>}</button>
                   {(e.mine || admin) && (
                     <details className="cardtools" open={e.hidden || undefined}>
-                      <summary>⚙️ ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
-                      {admin && !!e.reports && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => clearReports(e)}>{`✓ ${e.reports} דיווחים נבדקו, להחזיר לספרייה`}</button>}
-                      {admin && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? "⭐ להוריד מ'בחירה שלנו'" : "⭐ לסמן כבחירה שלנו"}</button>}
+                      <summary><Ico n="gear" />ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
+                      {admin && !!e.reports && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => clearReports(e)}><Ico n="check" />{`${e.reports} דיווחים נבדקו, להחזיר לספרייה`}</button>}
+                      {admin && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? <><Ico n="star" />{"להוריד מ'בחירה שלנו'"}</> : <><Ico n="star" />{"לסמן כבחירה שלנו"}</>}</button>}
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
                   {(e.mine || admin) && !e.hidden && (
                     <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
@@ -295,7 +296,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           ))}
         </div>
       )}
-      <p className="muted small" style={{ marginTop: 20, textAlign: "center" }}>🔒 הספרייה פתוחה רק למשתמשים רשומים. נכנסים אליה רק פודקאסטים ציבוריים ותוכן שמותר לשתף. כרטיסים מיוטיוב, קבצים שהעליתם ותמונות אישיות לא משותפים. רואים כאן משהו שלא אמור להיות? כתבו לנו ונוריד אותו.</p>
+      <p className="muted small" style={{ marginTop: 20, textAlign: "center" }}><Ico n="lock" />הספרייה פתוחה רק למשתמשים רשומים. נכנסים אליה רק פודקאסטים ציבוריים ותוכן שמותר לשתף. כרטיסים מיוטיוב, קבצים שהעליתם ותמונות אישיות לא משותפים. רואים כאן משהו שלא אמור להיות? כתבו לנו ונוריד אותו.</p>
     </div>
   );
 }
@@ -316,7 +317,7 @@ function AdminImport({ onDone }: { onDone: () => void }) {
     setMsg(`✅ ${d.snapshots} כרטיסים מהאתר, ${d.fromYoto.length} כרטיסים מה-Yoto (מהמחשב), ${d.extraLinks} כרטיסים מקישורים בודדים.` + (need ? ` ל-${need} כרטיסים לא נמצא קישור. הם מסומנים בקו מקווקו, ואפשר להדביק להם קישור.` : "") + (d.errors?.length ? ` שגיאות: ${d.errors.join(" · ")}` : ""));
     onDone();
   }
-  if (!open) return <button className="btn primary" onClick={() => setOpen(true)}>🔒 מנהל: ייבוא כל הכרטיסים שלי מ-Yoto</button>;
+  if (!open) return <button className="btn primary" onClick={() => setOpen(true)}><Ico n="lock" />מנהל: ייבוא כל הכרטיסים שלי מ-Yoto</button>;
   return (
     <div className="panel">
       <h3 style={{ marginTop: 0 }}>ייבוא הכרטיסים שלי לספרייה</h3>
@@ -324,7 +325,7 @@ function AdminImport({ onDone }: { onDone: () => void }) {
       <label>קישורי המקור</label>
       <textarea value={links} onChange={(e) => setLinks(e.target.value)} style={{ minHeight: 140, direction: "ltr", fontSize: 12 }} />
       {msg && <div className={msg.startsWith("✅") ? "okbox" : "err"}>{msg}</div>}
-      <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={go} disabled={busy}>{busy ? <><span className="spin" /> קורא מ-Yoto… (עד כמה דקות)</> : "📥 לייבא"}</button><button className="btn ghost" onClick={() => setOpen(false)}>סגירה</button></div>
+      <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={go} disabled={busy}>{busy ? <><span className="spin" /> קורא מ-Yoto… (עד כמה דקות)</> : <><Ico n="download" />{"לייבא"}</>}</button><button className="btn ghost" onClick={() => setOpen(false)}>סגירה</button></div>
     </div>
   );
 }
@@ -333,10 +334,10 @@ function LinksEdit({ e, onDone }: { e: Entry; onDone: () => void }) {
   const [v, setV] = useState((e.links || []).join("\n"));
   const [open, setOpen] = useState(!!e.hidden);
   async function save() { await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: v }) }); onDone(); }
-  if (!open) return <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: 6 }} onClick={() => setOpen(true)}>🔒 קישורים</button>;
+  if (!open) return <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: 6 }} onClick={() => setOpen(true)}><Ico n="lock" />קישורים</button>;
   return (
     <div style={{ marginTop: 8, textAlign: "start" }}>
-      {e.hidden && <p className="small" style={{ margin: "0 0 4px" }}><b>🔒 מוסתר: לא נמצא קישור מקור.</b></p>}
+      {e.hidden && <p className="small" style={{ margin: "0 0 4px" }}><b><Ico n="lock" />מוסתר: לא נמצא קישור מקור.</b></p>}
       <textarea value={v} onChange={(x) => setV(x.target.value)} placeholder="קישור למקור של הכרטיס" style={{ minHeight: 60, direction: "ltr", fontSize: 12 }} />
       <button className="btn primary small" style={{ width: "100%", marginTop: 4, padding: 6 }} onClick={save}>שמירה ופרסום</button>
     </div>
@@ -355,7 +356,7 @@ function AdminAdd({ onDone }: { onDone: () => void }) {
     if (!r.ok) return setMsg(d.error || "נכשל");
     setF({ title: "", about: "", links: "", theme: "" }); setOpen(false); onDone();
   }
-  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>🔒 מנהל: הוספת כרטיס מקישורים</button>;
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}><Ico n="lock" />מנהל: הוספת כרטיס מקישורים</button>;
   return (
     <div className="panel">
       <h3 style={{ marginTop: 0 }}>הוספת כרטיס לספרייה מקישורים</h3>

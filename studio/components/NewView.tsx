@@ -2,6 +2,7 @@
 import { Px } from "./Doodles";
 import { useEffect, useRef, useState } from "react";
 import Recorder from "./Recorder";
+import Ico from "./Ico";
 
 type Alt = { kind: "show" | "episode" | "library"; title: string; show?: string; art?: string; link: string; why: string };
 type AltRes = { url: string; title: string; author: string; alts: Alt[] };
@@ -81,52 +82,52 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
       {ytPop && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) setYtPop(null); }}>
           <div className="modalbox">
-            <button className="x" onClick={() => setYtPop(null)} aria-label="סגירה">✕</button>
+            <button className="x" onClick={() => setYtPop(null)} aria-label="סגירה"><Ico n="x" /></button>
             {ytPop === "ask" && <>
-              <h3>▶️ את התוכן מיוטיוב אי אפשר להוריד דרך האתר</h3>
+              <h3><Ico n="play" />את התוכן מיוטיוב אי אפשר להוריד דרך האתר</h3>
               <p className="muted small">יוטיוב חוסמת הורדות משרתים, והתנאים שלה לא מאפשרים להוריד את התוכן. {ytLinks.length > 1 ? `יש כאן ${ytLinks.length} קישורים מיוטיוב.` : ""} יש שתי דרכים להמשיך:</p>
               <div className="choices">
                 <button className="choice" onClick={searchAlts}>
-                  <b>🔎 לחפש במקורות אחרים</b>
+                  <b><Ico n="search" />לחפש במקורות אחרים</b>
                   <span>נחפש את אותו תוכן בפודקאסטים ובספרייה, במקורות שמאפשרים הורדה. עובד גם מהטלפון.</span>
                 </button>
                 <button className="choice" onClick={() => setYtPop("local")}>
-                  <b>💻 להוריד מקומית</b>
+                  <b><Ico n="laptop" />להוריד מקומית</b>
                   <span>תוכנה קטנה שרצה על המחשב שלכם ומורידה משם. צריך מחשב Windows. התוכן נשאר רק אצלכם.</span>
                 </button>
               </div>
             </>}
             {ytPop === "local" && <>
-              <h3>💻 הורדה מקומית</h3>
+              <h3><Ico n="laptop" />הורדה מקומית</h3>
               <ol className="howto">
                 <li>ממשיכים ליצירת הכרטיס. בעמוד הבא יופיע כפתור <b>"⬇️ הורדת העוזר"</b>.</li>
                 <li>מורידים את הקובץ במחשב Windows ולוחצים עליו לחיצה כפולה. אם Windows שואל, בוחרים "הפעל בכל זאת".</li>
                 <li>נפתח חלון שחור קטן. משאירים אותו פתוח, והעמוד באתר יראה "העוזר מחובר" ויתחיל להוריד.</li>
                 <li>כשהכל עלה ל-Yoto אפשר לסגור את החלון. בפעם הבאה אותו קובץ עובד שוב.</li>
               </ol>
-              <p className="muted small">🔒 ההורדה נעשית מהמחשב שלכם, לשימוש שלכם. כרטיסים מיוטיוב לא נכנסים לספרייה המשותפת.</p>
+              <p className="muted small"><Ico n="lock" />ההורדה נעשית מהמחשב שלכם, לשימוש שלכם. כרטיסים מיוטיוב לא נכנסים לספרייה המשותפת.</p>
               <div className="row"><button className="btn primary" onClick={() => go(true)}>להמשיך →</button><button className="btn ghost" onClick={() => setYtPop("ask")}>חזרה</button></div>
             </>}
             {ytPop === "search" && <>
-              <h3>🔎 חיפוש במקורות אחרים</h3>
+              <h3><Ico n="search" />חיפוש במקורות אחרים</h3>
               {altErr && <div className="err">{altErr}</div>}
               {!alts && !altErr && <p className="muted"><span className="spin" /> מחפשים בפודקאסטים ובספרייה…</p>}
-              {alts && left === 0 && <div className="okbox small">✅ כל הקישורים מיוטיוב הוחלפו במקורות שאפשר להוריד מהם.</div>}
+              {alts && left === 0 && <div className="okbox small"><Ico n="check" />כל הקישורים מיוטיוב הוחלפו במקורות שאפשר להוריד מהם.</div>}
               {alts?.map((r) => (
                 <div key={r.url} className="altgroup">
                   <p className="small"><b dir="auto">{r.title}</b>{r.author && <span className="muted"> · {r.author}</span>}</p>
                   {r.alts.length ? r.alts.map((a) => (
                     <div key={a.link} className="alt">
-                      {a.art ? <img src={a.art} alt="" /> : <span className="noart">{a.kind === "library" ? "📚" : "🎙️"}</span>}
+                      {a.art ? <img src={a.art} alt="" /> : <span className="noart">{a.kind === "library" ? <Ico n="books" /> : <Ico n="mic" />}</span>}
                       <div><b dir="auto">{a.title}</b><span className="muted small" dir="auto">{a.show ? `${a.show} · ` : ""}{a.why}</span></div>
                       <button className="btn sm primary" onClick={() => useAlt(r.url, a)}>{a.kind === "library" ? "לספרייה ↗" : "להשתמש"}</button>
                     </div>
-                  )) : <p className="muted small">😕 לא מצאתי את זה במקור אחר. אפשר להוריד מקומית, או להסיר את הקישור.</p>}
+                  )) : <p className="muted small"><Ico n="sad" />לא מצאתי את זה במקור אחר. אפשר להוריד מקומית, או להסיר את הקישור.</p>}
                 </div>
               ))}
               <div className="row" style={{ marginTop: 10 }}>
                 {alts && left === 0 ? <button className="btn primary" onClick={() => go(true)}>מצאו לי את התוכן →</button>
-                  : <button className="btn ghost" onClick={() => setYtPop("local")}>💻 להוריד מקומית את מה שנשאר</button>}
+                  : <button className="btn ghost" onClick={() => setYtPop("local")}><Ico n="laptop" />להוריד מקומית את מה שנשאר</button>}
                 <button className="btn ghost" onClick={() => setYtPop(null)}>סגירה</button>
               </div>
             </>}
@@ -144,22 +145,22 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
       <p className="muted">הדביקו קישורים, כל קישור בשורה, או העלו קבצים מהמכשיר. אפשר לערבב.</p>
       {!yoto && <div className="note">לפני שמתחילים צריך לחבר את חשבון ה-Yoto. <a href="/api/yoto/connect?back=/new"><b>חיבור עכשיו</b></a></div>}
       <div className="panel">
-        <label style={{ marginTop: 0 }}>🔗 קישורים</label>
+        <label style={{ marginTop: 0 }}><Ico n="link" />קישורים</label>
         <textarea value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://open.spotify.com/show/...\nhttps://podcasts.apple.com/...\nhttps://www.kan.org.il/content/kids/..."} />
         <div className="chips">
-          <span>🎙️ פודקאסט: RSS, Spotify או Apple Podcasts</span><span>📖 עמוד עם סיפורים להאזנה</span><span>🎵 קישור לקובץ MP3</span><span>🎤 הקלטה שלכם</span>
+          <span><Ico n="mic" />פודקאסט: RSS, Spotify או Apple Podcasts</span><span><Ico n="book" />עמוד עם סיפורים להאזנה</span><span><Ico n="note" />קישור לקובץ MP3</span><span><Ico n="mic" />הקלטה שלכם</span>
         </div>
-        {yt && <div className="note small">▶️ <b>יוטיוב:</b> את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים, או להוריד אותו מקומית מהמחשב. <button className="linkbtn" onClick={searchAlts}>לחפש עכשיו</button></div>}
-        {sp && <div className="note small">🎧 שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
+        {yt && <div className="note small"><Ico n="play" /><b>יוטיוב:</b> את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים, או להוריד אותו מקומית מהמחשב. <button className="linkbtn" onClick={searchAlts}>לחפש עכשיו</button></div>}
+        {sp && <div className="note small"><Ico n="headphones" />שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
 
-        <label>📁 קבצים מהמכשיר</label>
+        <label><Ico n="folder" />קבצים מהמכשיר</label>
         <div className={`dropzone${over ? " over" : ""}`} onClick={() => pick.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}>
           <b>גררו לכאן קבצי שמע</b>, או לחצו לבחירה מהמחשב או מהטלפון
           <div className="muted small">MP3, M4A, WAV, OGG, FLAC · עד 100MB לקובץ · הקלטות שלכם, שירים שקניתם, סיפורים של סבתא 💛</div>
         </div>
-        <label>🎙️ הקלטה</label>
+        <label><Ico n="mic" />הקלטה</label>
         <p className="muted small" style={{ margin: "0 0 6px" }}>מקליטים ישר מהטלפון: סבא וסבתא מספרים סיפור, שיר לפני השינה, ברכה ליום הולדת.</p>
         <Recorder onFile={(f) => addFiles([f])} />
         <Grandma ups={ups} setUps={setUps} />
@@ -168,16 +169,16 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
           <ul className="tracks uplist">
             {ups.map((u) => (
               <li key={u.key}>
-                <span>{u.error ? "⚠️" : u.pathname ? "✅" : "⏫"}</span>
+                <span>{u.error ? <Ico n="warn" /> : u.pathname ? <Ico n="check" /> : <Ico n="up" />}</span>
                 <span className="t">{u.name}</span>
                 <span className="dur">{u.error || (u.pathname ? MB(u.size) : `${Math.round(u.pct)}%`)}</span>
                 {!u.pathname && !u.error && <div className="bar" style={{ width: 90 }}><i style={{ width: `${u.pct}%` }} /></div>}
-                <button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => removeUp(u.key)}>✕</button>
+                <button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => removeUp(u.key)}><Ico n="x" /></button>
               </li>
             ))}
           </ul>
         )}
-        <p className="muted small">🔒 הקבצים נשמרים באחסון פרטי, ונמחקים מיד אחרי שהם עולים ל-Yoto.</p>
+        <p className="muted small"><Ico n="lock" />הקבצים נשמרים באחסון פרטי, ונמחקים מיד אחרי שהם עולים ל-Yoto.</p>
         {err && <div className="err">{err}</div>}
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn primary big" onClick={() => go()} disabled={busy || uploading || (!links.trim() && !done.length) || !yoto}>
@@ -227,19 +228,19 @@ function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) =>
   return (
     <div className="grandma">
       <p className="small" style={{ margin: "10px 0 6px" }}><b>סבא וסבתא רחוקים?</b> שלחו להם קישור, והם יקליטו מהטלפון שלהם, בלי להירשם.</p>
-      <button type="button" className="btn ghost" onClick={invite} disabled={busy}>{busy ? <span className="spin" /> : "📨 לבקש מהם להקליט"}</button>
+      <button type="button" className="btn ghost" onClick={invite} disabled={busy}>{busy ? <span className="spin" /> : <><Ico n="send" />{"לבקש מהם להקליט"}</>}</button>
       {msg && <p className="small" style={{ margin: "6px 0 0" }}>{msg}</p>}
       {recs.length > 0 && (
         <div className="recs">
-          <p className="small" style={{ margin: "12px 0 4px" }}><b>{recs.length === 1 ? "🎙️ הקלטה שנשלחה אליכם, והיא כבר ברשימה:" : `🎙️ ${recs.length} הקלטות שנשלחו אליכם, והן כבר ברשימה:`}</b></p>
+          <p className="small" style={{ margin: "12px 0 4px" }}><b>{recs.length === 1 ? <><Ico n="mic" />{"הקלטה שנשלחה אליכם, והיא כבר ברשימה:"}</> : <><Ico n="mic" />{`${recs.length} הקלטות שנשלחו אליכם, והן כבר ברשימה:`}</>}</b></p>
           <ul className="tracks uplist">
             {recs.map((r) => (
               <li key={r.id}>
-                <span>{inCard(r) ? "✅" : "⏸"}</span>
+                <span>{inCard(r) ? <Ico n="check" /> : <Ico n="pause" />}</span>
                 <span className="t"><span translate="no">{r.title}</span>{r.from && <span className="muted small"> · <span translate="no">{r.from}</span></span>}</span>
                 <audio controls preload="none" src={`/api/invites/rec/${r.id}`} style={{ height: 32, maxWidth: 180 }} />
-                {!inCard(r) && <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => setUps((u) => [...u, { key: `rec-${r.id}`, name: r.title, size: r.size, pct: 100, pathname: r.pathname }])}>➕</button>}
-                <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => dismiss(r)} title="מחיקת ההקלטה">🗑</button>
+                {!inCard(r) && <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => setUps((u) => [...u, { key: `rec-${r.id}`, name: r.title, size: r.size, pct: 100, pathname: r.pathname }])}><Ico n="plus" /></button>}
+                <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => dismiss(r)} title="מחיקת ההקלטה"><Ico n="trash" /></button>
               </li>
             ))}
           </ul>

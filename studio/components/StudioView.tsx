@@ -4,6 +4,7 @@ import { AGES } from "@/lib/ages";
 import { TAGS } from "@/lib/tags";
 import { splitScript } from "@/lib/script";
 import Loader from "./Loader";
+import Ico from "./Ico";
 
 type Part = { title: string; text: string };
 type Orig = { id: string; title: string; about: string; ages: string[]; tags: string[]; theme: string | null; voice: string; model: string; status: string; error: string | null; chars: number; entry: string | null;
@@ -69,7 +70,7 @@ export default function StudioView() {
   const tabs: [string, string][] = [["new", "🎙️ הפקה חדשה"], ["import", "📥 ייבוא קובץ"], ["series", `📚 סדרות (${d.series.length})`], ["chars", `🎭 דמויות (${d.characters.length})`], ["beds", `🎵 רקעים (${d.beds.length})`]];
   return (
     <div className="wrap admin studio" style={{ maxWidth: 840 }}>
-      <h1>🎙️ הפקות מקור</h1>
+      <h1><Ico n="mic" />הפקות מקור</h1>
       <p className="muted small">כותבים תסריט, ElevenLabs מקריאים אותו, השרת מרכיב אותו עם המוזיקה והגלים של הדמות, ומפרסמים לספרייה: ככרטיס, או כפרק בסדרה שמגיע לבד לכל מי שהוסיף אותה. <a href="/admin">← לאדמין</a></p>
       <div className="panel">
         {d.account && d.account.limit > 0
@@ -152,7 +153,7 @@ function NewOne({ d, left, onDone }: { d: Data; left: number; onDone: () => void
       <input type="datetime-local" value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} />
       <p className="muted small" style={{ margin: "4px 0 0" }}>{f.when ? "כשההפקה תהיה מוכנה, היא תעלה לבד בזמן הזה." : "בלי תאריך: מאזינים ומפרסמים בלחיצה."}</p>
       {msg && <div className={msg.startsWith("✅") ? "okbox" : "err"}>{msg}</div>}
-      <button className="btn primary" style={{ marginTop: 12 }} disabled={busy || !f.title.trim() || !parts.length || chars > left} onClick={go}>{busy ? <span className="spin" /> : `🎙️ להקריא (${chars.toLocaleString()} תווים)`}</button>
+      <button className="btn primary" style={{ marginTop: 12 }} disabled={busy || !f.title.trim() || !parts.length || chars > left} onClick={go}>{busy ? <span className="spin" /> : <><Ico n="mic" />{`להקריא (${chars.toLocaleString()} תווים)`}</>}</button>
     </div>
   );
 }
@@ -188,9 +189,9 @@ function ImportOne({ d, onDone }: { d: Data; onDone: () => void }) {
       <h3>ייבוא פרק מוכן</h3>
       <p className="muted small" style={{ margin: "0 0 6px" }}>לפרק שכבר הורכב, למשל ב-ElevenLabs עם מוזיקה ורעשי רקע. מדביקים קישור הורדה, או מעלים קובץ MP3 מהמכשיר.</p>
       <label>קישור לקובץ</label><input type="text" dir="ltr" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value, path: "", fileName: "" })} placeholder="https://elevenlabsusercontent.com/…/content.mp3?…" />
-      <p className="small" style={{ margin: "6px 0 0" }}>{f.fileName ? `📁 ${f.fileName} הועלה. ` : "או: "}<button className="linkbtn" onClick={() => pick.current?.click()} disabled={up}>{up ? "מעלים…" : "📁 להעלות קובץ מהמכשיר"}</button></p>
+      <p className="small" style={{ margin: "6px 0 0" }}>{f.fileName ? <><Ico n="folder" />{`${f.fileName} הועלה. `}</> : "או: "}<button className="linkbtn" onClick={() => pick.current?.click()} disabled={up}>{up ? "מעלים…" : <><Ico n="folder" />{"להעלות קובץ מהמכשיר"}</>}</button></p>
       <input ref={pick} type="file" accept="audio/mpeg,.mp3" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) file(x); }} />
-      {src && <><label>🎧 האזנה לפני הפרסום</label><audio controls preload="metadata" src={src} style={{ width: "100%" }} /></>}
+      {src && <><label><Ico n="headphones" />האזנה לפני הפרסום</label><audio controls preload="metadata" src={src} style={{ width: "100%" }} /></>}
       <div className="row" style={{ gap: 10 }}>
         <div style={{ flex: 1, minWidth: 160 }}><label>סדרה</label><select value={f.series_id} onChange={(e) => setF({ ...f, series_id: e.target.value })}><option value="">כרטיס בודד</option>{d.series.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></div>
         <div style={{ flex: 1, minWidth: 160 }}><label>דמות (לאייקון)</label><select value={f.character_id} onChange={(e) => setF({ ...f, character_id: e.target.value })}><option value="">בלי</option>{d.characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
@@ -202,7 +203,7 @@ function ImportOne({ d, onDone }: { d: Data; onDone: () => void }) {
         <label>רקע לכריכה</label><select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>{THEMES.map((t) => <option key={t} value={t}>{t}</option>)}</select></>}
       <label>מתי לפרסם <span className="muted small">(לא חובה)</span></label><input type="datetime-local" value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} />
       {msg && <div className={msg.ok ? "okbox" : "err"}>{msg.text} {msg.entry && <a href={`/c/${msg.entry}`}><b>לכרטיס ←</b></a>}</div>}
-      <button className="btn primary" style={{ marginTop: 12 }} disabled={busy || up || (!f.url.trim() && !f.path) || !f.title.trim()} onClick={go}>{busy ? <span className="spin" /> : f.when ? "📅 לשמור ולתזמן" : "📥 לייבא ולפרסם"}</button>
+      <button className="btn primary" style={{ marginTop: 12 }} disabled={busy || up || (!f.url.trim() && !f.path) || !f.title.trim()} onClick={go}>{busy ? <span className="spin" /> : f.when ? <><Ico n="calendar" />{"לשמור ולתזמן"}</> : <><Ico n="download" />{"לייבא ולפרסם"}</>}</button>
     </div>
   );
 }
@@ -223,10 +224,10 @@ function SeriesPanel({ d, onDone }: { d: Data; onDone: () => void }) {
         <div key={s.id} className="row" style={{ justifyContent: "space-between", gap: 8, padding: "8px 0", borderBottom: "1px dashed var(--line)" }}>
           <div><b translate="no">{s.title}</b><div className="muted small">{`${s.published} פרקים בספרייה${s.waiting ? ` · ${s.waiting} בהכנה או מתוזמנים` : ""} · ${s.followers} כרטיסים עוקבים`}</div></div>
           <div className="row" style={{ gap: 6 }}>{s.entry_id && s.published > 0 && <a className="btn ghost small" href={`/c/${s.entry_id}`}>לכרטיס</a>}
-            <button className="btn ghost small" onClick={() => setF({ id: s.id, title: s.title, about: s.about || "", ages: s.ages || [], tags: s.tags || [], theme: s.theme || "sunset", character_id: s.character_id || "", photo: "" })}>✏️ עריכה</button></div>
+            <button className="btn ghost small" onClick={() => setF({ id: s.id, title: s.title, about: s.about || "", ages: s.ages || [], tags: s.tags || [], theme: s.theme || "sunset", character_id: s.character_id || "", photo: "" })}><Ico n="pencil" />עריכה</button></div>
         </div>
       ))}
-      {!f ? <button className="btn primary" style={{ marginTop: 10 }} onClick={() => setF(blank)}>➕ סדרה חדשה</button> : (
+      {!f ? <button className="btn primary" style={{ marginTop: 10 }} onClick={() => setF(blank)}><Ico n="plus" />סדרה חדשה</button> : (
         <div style={{ marginTop: 10 }}>
           <label>שם הסדרה</label><input type="text" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="למשל: נומי לפני השינה" maxLength={80} />
           <label>תיאור קצר</label><input type="text" value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} maxLength={200} placeholder="למשל: 5 דקות של נשימה ורוגע עם נומי, צבת-ים קטנה. פרק חדש בכל ערב." />
@@ -268,10 +269,10 @@ function CharsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
         <div key={c.id} className="row" style={{ justifyContent: "space-between", gap: 8, padding: "8px 0", borderBottom: "1px dashed var(--line)" }}>
           <div className="row" style={{ gap: 10 }}>{c.has_photo && <img src={`/api/admin/studio/characters?photo=${c.id}`} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 10 }} />}
             <div><b translate="no">{c.name}</b><div className="muted small">{`${d.voices.find((v) => v.id === c.voice)?.name || c.voice} · ${c.music_bed ? "עם מוזיקה" : "בלי מוזיקה"} · ${c.waves_bed ? "עם גלים" : "בלי גלים"}`}</div></div></div>
-          <button className="btn ghost small" onClick={() => setF({ id: c.id, name: c.name, voice: c.voice, model: c.model, opening: c.opening || "", closing: c.closing || "", music_bed: c.music_bed || "", waves_bed: c.waves_bed || "", mix: c.mix, icon: c.icon || "", photo: "" })}>✏️ עריכה</button>
+          <button className="btn ghost small" onClick={() => setF({ id: c.id, name: c.name, voice: c.voice, model: c.model, opening: c.opening || "", closing: c.closing || "", music_bed: c.music_bed || "", waves_bed: c.waves_bed || "", mix: c.mix, icon: c.icon || "", photo: "" })}><Ico n="pencil" />עריכה</button>
         </div>
       ))}
-      {!f ? <button className="btn primary" style={{ marginTop: 10 }} onClick={() => setF(blank)}>➕ דמות חדשה</button> : (
+      {!f ? <button className="btn primary" style={{ marginTop: 10 }} onClick={() => setF(blank)}><Ico n="plus" />דמות חדשה</button> : (
         <div style={{ marginTop: 10 }}>
           <label>שם</label><input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="למשל: נומי" maxLength={40} />
           <div className="row" style={{ gap: 10 }}>
@@ -284,7 +285,7 @@ function CharsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
             <div style={{ flex: 1, minWidth: 160 }}><label>מוזיקת רקע</label><select value={f.music_bed} onChange={(e) => setF({ ...f, music_bed: e.target.value })}><option value="">בלי</option>{beds("music").map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
             <div style={{ flex: 1, minWidth: 160 }}><label>גלים / רעשי רקע</label><select value={f.waves_bed} onChange={(e) => setF({ ...f, waves_bed: e.target.value })}><option value="">בלי</option>{beds("waves").map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
           </div>
-          <details style={{ marginTop: 8 }}><summary className="small">🎚️ איך להרכיב את הרקע</summary>
+          <details style={{ marginTop: 8 }}><summary className="small"><Ico n="sliders" />איך להרכיב את הרקע</summary>
             {num("intro", "שניות של מוזיקה לפני שהדמות מדברת")}
             {num("wavesIntro", "שניות של גלים בפתיחה")}
             {num("outroWaves", "הגלים חוזרים, כמה שניות לפני הסוף")}
@@ -301,7 +302,7 @@ function CharsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
           {msg && <div className="err">{msg}</div>}
           <div className="row" style={{ gap: 8, marginTop: 12 }}>
             <button className="btn primary" onClick={save} disabled={!f.name.trim()}>שמירה</button><button className="btn ghost" onClick={() => setF(null)}>ביטול</button>
-            {f.id && <button className="btn ghost" onClick={async () => { if (!confirm("למחוק את הדמות? ההפקות שלה נשארות.")) return; await fetch(`/api/admin/studio/characters?id=${f.id}`, { method: "DELETE" }); setF(null); onDone(); }}>🗑 מחיקה</button>}
+            {f.id && <button className="btn ghost" onClick={async () => { if (!confirm("למחוק את הדמות? ההפקות שלה נשארות.")) return; await fetch(`/api/admin/studio/characters?id=${f.id}`, { method: "DELETE" }); setF(null); onDone(); }}><Ico n="trash" />מחיקה</button>}
           </div>
         </div>
       )}
@@ -332,21 +333,21 @@ function BedsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
       <p className="muted small" style={{ margin: "0 0 8px" }}>מוזיקה וגלים שנשמרים פעם אחת ומשמשים כל פרק. אפשר לייבא את המוזיקה והגלים שיצרנו ל"נומי" ב-ElevenLabs, בקישור או בקובץ, ומאז הם לא עולים קרדיטים.</p>
       {d.beds.map((b) => (
         <div key={b.id} className="row" style={{ justifyContent: "space-between", gap: 8, padding: "6px 0", borderBottom: "1px dashed var(--line)" }}>
-          <div><b translate="no">{b.name}</b> <span className="muted small">{`${b.kind === "music" ? "🎵 מוזיקה" : "🌊 גלים"} · ${mins(b.duration)}`}</span></div>
+          <div><b translate="no">{b.name}</b> <span className="muted small"><Ico n={b.kind === "music" ? "note" : "wave"} />{`${b.kind === "music" ? "מוזיקה" : "גלים"} · ${mins(b.duration)}`}</span></div>
           <div className="row" style={{ gap: 6 }}><audio controls preload="none" src={`/api/admin/studio/beds?play=${b.id}`} style={{ height: 32, maxWidth: 200 }} />
-            <button className="btn ghost small" onClick={async () => { if (!confirm(`למחוק את "${b.name}"?`)) return; await fetch(`/api/admin/studio/beds?id=${b.id}`, { method: "DELETE" }); onDone(); }}>🗑</button></div>
+            <button className="btn ghost small" onClick={async () => { if (!confirm(`למחוק את "${b.name}"?`)) return; await fetch(`/api/admin/studio/beds?id=${b.id}`, { method: "DELETE" }); onDone(); }}><Ico n="trash" /></button></div>
         </div>
       ))}
       <div style={{ marginTop: 10 }}>
         <div className="row" style={{ gap: 10 }}>
           <div style={{ flex: 2, minWidth: 160 }}><label>שם</label><input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="למשל: לגונה רגועה" maxLength={60} /></div>
-          <div style={{ flex: 1, minWidth: 120 }}><label>סוג</label><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="music">🎵 מוזיקה</option><option value="waves">🌊 גלים / רעשי רקע</option></select></div>
+          <div style={{ flex: 1, minWidth: 120 }}><label>סוג</label><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="music"><Ico n="note" />מוזיקה</option><option value="waves"><Ico n="wave" />גלים / רעשי רקע</option></select></div>
         </div>
         <label>קישור מ-ElevenLabs</label><input type="text" dir="ltr" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value, path: "", fileName: "" })} placeholder="https://elevenlabsusercontent.com/…" />
-        <p className="small" style={{ margin: "6px 0 0" }}>{f.fileName ? `📁 ${f.fileName} הועלה. ` : "או: "}<button className="linkbtn" onClick={() => pick.current?.click()} disabled={busy}>📁 להעלות קובץ</button></p>
+        <p className="small" style={{ margin: "6px 0 0" }}>{f.fileName ? <><Ico n="folder" />{`${f.fileName} הועלה. `}</> : "או: "}<button className="linkbtn" onClick={() => pick.current?.click()} disabled={busy}><Ico n="folder" />להעלות קובץ</button></p>
         <input ref={pick} type="file" accept="audio/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) file(x); }} />
         {msg && <div className={msg.startsWith("✅") ? "okbox small" : "err"}>{msg}</div>}
-        <button className="btn primary" style={{ marginTop: 10 }} disabled={busy || !f.name.trim() || (!f.url.trim() && !f.path)} onClick={add}>{busy ? <span className="spin" /> : "➕ לשמור רקע"}</button>
+        <button className="btn primary" style={{ marginTop: 10 }} disabled={busy || !f.name.trim() || (!f.url.trim() && !f.path)} onClick={add}>{busy ? <span className="spin" /> : <><Ico n="plus" />{"לשמור רקע"}</>}</button>
       </div>
     </div>
   );
@@ -384,7 +385,7 @@ function OneOrig({ o, d, onChange }: { o: Orig; d: Data; onChange: () => void })
       </div>
       <p className="muted small" style={{ margin: "4px 0 8px" }}>{`${voice}${ch ? ` · ${ch.name}` : ""}${o.chars ? ` · ${o.chars.toLocaleString()} תווים` : ""}${total ? ` · ${mins(total)} דקות` : ""}${o.status === "scheduled" && o.publishAt ? ` · יעלה ב-${when(o.publishAt)}` : ""}`}</p>
       {o.error && <div className="err small">{o.error}</div>}
-      {o.mixed && <div style={{ marginBottom: 8 }}><b className="small">🎧 הפרק המלא, עם הרקע</b><audio controls preload="none" src={`/api/admin/studio/${o.id}/audio/mix?v=${o.mixed.v}`} style={{ width: "100%" }} /></div>}
+      {o.mixed && <div style={{ marginBottom: 8 }}><b className="small"><Ico n="headphones" />הפרק המלא, עם הרקע</b><audio controls preload="none" src={`/api/admin/studio/${o.id}/audio/mix?v=${o.mixed.v}`} style={{ width: "100%" }} /></div>}
       {o.voice !== "imported" && <details open={!o.mixed}><summary className="small">{`החלקים (${o.segments.length})`}</summary>
         <ol className="parts">
           {o.segments.map((s, i) => {
@@ -394,14 +395,14 @@ function OneOrig({ o, d, onChange }: { o: Orig; d: Data; onChange: () => void })
                 <div className="row" style={{ gap: 8, alignItems: "center" }}>
                   <b className="small" translate="no" style={{ flex: 1, minWidth: 120 }}>{s.title}</b>
                   {t ? <audio controls preload="none" src={`/api/admin/studio/${o.id}/audio/${i}?v=${t.v}`} style={{ height: 34, maxWidth: 260 }} /> : <span className="muted small">{o.status === "generating" && i === o.tracks.length ? "מקריאים…" : "עוד לא הוקרא"}</span>}
-                  {t && <button className="linkbtn small" onClick={() => { setEdit(edit === i ? null : i); setText(s.text); }}>{edit === i ? "סגירה" : "✏️ תיקון"}</button>}
+                  {t && <button className="linkbtn small" onClick={() => { setEdit(edit === i ? null : i); setText(s.text); }}>{edit === i ? "סגירה" : <><Ico n="pencil" />{"תיקון"}</>}</button>}
                 </div>
                 {edit === i && (
                   <div style={{ marginTop: 6 }}>
                     <textarea value={text} onChange={(e) => setText(e.target.value)} style={{ minHeight: 140 }} />
                     <p className="muted small" style={{ margin: "4px 0" }}>{`מילה יצאה לא נכון? אפשר להוסיף ניקוד, או לכתוב אותה אחרת. ההקראה מחדש עולה כ-${text.length.toLocaleString()} קרדיטים${o.mixed ? ", והפרק יורכב שוב לבד" : ""}.`}</p>
                     <button className="btn primary small" disabled={!!busy} onClick={() => act(`redo${i}`, { action: "redo", idx: i, text }, "✅ החלק הוקרא מחדש").then((ok) => ok && setEdit(null))}>
-                      {busy === `redo${i}` ? <span className="spin" /> : `🔄 להקריא שוב את החלק הזה`}</button>
+                      {busy === `redo${i}` ? <span className="spin" /> : <><Ico n="refresh" />{`להקריא שוב את החלק הזה`}</>}</button>
                   </div>
                 )}
               </li>
@@ -424,13 +425,13 @@ function OneOrig({ o, d, onChange }: { o: Orig; d: Data; onChange: () => void })
       )}
       {msg && <div className={msg.startsWith("✅") ? "okbox small" : "err small"}>{msg}</div>}
       <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-        {complete && !working && o.status !== "published" && <button className="btn primary" disabled={!!busy} onClick={() => act("pub", { action: "publish" }, series ? "✅ הפרק פורסם, ונשלח לכל מי שעוקב אחרי הסדרה" : "✅ פורסם בספרייה")}>{busy === "pub" ? <span className="spin" /> : series ? "📚 לפרסם את הפרק עכשיו" : "📚 לפרסם בספרייה"}</button>}
-        {o.status === "published" && !series && <button className="btn ghost" disabled={!!busy} onClick={() => act("pub", { action: "publish" }, "✅ הכרטיס עודכן")}>🔁 לעדכן בספרייה</button>}
-        {!meta && !working && <button className="btn ghost" onClick={() => setMeta({ title: o.title, about: o.about || "", ages: o.ages || [], tags: o.tags || [], theme: o.theme || "", when: toLocal(o.publishAt) })}>{o.status === "published" ? "✏️ פרטים" : "✏️ פרטים ותזמון"}</button>}
-        {o.mixed && o.voice !== "imported" && !working && <button className="btn ghost" disabled={!!busy} onClick={() => act("mix", { action: "remix" }, "✅ הורכב מחדש עם הרקע של הדמות")}>{busy === "mix" ? <span className="spin" /> : "🎚️ להרכיב שוב"}</button>}
+        {complete && !working && o.status !== "published" && <button className="btn primary" disabled={!!busy} onClick={() => act("pub", { action: "publish" }, series ? "✅ הפרק פורסם, ונשלח לכל מי שעוקב אחרי הסדרה" : "✅ פורסם בספרייה")}>{busy === "pub" ? <span className="spin" /> : series ? <><Ico n="books" />{"לפרסם את הפרק עכשיו"}</> : <><Ico n="books" />{"לפרסם בספרייה"}</>}</button>}
+        {o.status === "published" && !series && <button className="btn ghost" disabled={!!busy} onClick={() => act("pub", { action: "publish" }, "✅ הכרטיס עודכן")}><Ico n="refresh" />לעדכן בספרייה</button>}
+        {!meta && !working && <button className="btn ghost" onClick={() => setMeta({ title: o.title, about: o.about || "", ages: o.ages || [], tags: o.tags || [], theme: o.theme || "", when: toLocal(o.publishAt) })}>{o.status === "published" ? <><Ico n="pencil" />{"פרטים"}</> : <><Ico n="pencil" />{"פרטים ותזמון"}</>}</button>}
+        {o.mixed && o.voice !== "imported" && !working && <button className="btn ghost" disabled={!!busy} onClick={() => act("mix", { action: "remix" }, "✅ הורכב מחדש עם הרקע של הדמות")}>{busy === "mix" ? <span className="spin" /> : <><Ico n="sliders" />{"להרכיב שוב"}</>}</button>}
         {(o.entry || series?.entry_id) && o.status === "published" && <a className="btn ghost" href={`/c/${series?.entry_id || o.entry}`}>לכרטיס בספרייה</a>}
-        {(o.status === "error" || (!complete && !working)) && <button className="btn ghost" disabled={!!busy} onClick={() => act("res", { action: "resume" })}>▶️ להמשיך להקריא</button>}
-        <button className="btn ghost" onClick={del}>🗑 מחיקה</button>
+        {(o.status === "error" || (!complete && !working)) && <button className="btn ghost" disabled={!!busy} onClick={() => act("res", { action: "resume" })}><Ico n="play" />להמשיך להקריא</button>}
+        <button className="btn ghost" onClick={del}><Ico n="trash" />מחיקה</button>
       </div>
     </div>
   );

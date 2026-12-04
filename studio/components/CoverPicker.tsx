@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Ico from "./Ico";
 
 export type CoverChoice = { theme?: string | null; photo?: string | null };
 type Theme = { id: string; name: string; swatch: string };
@@ -43,13 +44,13 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
     <div className="coverpick">
       <div className="cpreview">{src ? <img src={src} alt="תצוגה מקדימה של הכריכה" style={{ opacity: busy ? 0.6 : 1 }} /> : <span className="spin" />}</div>
       <div className="cthemes">
-        <button className={`sw auto${!value.theme && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: null, photo: usingPhoto ? null : value.photo })} title="מתאים לתוכן, ושונה מהכרטיסים האחרים שלכם">✨<span>{!value.theme && !usingPhoto && autoName ? `אוטומטי: ${autoName}` : "אוטומטי"}</span></button>
+        <button className={`sw auto${!value.theme && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: null, photo: usingPhoto ? null : value.photo })} title="מתאים לתוכן, ושונה מהכרטיסים האחרים שלכם"><Ico n="sparkle" /><span>{!value.theme && !usingPhoto && autoName ? `אוטומטי: ${autoName}` : "אוטומטי"}</span></button>
         {themes.map((t) => (
           <button key={t.id} className={`sw${value.theme === t.id && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: t.id, photo: usingPhoto ? null : value.photo })} title={t.name}>
             <i style={{ background: t.swatch }} /><span>{t.name}</span>
           </button>
         ))}
-        <button className={`sw${usingPhoto ? " on" : ""}`} onClick={() => file.current?.click()} title="תמונה משלכם">📷<span>תמונה שלי</span></button>
+        <button className={`sw${usingPhoto ? " on" : ""}`} onClick={() => file.current?.click()} title="תמונה משלכם"><Ico n="camera" /><span>תמונה שלי</span></button>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) onChange({ ...value, photo: await toCoverJpeg(f) }); e.target.value = ""; }} />
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import Ico from "./Ico";
 
 export type CardData = { id: string; title: string; updated_at?: number; tracks: { title: string; icon: string | null; duration: number }[] };
 const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} ש׳` : `${Math.max(1, Math.round(s / 60))} דק׳`);
@@ -36,7 +37,7 @@ export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack, ba
         </div>
       </div>
       <div className="cardmeta"><span translate="no">{card.title}</span>{card.tracks.length > 0 && <small>{`${card.tracks.length === 1 ? "רצועה אחת" : `${card.tracks.length} רצועות`} · ${fmt(total)}`}</small>}</div>
-      {!noEdit && <a className="editlink" href={`/cards/${card.id}`}>✏️ עריכה: אייקונים, סדר וכריכה</a>}
+      {!noEdit && <a className="editlink" href={`/cards/${card.id}`}><Ico n="pencil" />עריכה: אייקונים, סדר וכריכה</a>}
       {footer}
     </div>
   );
