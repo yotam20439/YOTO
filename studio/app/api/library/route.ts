@@ -30,6 +30,8 @@ export async function GET(req: Request) {
   const asAbroad = admin && new URL(req.url).searchParams.get("abroad") === "1";
   const foreign = asAbroad || (!admin && (await hideHebrew()));
   const list = foreign ? all.filter((e) => !isHebrewContent(e as any)) : all;
+  // the five newest cards on the shelf get a "new" badge
+  const fresh = new Set([...list].filter((e) => !e.hidden).sort((a, b) => +new Date(b.created_at || 0) - +new Date(a.created_at || 0)).slice(0, 5).map((e) => e.id));
   const liked = await myLikes(u.id);
   kickStore(originOf(req));
   const kid = (await one("select kid_age from users where id=$1", [u.id]))?.kid_age;
@@ -49,7 +51,7 @@ export async function GET(req: Request) {
       kind: e.tracks?.length || (e.hasStored && !e.links?.length) ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
       hidden: e.hidden, links: admin ? e.links || [] : undefined,
-      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, reports: admin ? e.reports || 0 : undefined,
+      ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, fresh: fresh.has(e.id), reports: admin ? e.reports || 0 : undefined,
       preview: !!e.hasStored || !!(e.tracks?.[0]?.url && /^https?:\/\//.test(e.tracks[0].url) && !/youtu/.test(e.tracks[0].url)),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),

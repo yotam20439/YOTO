@@ -119,6 +119,7 @@ const SCHEMA = [
   // the site's own productions (narrated with ElevenLabs): their audio is never given back to make room
   `alter table library add column if not exists original boolean not null default false`,
   `alter table users add column if not exists weekly boolean not null default true`,
+  `alter table users add column if not exists newcards_at timestamptz`,
   // a link a parent sends to grandma: she records a story with no account, and the parent adds it to a card
   `create table if not exists invites (id text primary key, user_id text not null references users(id) on delete cascade,
      note text default '', created_at timestamptz default now(), expires_at timestamptz not null, uses int not null default 0)`,

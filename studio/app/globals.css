@@ -571,3 +571,8 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .wabtn:hover { background: #1ebe5b; }
 .wabtn.small { padding: 4px 12px; font-size: 13px; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
 .share.big { padding: 10px 16px; }
+
+/* "new" badge on the newest library cards */
+.pill.fresh { background: #ff5c8a; color: #fff; border-color: var(--ink); animation: freshpop 2.4s ease-in-out infinite; }
+@keyframes freshpop { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(2deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .pill.fresh { animation: none; } }

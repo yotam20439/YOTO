@@ -67,7 +67,7 @@ export function summaryText(r: UserReport): string {
     `${p.yoto.linked ? "חשבון Yoto מחובר." : "חשבון Yoto לא מחובר."} הודבקו ${s.linksPasted} קישורים, נוצרו ${s.cardsMade} כרטיסים${s.cardsFollowing ? `, ${s.cardsFollowing} מהם מתעדכנים לבד` : ""}.`,
     `בספרייה: ${s.shared} כרטיסים ששיתף/ה, ${s.addedFromLibrary} שהוסיף/ה, ${s.likes} שאהב/ה.`,
     s.invites || s.recordings ? `קישורי הקלטה: ${s.invites}, הקלטות שהתקבלו: ${s.recordings}.` : "",
-    `התראות: ${s.pushDevices ? `${s.pushDevices} מכשירים` : "לא הופעלו"}${r.notifications.weekly ? "" : ", הסיכום השבועי כבוי"}. מכשירים שזוהו: ${s.devices}.`,
+    `התראות: ${s.pushDevices ? `${s.pushDevices} מכשירים` : "לא הופעלו"}${r.notifications.weekly ? "" : ", ההתראה על כרטיסים חדשים כבויה"}. מכשירים שזוהו: ${s.devices}.`,
     p.country ? `מדינה אחרונה שזוהתה: ${p.country}.` : "",
     p.blocked ? "המשתמש/ת חסום/ה." : "",
   ];

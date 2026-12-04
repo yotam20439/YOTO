@@ -9,7 +9,7 @@ import { SEED_LINKS } from "./seedLinks";
 import Requests from "./Requests";
 import WhatsAppShare from "./WhatsAppShare";
 
-type Entry = { tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -253,7 +253,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
-                    {e.original ? <span className="pill pick">🎙️ הפקה שלנו</span> : e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
+                    {e.fresh && <span className="pill fresh">✨ חדש</span>}{e.original ? <span className="pill pick">🎙️ הפקה שלנו</span> : e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
                     {fits(e) && <span className="pill ok">👶 מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}

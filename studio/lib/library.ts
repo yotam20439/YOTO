@@ -9,7 +9,7 @@ import { isYouTube } from "./sources";
 import { ownerCard, storedOf, forget } from "./shelf-store";
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
-export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; ages?: string[] | null; tags?: string[] | null; pick?: boolean; original?: boolean; hasStored?: boolean; reports?: number };
+export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; created_at?: string; ages?: string[] | null; tags?: string[] | null; pick?: boolean; original?: boolean; hasStored?: boolean; reports?: number };
 
 /** YouTube content can't go on the shelf: YouTube's terms forbid downloading and redistributing it. */
 export const isYtUrl = (u: string) => /(^|\/\/|\.)(youtube\.com|youtu\.be|music\.youtube\.com)\b/i.test(String(u || ""));
@@ -70,7 +70,7 @@ export async function publishLinks(userId: string, title: string, about: string,
 }
 
 export async function listLibrary(text = "", withHidden = false): Promise<LibEntry[]> {
-  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, ages, tags, pick, original, (stored is not null and stored::text <> '[]') as has_stored, (select count(*)::int from library_reports r where r.entry_id=library.id) as reports from library ${withHidden ? "" : "where not hidden"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`);
+  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, created_at, ages, tags, pick, original, (stored is not null and stored::text <> '[]') as has_stored, (select count(*)::int from library_reports r where r.entry_id=library.id) as reports from library ${withHidden ? "" : "where not hidden"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`);
   const all = rows.map(row);
   // every word must appear somewhere: the name, the description, a track, or a source site (any case, any order)
   const words = text.toLowerCase().split(/\s+/).map((w) => w.replace(/^["'׳״]+|["'׳״]+$/g, "")).filter(Boolean);

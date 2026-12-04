@@ -66,7 +66,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
             <Row k="שפת האתר" v={p.lang === "en" ? "אנגלית" : p.lang === "he" ? "עברית" : "—"} />
             <Row k="גיל הילד/ה" v={p.kid_age || "—"} />
             <Row k="חשבון Yoto מחובר" v={yes(p.yoto.linked)} />
-            <Row k="סיכום שבועי בהתראה" v={yes(p.weekly)} />
+            <Row k="התראה על כרטיסים חדשים" v={yes(p.weekly)} />
             <Row k="מכשירים עם התראות" v={r.notifications.devices.length ? r.notifications.devices.map((d: any) => `${d.ua || "מכשיר"} (${when(d.created_at)})`).join(" · ") : "—"} />
             <Row k="תוכנת העזר" v={p.helper_seen ? `נראתה לאחרונה ${when(Number(p.helper_seen))}` : "לא הותקנה"} />
             <Row k="חסום/ה" v={yes(p.blocked)} />

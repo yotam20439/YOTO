@@ -39,9 +39,9 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         <label>🔔 התראות</label>
         <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
           <input type="checkbox" checked={wk} onChange={(e) => { setWk(e.target.checked); call("PATCH", { weekly: e.target.checked }); }} style={{ width: "auto" }} />
-          <span>פעם בשבוע, ביום חמישי: מה חדש בספרייה</span>
+          <span>כשנוספים כרטיסים חדשים לספרייה</span>
         </label>
-        <p className="muted small" style={{ margin: "4px 0 0" }}>רק אם הפעלתם התראות באתר, ורק בשבוע שבאמת נוספו כרטיסים.</p>
+        <p className="muted small" style={{ margin: "4px 0 0" }}>לכל היותר פעם ביום, בערב, ורק על כרטיסים שעוד לא ראיתם. צריך להפעיל התראות באתר (באייפון: אחרי ששומרים את האתר כאפליקציה במסך הבית).</p>
         <label>חשבון ה-Yoto</label>
         <p style={{ margin: "4px 0 0" }}>{yoto ? "✅ מחובר" : "❌ לא מחובר"} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}
