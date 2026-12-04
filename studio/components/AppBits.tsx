@@ -17,13 +17,23 @@ function b64ToBytes(s: string) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
+/** Where to unblock notifications, in words for this device. */
+function blockedHelp() {
+  if (isIOS()) return "ההתראות חסומות. באייפון: הגדרות ← התראות ← Yoto Studio ← לאפשר. אם האפליקציה נשמרה לפני שהכתובת התחלפה, מוחקים אותה ממסך הבית ושומרים מחדש מ-stud-yo.vercel.app.";
+  if (/android/i.test(navigator.userAgent)) return "ההתראות חסומות. באנדרואיד: לוחצים על המנעול ליד הכתובת (או בהגדרות האפליקציה) ← הרשאות ← התראות ← לאפשר.";
+  return "ההתראות חסומות בדפדפן. לוחצים על המנעול ליד הכתובת ← התראות ← לאפשר, ומרעננים.";
+}
+
 /** Asks the browser for permission (must run from a tap) and saves this device's subscription. */
-async function turnOn(): Promise<"on" | "off" | "blocked"> {
+async function turnOn(): Promise<"on" | "off" | "blocked" | "dismissed"> {
   try {
+    // the permission prompt first, while we're still inside the tap (Safari ignores it after other awaits)
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm === "denied") return "blocked";
+    if (perm !== "granted") return "dismissed";
     const { key } = await fetch("/api/push").then((r) => r.json());
     const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("/sw.js"));
     await navigator.serviceWorker.ready;
-    if ((await Notification.requestPermission()) !== "granted") return "blocked";
     const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
     const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON() }) });
     return r.ok ? "on" : "off";
@@ -36,10 +46,10 @@ async function turnOn(): Promise<"on" | "off" | "blocked"> {
  */
 export function NotifyPrompt() {
   const [show, setShow] = useState(false);
-  const [st, setSt] = useState<"" | "busy" | "on" | "blocked">("");
+  const [st, setSt] = useState<"" | "busy" | "on" | "blocked" | "dismissed" | "off">("");
   useEffect(() => {
     (async () => {
-      if (!pushable() || Notification.permission !== "default") return;
+      if (!pushable() || Notification.permission === "denied") return;
       try { if (Number(localStorage.getItem("ys_notify_later") || 0) > Date.now()) return; } catch {}
       const d = await fetch("/api/push").then((r) => r.json()).catch(() => ({}));
       if (d.key && !d.on) setShow(true);
@@ -53,9 +63,9 @@ export function NotifyPrompt() {
       <span className="big">🔔</span>
       <div>
         <b>רוצים לדעת כשיש כרטיסים חדשים?</b>
-        <span className="small muted">{st === "blocked" ? "ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר." : "התראה קצרה כשנוספים כרטיסים לספרייה וכשכרטיס שלכם מוכן. לכל היותר פעם ביום, ואפשר לכבות בכל רגע."}</span>
+        <span className="small muted">{st === "blocked" ? blockedHelp() : st === "dismissed" ? "לא אושר. לוחצים שוב על \"להפעיל\" ובוחרים \"אפשר\"." : st === "off" ? "משהו נכשל בהפעלה. אפשר לנסות שוב." : "התראה קצרה כשנוספים כרטיסים לספרייה וכשכרטיס שלכם מוכן. לכל היותר פעם ביום, ואפשר לכבות בכל רגע."}</span>
       </div>
-      {st !== "blocked" && <button className="btn primary sm" disabled={st === "busy"} onClick={async () => { setSt("busy"); const r = await turnOn(); setSt(r === "on" ? "on" : r === "blocked" ? "blocked" : ""); }}>{st === "busy" ? <span className="spin" /> : "להפעיל"}</button>}
+      {st !== "blocked" && <button className="btn primary sm" disabled={st === "busy"} onClick={async () => { setSt("busy"); setSt(await turnOn()); }}>{st === "busy" ? <span className="spin" /> : "להפעיל"}</button>}
       <button className="x" onClick={later} aria-label="לא עכשיו" title="לא עכשיו">✕</button>
     </div>
   );
@@ -77,11 +87,12 @@ export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס 
   }, []);
   async function on() {
     setSt("busy");
-    setSt(await turnOn());
+    const r = await turnOn();
+    setSt(r === "dismissed" ? "off" : r);
   }
   if (st === "loading" || st === "none") return null;
   if (st === "on") return compact ? null : <p className="small muted notify">🔔 ההתראות פועלות במכשיר הזה.</p>;
-  if (st === "blocked") return compact ? null : <p className="small muted notify">🔕 ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר.</p>;
+  if (st === "blocked") return compact ? null : <p className="small muted notify">🔕 {blockedHelp()}</p>;
   if (st === "ios") return compact ? null : <p className="small muted notify">🔔 באייפון אפשר לקבל התראות אחרי שמוסיפים את האתר למסך הבית (שיתוף ← "הוספה למסך הבית").</p>;
   return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" /> : label}</button>;
 }

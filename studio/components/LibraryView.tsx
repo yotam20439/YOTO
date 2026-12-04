@@ -248,14 +248,14 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <div className="gallery libgrid">
           {shown.map((e) => (
             <div key={e.id} className={e.hidden ? "libhidden" : ""}>
-            <FlipCard noEdit coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
+            <FlipCard noEdit badge={e.fresh ? "✨ חדש" : undefined} coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
               card={{ id: e.id, title: e.title, tracks: e.tracks }}
               emptyBack={e.kind === "links" ? <p className="small" style={{ opacity: .85 }}>הכרטיס נבנה מהמקורות האלה, ותוכלו לבחור את הרצועות לפני שהוא נוצר:<br /><b dir="ltr">{e.sources.join(" · ")}</b></p> : null}
               footer={
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
-                    {e.fresh && <span className="pill fresh">✨ חדש</span>}{e.original ? <span className="pill pick">🎙️ הפקה שלנו</span> : e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
+                    {e.original ? <span className="pill pick">🎙️ הפקה שלנו</span> : e.pick && <span className="pill pick">⭐ בחירה שלנו</span>}
                     {fits(e) && <span className="pill ok">👶 מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב">▶️ יוטיוב</span>}

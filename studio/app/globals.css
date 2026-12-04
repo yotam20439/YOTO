@@ -84,7 +84,7 @@ html[dir=ltr] .step::before { right: auto; left: -50%; }
 .flip { perspective: 1200px; cursor: pointer; aspect-ratio: 638 / 1011; }
 .flip .inner { position: relative; width: 100%; height: 100%; transition: transform .8s cubic-bezier(.2, .8, .2, 1); transform-style: preserve-3d; }
 .flip.on .inner { transform: rotateY(180deg); }
-.flip .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 30px rgba(40, 20, 0, .18); }
+.flip .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; overflow: hidden; overflow: clip; box-shadow: 0 14px 30px rgba(40, 20, 0, .18); }
 .flip .front img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
 .flip .back { transform: rotateY(180deg); background: #221d30; color: #fff; padding: 14px 12px; display: flex; flex-direction: column; }
 .flip .back h4 { margin: 0 0 8px; font-size: 15px; }
@@ -573,8 +573,9 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .share.big { padding: 10px 16px; }
 
 /* "new" badge on the newest library cards */
-.pill.fresh { background: #ff5c8a; color: #fff; border-color: var(--ink); animation: freshpop 2.4s ease-in-out infinite; }
-@keyframes freshpop { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(2deg) scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .pill.fresh { animation: none; } }
+/* "new" ribbon on the cover of the newest library cards */
+.coverbadge { position: absolute; top: 9px; left: -33px; z-index: 2; width: 112px; text-align: center; transform: rotate(-45deg); background: #ff5c8a; color: #fff; font-weight: 900; font-size: 11.5px; letter-spacing: .2px; padding: 3px 0; border-top: 2px solid #fff; border-bottom: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.3); pointer-events: none; animation: freshglow 2.4s ease-in-out infinite; }
+@keyframes freshglow { 0%, 100% { background: #ff5c8a; } 50% { background: #ff7aa1; } }
+@media (prefers-reduced-motion: reduce) { .coverbadge { animation: none; } }
 
 .notifyask .big { font-size: 34px; text-align: center; }

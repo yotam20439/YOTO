@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 export type CardData = { id: string; title: string; updated_at?: number; tracks: { title: string; icon: string | null; duration: number }[] };
 const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} ש׳` : `${Math.max(1, Math.round(s / 60))} דק׳`);
 
-export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack }: { card: CardData; coverSrc?: string; footer?: ReactNode; noEdit?: boolean; emptyBack?: ReactNode }) {
+export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack, badge }: { card: CardData; coverSrc?: string; footer?: ReactNode; noEdit?: boolean; emptyBack?: ReactNode; badge?: ReactNode }) {
   const [on, setOn] = useState(false);
   const [noCover, setNoCover] = useState(false);
   const total = card.tracks.reduce((s, t) => s + (t.duration || 0), 0);
@@ -18,6 +18,7 @@ export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack }: 
             ) : (
               <img src={coverSrc || `/api/img/cover/${card.id}?v=${card.updated_at || 0}`} alt={card.title} onError={() => setNoCover(true)} />
             )}
+            {badge && <div className="coverbadge">{badge}</div>}
             <div className="hint">לחצו כדי להפוך ↻</div>
           </div>
           <div className="face back">

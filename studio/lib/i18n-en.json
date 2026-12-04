@@ -715,5 +715,10 @@
 "להפעיל": "Turn on",
 "מעולה, ההתראות פועלות!": "Great, notifications are on!",
 "נעדכן כשיש כרטיסים חדשים בספרייה וכשכרטיס שלכם מוכן.": "We'll let you know about new library cards and when your card is ready.",
-"ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר.": "Notifications are blocked in the browser. You can allow them in the site settings."
+"ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר.": "Notifications are blocked in the browser. You can allow them in the site settings.",
+"ההתראות חסומות. באייפון: הגדרות ← התראות ← Yoto Studio ← לאפשר. אם האפליקציה נשמרה לפני שהכתובת התחלפה, מוחקים אותה ממסך הבית ושומרים מחדש מ-stud-yo.vercel.app.": "Notifications are blocked. On iPhone: Settings → Notifications → Yoto Studio → Allow. If you saved the app before the address changed, remove it from the Home Screen and save it again from stud-yo.vercel.app.",
+"ההתראות חסומות. באנדרואיד: לוחצים על המנעול ליד הכתובת (או בהגדרות האפליקציה) ← הרשאות ← התראות ← לאפשר.": "Notifications are blocked. On Android: tap the lock next to the address (or the app's settings) → Permissions → Notifications → Allow.",
+"ההתראות חסומות בדפדפן. לוחצים על המנעול ליד הכתובת ← התראות ← לאפשר, ומרעננים.": "Notifications are blocked in the browser. Click the lock next to the address → Notifications → Allow, then refresh.",
+"לא אושר. לוחצים שוב על \"להפעיל\" ובוחרים \"אפשר\".": "Not allowed yet. Tap \"Turn on\" again and choose \"Allow\".",
+"משהו נכשל בהפעלה. אפשר לנסות שוב.": "Something went wrong. Please try again."
 }
