@@ -5,6 +5,7 @@ import { internalSecret } from "./auth";
 import { isAge } from "./ages";
 import { isTag } from "./tags";
 import { splitScript, MAX_SEG, type Segment } from "./script";
+import { siteUrl } from "@/lib/site";
 export { splitScript };
 
 /**
@@ -116,7 +117,7 @@ export async function listOriginals(): Promise<any[]> {
 
 /** Starts (or continues) reading the parts that have no audio yet, in the background. */
 export function kickOriginal(origin: string, id: string) {
-  const base = (process.env.APP_URL || origin).replace(/\/$/, "");
+  const base = siteUrl(origin);
   after(async () => {
     try { await fetch(`${base}/api/admin/studio/${id}/run`, { method: "POST", headers: { "x-internal": internalSecret() }, signal: AbortSignal.timeout(8000) }); } catch {}
   });

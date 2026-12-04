@@ -4,6 +4,7 @@ import path from "path";
 import { q, one } from "./db";
 import * as yoto from "./yoto";
 import { internalSecret } from "./auth";
+import { siteUrl } from "@/lib/site";
 
 /**
  * Library cards keep their own copy of the audio in Vercel Blob (private), so a friend's card is built from
@@ -144,7 +145,7 @@ export async function saveNext(): Promise<boolean> {
 /** Starts (or continues) saving waiting entries in the background. */
 export function kickStore(origin: string) {
   if (!storeAvailable()) return;
-  const base = (process.env.APP_URL || origin).replace(/\/$/, "");
+  const base = siteUrl(origin);
   after(async () => {
     const busy = await one("select 1 from library where store_state='saving' and store_at > $1 limit 1", [Date.now() - STALE_MS]);
     const waiting = await one("select 1 from library where not hidden and store_state='pending' limit 1");

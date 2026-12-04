@@ -6,9 +6,10 @@ import { isConnected } from "@/lib/yoto";
 import Top from "@/components/Top";
 import Auth from "@/components/Auth";
 import CardLanding from "@/components/CardLanding";
+import { siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
-const base = () => (process.env.APP_URL || "https://yoto-studio.vercel.app").replace(/\/$/, "");
+const base = () => siteUrl("https://stud-yo.vercel.app");
 const parse = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
 
 async function entry(id: string) {

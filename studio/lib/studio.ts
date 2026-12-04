@@ -5,6 +5,7 @@ import { isTag } from "./tags";
 import { finalTracks, parse, jl, syncEntry, audioFrom, iconFor, mp3Seconds, type OTrack } from "./originals";
 import { VOICES, MODELS } from "./originals";
 import { mixOpts } from "./mix";
+import { siteUrl } from "@/lib/site";
 
 /**
  * The studio's building blocks around productions:
@@ -13,7 +14,7 @@ import { mixOpts } from "./mix";
  *  - series: one library card that grows by an episode at a time. Families who add it get a card that follows
  *    the series' own podcast feed, so every new episode reaches their player by itself.
  */
-const base = () => (process.env.APP_URL || "https://yoto-studio.vercel.app").replace(/\/$/, "");
+const base = () => siteUrl("https://stud-yo.vercel.app");
 const str = (v: any, n: number) => String(v ?? "").trim().slice(0, n);
 
 export async function adminId(): Promise<string> {

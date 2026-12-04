@@ -4,6 +4,7 @@ import { createInvite, myInvites, myRecordings } from "@/lib/invites";
 import { overLimit } from "@/lib/limits";
 import { track } from "@/lib/track";
 import { q } from "@/lib/db";
+import { siteUrl } from "@/lib/site";
 
 /** My recording links and the recordings waiting for me. */
 export async function GET() {
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const id = await createInvite(u.id, String(b.note || ""));
   await track("invite_create", { userId: u.id });
-  return json({ id, url: `${(process.env.APP_URL || originOf(req)).replace(/\/$/, "")}/r/${id}` });
+  return json({ id, url: `${siteUrl(originOf(req))}/r/${id}` });
 }
 
 /** Stop a link from working. */
