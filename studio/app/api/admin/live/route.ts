@@ -16,7 +16,7 @@ export async function GET() {
     if (!r.user_id) { guests++; if (r.country) guestFrom[r.country] = (guestFrom[r.country] || 0) + 1; continue; }
     if (seen.has(r.user_id)) continue;
     seen.add(r.user_id);
-    people.push({ name: r.name, email: r.email, path: r.path, mobile: !!r.mobile, lang: r.lang, country: r.country || null, ago: Number(r.ago), me: r.user_id === u.id });
+    people.push({ id: r.user_id, name: r.name, email: r.email, path: r.path, mobile: !!r.mobile, lang: r.lang, country: r.country || null, ago: Number(r.ago), me: r.user_id === u.id });
   }
   return json({ people, guests, guestFrom, at: Date.now() });
 }

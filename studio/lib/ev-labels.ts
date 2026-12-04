@@ -1,0 +1,10 @@
+/** What each tracked event means, in the admin's words. */
+export const EV_LABEL: Record<string, string> = {
+  pageview: "צפייה בעמוד", signup: "נרשם/ה", login: "התחבר/ה", yoto_connect: "חיבר/ה Yoto",
+  job_create: "הדביק/ה קישורים", job_approve: "אישר/ה כרטיס", card_done: "כרטיס נוצר", card_edit: "ערך/ה כרטיס", card_delete: "מחק/ה כרטיס",
+  library_share: "שיתף/ה בספרייה", library_add: "הוסיף/ה מהספרייה", library_like: "אהב/ה כרטיס ❤️", helper_download: "הוריד/ה את תוכנת העזר",
+  yt_alternatives: "חיפש/ה חלופה ליוטיוב", job_cancel: "ביטל/ה הכנת כרטיס", job_auto: "כרטיס התעדכן לבד", card_follow: "הפעיל/ה עדכון אוטומטי",
+  follow_round: "בדיקת פרקים חדשים", invite_create: "יצר/ה קישור הקלטה", invite_recording: "התקבלה הקלטה מסבא/סבתא",
+  library_report: "דיווח/ה על כרטיס", library_request: "ביקש/ה תוכן", library_request_done: "בקשה טופלה",
+  password_recover: "ביקש/ה לשחזר סיסמה", password_reset: "החליף/ה סיסמה", push_on: "הפעיל/ה התראות",
+};
