@@ -203,6 +203,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
               <p className="small muted">מכל ה-1GB, עד {mb(st.budget)}MB לכרטיסי הספרייה; השאר נשאר פנוי לקבצים שחברים מעלים מהטלפון.</p>
               <div className="frow"><span>ספרייה: {mb(st.used)}MB מתוך {mb(st.budget)}MB</span><div className="bar"><i style={{ width: `${Math.min(100, (st.used / st.budget) * 100)}%` }} /></div><b>{Math.round((st.used / st.budget) * 100)}%</b></div>
               {st.total && <div className="frow"><span>כל האחסון: {mb(st.total.bytes)}MB מתוך 1GB</span><div className="bar"><i style={{ width: `${Math.min(100, (st.total.bytes / st.limit) * 100)}%` }} /></div><b>{st.total.files} קבצים</b></div>}
+              {st.total?.folders && <p className="small" style={{ margin: "6px 0" }}>{"מה תופס מקום: "}{Object.entries(st.total.folders).sort((a: any, b: any) => b[1].bytes - a[1].bytes).map(([f, v]: any) => `${({ library: "📚 עותקי ספרייה", u: "📤 קבצים שמשתמשים מעלים", inv: "👵 הקלטות סבא וסבתא", uploads: "📤 העלאות בתהליך", backups: "💾 גיבויים", originals: "🎙️ הפקות מקור", studio: "🎵 רקעים וקבצי סטודיו" } as Record<string, string>)[f] || f} ${mb(v.bytes)}MB`).join(" · ")}</p>}
               <p className="small">✅ שמורים: {st.by.saved?.n || 0} · ⏳ בתור: {(st.by.pending?.n || 0) + (st.by.saving?.n || 0)} · 📦 לא נכנסו: {st.by.full?.n || 0} · ⚠️ נכשלו: {st.by.error?.n || 0}</p>
               {st.errors.map((e: any, i: number) => <p key={i} className="muted small">⚠️ {e.title}: {e.store_error}</p>)}
               <StoreRetry />

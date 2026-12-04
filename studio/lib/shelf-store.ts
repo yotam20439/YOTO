@@ -158,22 +158,27 @@ export function kickStore(origin: string) {
 export const STORE_LIMIT = 1024 * 1024 * 1024; // the free plan's whole store
 
 /** Everything in the store right now (library copies + friends' uploads in progress). */
-async function storeTotal(): Promise<{ bytes: number; files: number } | null> {
+async function storeTotal(): Promise<{ bytes: number; files: number; folders: Record<string, { bytes: number; files: number }> } | null> {
   try {
     if (localDir()) {
       const names = await fs.readdir(localDir()).catch(() => [] as string[]);
-      let bytes = 0;
-      for (const n of names) bytes += (await fs.stat(path.join(localDir(), n))).size;
-      return { bytes, files: names.length };
+      let bytes = 0; const folders: Record<string, { bytes: number; files: number }> = {};
+      for (const n of names) { const s = (await fs.stat(path.join(localDir(), n))).size; bytes += s; const f = n.split("_")[0] || "other"; folders[f] = { bytes: (folders[f]?.bytes || 0) + s, files: (folders[f]?.files || 0) + 1 }; }
+      return { bytes, files: names.length, folders };
     }
     const { list } = await import("@vercel/blob");
     let bytes = 0, files = 0, cursor: string | undefined;
+    const folders: Record<string, { bytes: number; files: number }> = {};
     do {
       const r = await list({ cursor, limit: 1000 });
-      for (const b of r.blobs) { bytes += b.size; files++; }
+      for (const b of r.blobs) {
+        bytes += b.size; files++;
+        const f = b.pathname.includes("/") ? b.pathname.split("/")[0] : "other";
+        folders[f] = { bytes: (folders[f]?.bytes || 0) + b.size, files: (folders[f]?.files || 0) + 1 };
+      }
       cursor = r.hasMore ? r.cursor : undefined;
     } while (cursor);
-    return { bytes, files };
+    return { bytes, files, folders };
   } catch (e) { console.error("store total", e); return null; }
 }
 
