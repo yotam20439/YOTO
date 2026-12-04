@@ -5,6 +5,7 @@ import { q, one } from "./db";
 import * as yoto from "./yoto";
 import { internalSecret } from "./auth";
 import { siteUrl } from "@/lib/site";
+import { r2Ready, r2Put, r2Get, r2Del, r2Check } from "./r2";
 
 /**
  * Library cards keep their own copy of the audio in Vercel Blob (private), so a friend's card is built from
@@ -12,7 +13,8 @@ import { siteUrl } from "@/lib/site";
  * The free plan has 1GB for the whole store and friends' uploads pass through it too, so the shelf keeps under a budget;
  * a card that doesn't fit stays "full" and is copied from the creator's Yoto card instead.
  */
-export const BUDGET = Number(process.env.LIBRARY_STORE_MB || 600) * 1024 * 1024;
+// in Vercel Blob the shelf shares the free 1GB, so it keeps to 600MB; in Cloudflare R2 (10GB free) it can take 9GB
+export const BUDGET = Number(process.env.LIBRARY_STORE_MB || (r2Ready() ? 9000 : 600)) * 1024 * 1024;
 const STALE_MS = 8 * 60_000;
 const SLICE_MS = 240_000;
 
@@ -23,6 +25,12 @@ const localDir = () => process.env.LOCAL_BLOB_DIR || "";
 export const storeAvailable = () => !!(process.env.BLOB_READ_WRITE_TOKEN || localDir());
 
 export async function put(name: string, buf: Buffer, contentType: string): Promise<string> {
+  // the library's copies go to R2 when it's connected
+  if (r2Ready() && name.startsWith("library/")) {
+    const key = name.replace(/(\.[a-z0-9]+)?$/i, (x) => `-${Math.random().toString(36).slice(2, 10)}${x}`);
+    await r2Put(key, buf, contentType);
+    return "r2:" + key;
+  }
   if (localDir()) {
     const p = path.join(localDir(), name.replace(/[^\w.-]/g, "_"));
     await fs.mkdir(localDir(), { recursive: true });
@@ -36,6 +44,7 @@ export async function put(name: string, buf: Buffer, contentType: string): Promi
 
 export async function readStored(p: string): Promise<Buffer> {
   if (p.startsWith("local:")) return fs.readFile(path.join(localDir(), p.slice(6)));
+  if (p.startsWith("r2:")) return r2Get(p.slice(3));
   const { get } = await import("@vercel/blob");
   const f = await get(p, { access: "private" });
   if (!f?.stream) throw new Error("העותק השמור של הרצועה לא נמצא");
@@ -46,6 +55,7 @@ export async function drop(paths: string[]) {
   for (const p of paths) {
     try {
       if (p.startsWith("local:")) await fs.unlink(path.join(localDir(), p.slice(6)));
+      else if (p.startsWith("r2:")) await r2Del(p.slice(3));
       else { const { del } = await import("@vercel/blob"); await del(p); }
     } catch (e) { console.error("shelf drop", p, e); }
   }
@@ -125,9 +135,41 @@ export async function trim() {
 }
 
 /** Saves the next waiting entry; returns whether more are waiting. One entry per call keeps each call short. */
+/** Once R2 is connected: moves one card's copy from Vercel Blob to R2 per call, and gives "didn't fit" cards another chance. */
+async function moveOneToR2(): Promise<boolean> {
+  if (!r2Ready()) return false;
+  await q("update library set store_state='pending' where store_state='full' and not hidden");
+  const r = await one(`select id, stored from library where store_state='saved' and stored is not null
+      and exists (select 1 from jsonb_array_elements(stored) s where not (s->>'path' like 'r2:%' or s->>'path' like 'local:%')) limit 1`);
+  if (!r) return false;
+  const old = storedOf(r);
+  const moved: Stored[] = [];
+  try {
+    for (const s of old) {
+      if (s.path.startsWith("r2:") || s.path.startsWith("local:")) { moved.push(s); continue; }
+      const buf = await readStored(s.path);
+      const key = `library/${r.id}/${s.path.split("/").pop()}`;
+      await r2Put(key, buf, /\.m4a$/i.test(key) ? "audio/mp4" : /\.ogg$/i.test(key) ? "audio/ogg" : "audio/mpeg");
+      moved.push({ ...s, path: "r2:" + key });
+    }
+  } catch (e) {
+    console.error("move to r2", r.id, e);
+    await drop(moved.filter((m) => !old.some((o) => o.path === m.path)).map((m) => m.path));
+    // couldn't read the old copy: copy the card again from Yoto (straight into R2); saveOne drops the old files
+    await q("update library set store_state='pending' where id=$1", [r.id]);
+    return true;
+  }
+  await q("update library set stored=$2 where id=$1", [r.id, JSON.stringify(moved)]);
+  await drop(old.filter((o) => !moved.some((m) => m.path === o.path)).map((o) => o.path));
+  return true;
+}
+export const r2Waiting = async () => r2Ready() && !!(await one(`select 1 from library where store_state='saved' and stored is not null
+  and exists (select 1 from jsonb_array_elements(stored) s where not (s->>'path' like 'r2:%' or s->>'path' like 'local:%')) limit 1`));
+
 export async function saveNext(): Promise<boolean> {
   if (!storeAvailable()) return false;
   await trim();
+  if (await moveOneToR2().catch(() => false)) return true;
   const now = Date.now();
   const r = await one(`update library set store_state='saving', store_at=$1
      where id = (select id from library where not hidden and (store_state='pending' or (store_state='saving' and store_at < $2))
@@ -150,7 +192,7 @@ export function kickStore(origin: string) {
     const busy = await one("select 1 from library where store_state='saving' and store_at > $1 limit 1", [Date.now() - STALE_MS]);
     const waiting = await one("select 1 from library where not hidden and store_state='pending' limit 1");
     const orphan = await one("select 1 from library where (hidden and stored is not null) or (not hidden and tracks is null and yoto_card is null and links is not null and coalesce(links_checked,0)=0) limit 1");
-    if (busy || (!waiting && !orphan && (await usedBytes()) <= BUDGET)) return;
+    if (busy || (!waiting && !orphan && !(await r2Waiting()) && (await usedBytes()) <= BUDGET)) return;
     try { await fetch(`${base}/api/library/store`, { method: "POST", headers: { "x-internal": internalSecret() }, signal: AbortSignal.timeout(8000) }); } catch {}
   });
 }
@@ -188,5 +230,6 @@ export async function storeStats() {
   for (const r of rows) by[r.s || "none"] = { n: Number(r.n), b: Number(r.b) };
   const errors = await q("select title, store_error from library where not hidden and store_state='error' order by updated_at desc limit 5");
   const total = storeAvailable() ? await storeTotal() : null;
-  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable(), total, limit: STORE_LIMIT };
+  const r2 = r2Ready() ? { error: await r2Check(), waiting: Number((await one(`select count(*) as n from library where store_state='saved' and stored is not null and exists (select 1 from jsonb_array_elements(stored) s where not (s->>'path' like 'r2:%' or s->>'path' like 'local:%'))`))?.n || 0), moved: Number((await one(`select count(*) as n from library where store_state='saved' and stored is not null and not exists (select 1 from jsonb_array_elements(stored) s where not (s->>'path' like 'r2:%'))`))?.n || 0) } : null;
+  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable(), total, limit: STORE_LIMIT, r2 };
 }
