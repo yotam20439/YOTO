@@ -13,6 +13,8 @@ import HealthPanel from "@/components/HealthPanel";
 import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
 import Ico from "@/components/Ico";
+import { q } from "@/lib/db";
+import { SUMMARY_HOURS } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "אדמין – Yoto Studio", robots: { index: false, follow: false } };
@@ -41,6 +43,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const { kpi, users, back, days, fun, pages, hosts, sources, jobs, errors, failedLinks, stuckJobs, hostOk, lib, favs, loved, libAdds, ret, people } = S;
   const recent = await S.recent(views);
   const st = await storeStats();
+  const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
 
   const maxD = Math.max(1, ...days.map((d) => Math.max(n(d.v), n(d.c))));
@@ -63,6 +66,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
 
         <LiveNow />
         <HealthPanel />
+        <div className="panel" id="notes">
+          <h3><Ico n="bell" />התראות<Tip text={`התראות האדמין לא נשלחות מיד: הן נאספות ונשלחות לטלפון כסיכום אחד ${SUMMARY_HOURS.map((h) => h + ":00").join(", ")}. כאן רואים את כולן, גם את אלה שעוד מחכות לסיכום הבא.`} /></h3>
+          {notes.length ? <table className="tbl"><tbody>{notes.map((r, i) => (
+            <tr key={i}><td className="small muted" style={{ whiteSpace: "nowrap" }}>{when(r.at)}</td><td><b dir="auto">{r.title}</b>{r.body ? <div className="small muted" dir="auto">{r.body}</div> : null}</td><td className="small muted">{r.sent ? "נשלח" : "בסיכום הבא"}</td></tr>
+          ))}</tbody></table> : <p className="muted small">אין התראות.</p>}
+        </div>
 
         <div className="kpis">
           <div className="kpi c1"><Tip text="כמה אנשים שונים פתחו עמוד באתר היום (לפי שעון ישראל). כל דפדפן נספר פעם אחת, כך שמי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים. בוטים ומנועי חיפוש לא נספרים." /><b>{n(kpi.v1)}</b><span>מבקרים היום</span></div>

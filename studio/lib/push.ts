@@ -48,11 +48,46 @@ export async function notify(userId: string, n: Note) {
   return sent;
 }
 
-/** To the site's owner(s): someone's card didn't work. */
-export async function notifyAdmins(n: Note) {
+async function pushAdmins(n: Note) {
   const emails = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
   if (!emails.length) return;
   for (const u of await q("select id from users where lower(email) = any($1)", [emails])) await notify(u.id, n);
+}
+
+/**
+ * Something the site's owner should hear about. It isn't pushed right away: it waits for the next summary,
+ * three times a day (Israel time), so the admin's phone isn't buzzing all day. The admin page lists them too.
+ */
+export async function notifyAdmins(n: Note) {
+  await q("insert into admin_notes(title, body, url) values($1,$2,$3)", [n.title.slice(0, 120), (n.body || "").slice(0, 300), n.url || "/admin"]);
+}
+
+export const SUMMARY_HOURS = [9, 14, 20];
+
+/** Sends the waiting notes as one summary, once per slot. Runs from site visits and the daily jobs. */
+export async function adminSummary(force = false) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", hourCycle: "h23" })
+    .formatToParts(new Date()).map((p) => [p.type, p.value]));
+  const hour = Number(parts.hour);
+  const passed = SUMMARY_HOURS.filter((h) => h <= hour);
+  let slot: number;
+  if (passed.length) slot = Number(`${parts.year}${parts.month}${parts.day}`) * 100 + passed[passed.length - 1];
+  else { const y = new Date(Date.now() - 86400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }).replace(/-/g, ""); slot = Number(y) * 100 + SUMMARY_HOURS[SUMMARY_HOURS.length - 1]; }
+  if (!force) {
+    const gate = await one(`insert into kv(k,v) values('admin_summary',$1) on conflict (k) do update set v=$1 where kv.v < $1 returning v`, [slot]);
+    if (!gate) return 0;
+  }
+  const notes = await q("update admin_notes set sent=true where not sent returning title, body, url, at");
+  if (!notes.length) return 0;
+  const groups = new Map<string, { n: number; body: string }>();
+  for (const r of notes.sort((a, b) => +new Date(a.at) - +new Date(b.at))) {
+    const g = groups.get(r.title);
+    if (g) { g.n++; g.body = r.body; } else groups.set(r.title, { n: 1, body: r.body });
+  }
+  const lines = [...groups].map(([t, g]) => g.n > 1 ? `${t} ×${g.n}` : `${t}: ${g.body || ""}`.slice(0, 110));
+  const body = lines.slice(0, 6).join("\n") + (lines.length > 6 ? `\nועוד ${lines.length - 6}…` : "");
+  await pushAdmins({ title: `📋 סיכום אדמין · ${notes.length} ${notes.length === 1 ? "עדכון" : "עדכונים"}`, body, url: "/admin#notes", tag: "admin-summary" });
+  return notes.length;
 }
 
 /** Tell the admin once per job that it went wrong, with who and why. */

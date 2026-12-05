@@ -25,6 +25,7 @@ export async function GET(req: Request) {
 
 async function run(req: Request) {
   const origin = new URL(req.url).origin;
+  await (await import("@/lib/push")).adminSummary().catch((e) => console.error("admin summary", e));
   await q("insert into kv(k,v) values('cron_ok',$1) on conflict (k) do update set v=$1", [Date.now()]);
   // keeping data only as long as the privacy page says
   await q("delete from events where type='login_fail' and ts < now() - interval '30 days'").catch(() => {});

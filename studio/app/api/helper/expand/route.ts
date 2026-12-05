@@ -8,7 +8,8 @@ import { kick } from "@/lib/kick";
 export async function POST(req: Request) {
   const u = await helperUser(req);
   if (!u) return fail("bad key", 401);
-  const { sourceId, label, entries } = await req.json();
+  const { sourceId, label, entries } = await req.json().catch(() => ({}));
+  if (!sourceId) return fail("empty request", 400);
   const s = await one("select s.* from sources s join jobs j on j.id=s.job_id where s.id=$1 and j.user_id=$2", [sourceId, u.id]);
   if (!s) return fail("not found", 404);
   const list = (Array.isArray(entries) ? entries : [])

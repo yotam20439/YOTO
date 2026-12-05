@@ -9,6 +9,7 @@ export async function GET(req: Request) {
   const auth = req.headers.get("authorization") || "";
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || req.headers.get("x-internal") === internalSecret();
   if (!ok) return new Response("unauthorized", { status: 401 });
+  await (await import("@/lib/push")).adminSummary().catch((e) => console.error("admin summary", e));
   const sent = await weeklyDigest().catch((e) => { console.error("newcards", e); return -1; });
   return Response.json({ sent });
 }

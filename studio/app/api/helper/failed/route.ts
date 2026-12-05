@@ -6,7 +6,7 @@ import { kick } from "@/lib/kick";
 export async function POST(req: Request) {
   const u = await helperUser(req);
   if (!u) return fail("bad key", 401);
-  const { itemId, sourceId, error } = await req.json();
+  const { itemId, sourceId, error } = await req.json().catch(() => ({}));
   const msg = String(error || "ההורדה נכשלה").slice(0, 300);
   if (itemId) {
     const it = await one("select i.* from items i join jobs j on j.id=i.job_id where i.id=$1 and j.user_id=$2", [itemId, u.id]);

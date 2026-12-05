@@ -7,6 +7,9 @@ const NEW = "stud-yo.vercel.app";
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase();
   if (!OLD.has(host)) return NextResponse.next();
+  // The PC helper has the address it was downloaded from baked in. A redirect can make it resend a POST without its body,
+  // so its calls are answered right here instead of being sent on (it signs in with its key, not a cookie).
+  if (req.nextUrl.pathname.startsWith("/api/helper")) return NextResponse.next();
   const url = new URL(req.nextUrl.pathname + req.nextUrl.search, `https://${NEW}`);
   return NextResponse.redirect(url, 308);
 }

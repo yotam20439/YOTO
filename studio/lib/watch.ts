@@ -23,6 +23,8 @@ export async function watch() {
   if (!gate) return;
   // once: a first shelf of English cards for visitors from abroad
   await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
+  // the admin's summary of alerts, three times a day
+  await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now
   await (await import("./studio")).publishDue().catch((e) => console.error("publish due", e));
   // 1. the daily job (new episodes, cleanup, backup) should run every morning at 6:30
