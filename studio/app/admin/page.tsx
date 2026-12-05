@@ -13,6 +13,7 @@ import HealthPanel from "@/components/HealthPanel";
 import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
 import Ico from "@/components/Ico";
+import AdminTabs from "@/components/AdminTabs";
 import { q } from "@/lib/db";
 import { SUMMARY_HOURS } from "@/lib/push";
 
@@ -44,6 +45,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const recent = await S.recent(views);
   const st = await storeStats();
   const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
+  const waiting = notes.filter((r: any) => !r.sent).length;
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
 
   const maxD = Math.max(1, ...days.map((d) => Math.max(n(d.v), n(d.c))));
@@ -64,16 +66,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           <Tip text="כברירת מחדל העמוד לא סופר את החשבון שלך ואף דפדפן שהתחברת ממנו אי פעם, כדי שהבדיקות שלך לא ינפחו את המספרים." />
         </p>
 
-        <LiveNow />
-        <HealthPanel />
-        <div className="panel" id="notes">
-          <h3><Ico n="bell" />התראות<Tip text={`התראות האדמין לא נשלחות מיד: הן נאספות ונשלחות לטלפון כסיכום אחד ${SUMMARY_HOURS.map((h) => h + ":00").join(", ")}. כאן רואים את כולן, גם את אלה שעוד מחכות לסיכום הבא.`} /></h3>
-          {notes.length ? <table className="tbl"><tbody>{notes.map((r, i) => (
-            <tr key={i}><td className="small muted" style={{ whiteSpace: "nowrap" }}>{when(r.at)}</td><td><b dir="auto">{r.title}</b>{r.body ? <div className="small muted" dir="auto">{r.body}</div> : null}</td><td className="small muted">{r.sent ? "נשלח" : "בסיכום הבא"}</td></tr>
-          ))}</tbody></table> : <p className="muted small">אין התראות.</p>}
-        </div>
-
-        <div className="kpis">
+        <AdminTabs tabs={[
+          { id: "overview", label: "סקירה", icon: "sparkle", pane: <>
+            <div className="kpis">
           <div className="kpi c1"><Tip text="כמה אנשים שונים פתחו עמוד באתר היום (לפי שעון ישראל). כל דפדפן נספר פעם אחת, כך שמי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים. בוטים ומנועי חיפוש לא נספרים." /><b>{n(kpi.v1)}</b><span>מבקרים היום</span></div>
           <div className="kpi c2"><Tip text="אנשים שונים שביקרו בשבוע האחרון. מי שחזר כמה פעמים נספר פעם אחת." /><b>{n(kpi.v7)}</b><span>מבקרים ב-7 ימים</span></div>
           <div className="kpi c3"><Tip text="אנשים שונים שביקרו בחודש האחרון. &quot;צפיות&quot; סופר כל פתיחה של עמוד, ו&quot;מהטלפון&quot; אומר כמה מהמבקרים הגיעו מטלפון." /><b>{n(kpi.v30)}</b><span>מבקרים ב-30 יום</span><small>{n(kpi.pv30)} צפיות · {pct(n(kpi.mob30), n(kpi.v30))}% מהטלפון</small></div>
@@ -93,9 +88,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             );
           })()}
         </div>
-
-        <div className="grid2">
-          <div className="panel">
+            <LiveNow />
+            <div className="grid2">
+<div className="panel">
             <h3>מבקרים וכרטיסים ב-14 הימים האחרונים<Tip text="לכל יום שתי עמודות: מבקרים שונים (סגול) וכרטיסים שנוצרו (ירוק). מעבר עם העכבר על יום מראה את המספרים. קפיצה ביום מסוים היא בדרך כלל אחרי ששלחת למישהו קישור." /></h3>
             <div className="bars">
               {days.map((d) => (
@@ -111,7 +106,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             </div>
             <p className="small muted legend"><i className="lg v" /> מבקרים <i className="lg c" /> כרטיסים</p>
           </div>
-          <div className="panel">
+<div className="panel">
             <h3>משפך<Tip text="השורה הראשונה היא כל מי שביקר ב-30 יום. מהשורה השנייה והלאה עוקבים אחרי אותם אנשים בלבד: מי שנרשם ב-30 הימים האחרונים, וכמה מהם הגיעו לכל שלב. השלב שבו המספר נופל הכי חזק הוא המקום שכדאי לשפר. למשל, הרבה נרשמו ומעט חיברו Yoto אומר שהחיבור מבלבל." /></h3>
             {funnel.map(([label, v], i) => (
               <div key={label} className="frow">
@@ -121,17 +116,18 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
               </div>
             ))}
           </div>
+</div>
+          </> },
+          { id: "issues", label: "תקלות", icon: "warn", badge: waiting || undefined, pane: <>
+            <div className="panel" id="notes">
+          <h3><Ico n="bell" />התראות<Tip text={`התראות האדמין לא נשלחות מיד: הן נאספות ונשלחות לטלפון כסיכום אחד ${SUMMARY_HOURS.map((h) => h + ":00").join(", ")}. כאן רואים את כולן, גם את אלה שעוד מחכות לסיכום הבא.`} /></h3>
+          {notes.length ? <table className="tbl"><tbody>{notes.map((r, i) => (
+            <tr key={i}><td className="small muted" style={{ whiteSpace: "nowrap" }}>{when(r.at)}</td><td><b dir="auto">{r.title}</b>{r.body ? <div className="small muted" dir="auto">{r.body}</div> : null}</td><td className="small muted">{r.sent ? "נשלח" : "בסיכום הבא"}</td></tr>
+          ))}</tbody></table> : <p className="muted small">אין התראות.</p>}
         </div>
-
-        <div className="grid2">
-          <div className="panel">
-            <h3>מאיפה מגיעים המבקרים (30 יום)<Tip text="כל מבקר משויך למקום שממנו הגיע בפעם הראשונה. וואטסאפ ואפליקציות רבות לא מעבירות את המקור, ולכן הן נופלות ל&quot;ישיר / לא ידוע&quot;. כדי לדעת בדיוק, שלח קישור מתויג, למשל yoto-studio.vercel.app/?from=linkedin או ?from=whatsapp." /></h3>
-            <table className="tbl"><thead><tr><th>מקור</th><th>מבקרים</th><th>נרשמו</th><th>יצרו כרטיס</th></tr></thead>
-              <tbody>{sources.map((s) => <tr key={s.name}><td dir="auto">{s.name}</td><td>{s.v}</td><td>{s.s}</td><td>{s.c}</td></tr>)}</tbody></table>
-            {!sources.length && <p className="muted small">עוד אין נתונים.</p>}
-            <p className="small muted">טיפ: בפוסט בלינקדאין שים את הקישור עם <b dir="ltr">?from=linkedin</b>, ובוואטסאפ עם <b dir="ltr">?from=whatsapp</b>.</p>
-          </div>
-          <div className="panel">
+            <HealthPanel />
+            <div className="grid2">
+<div className="panel">
             <h3>מה לא עבד (30 יום)<Tip text="כל הניסיונות ליצור כרטיס בחודש האחרון, חוץ משלך. &quot;בלי קבצים&quot; הם קישורים שלא נמצא בהם שמע. &quot;נתקעו&quot; הם יצירות שלא התקדמו שעתיים. למטה השגיאות הנפוצות ובאילו אתרים הן קרו: משם כדאי להתחיל לתקן." /></h3>
             <div className="kpis mini">
               <div className="kpi c2"><b>{okRate}%</b><span>הצליחו</span><small>{n(jobs.done)} מתוך {n(jobs.total)}</small></div>
@@ -171,10 +167,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                 <div dir="ltr" className="muted" style={{ wordBreak: "break-all" }}>{String(j.urls || "").slice(0, 140)}</div>
                 {j.err && <div className="muted">{String(j.err).slice(0, 100)}</div>}</td></tr>)}</tbody></table></details>}
           </div>
-        </div>
-
-        <div className="grid2">
-          <div className="panel">
+<div className="panel">
             <h3>הצלחה לפי מקור התוכן<Tip text="לכל אתר: כמה רצועות עלו בהצלחה וכמה נכשלו, ב-30 יום. אתר עם הרבה כישלונות כנראה שינה משהו, או חוסם הורדות." /></h3>
             {hostOk.length ? <table className="tbl"><thead><tr><th>מקור</th><th>עלו</th><th>נכשלו</th><th>הצלחה</th></tr></thead>
               <tbody>{hostOk.map((h) => <tr key={h.host || "?"}><td dir="auto">{h.host || "?"}</td><td>{n(h.ok)}</td><td>{n(h.bad)}</td><td><span className={`pill ${pct(n(h.ok), n(h.ok) + n(h.bad)) >= 90 ? "ok" : pct(n(h.ok), n(h.ok) + n(h.bad)) >= 60 ? "run" : "bad"}`}>{pct(n(h.ok), n(h.ok) + n(h.bad))}%</span></td></tr>)}</tbody></table>
@@ -184,7 +177,52 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
               <tbody>{hosts.map((h) => <tr key={h.host}><td dir="ltr">{h.host}</td><td>{n(h.n)}</td></tr>)}</tbody></table>
               : <p className="muted small">עוד אין נתונים.</p>}
           </div>
-          <div className="panel">
+</div>
+          </> },
+          { id: "users", label: "משתמשים", icon: "user", pane: <>
+            <div className="panel users">
+          <h3>משתמשים ואיפה כל אחד עומד<Tip text="המשתמשים לפי מי שהיה פעיל לאחרונה, 10 בכל עמוד, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
+          <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th><th></th></tr></thead>}
+            empty={<p className="muted small">עוד אין משתמשים.</p>}
+            rows={people.map((p) => (
+              <tr key={p.email}><td title={p.email}>{p.country && <span title={countryName(p.country)} style={{ marginInlineEnd: 6 }}>{`${flag(p.country)}\u00a0`}</span>}<a href={`/admin/users/${p.id}`}>{p.name}</a></td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
+                <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td>
+                <td>{!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}</td></tr>
+            ))} />
+        </div>
+            <div className="panel">
+          <h3>פעילות אחרונה<Tip text="200 הפעולות האחרונות באתר, 10 בכל עמוד, מהחדשה לישנה. כברירת מחדל בלי צפיות בעמודים, כדי שיראו רק פעולות אמיתיות. &quot;אורח/ת&quot; עם קוד הוא מבקר שלא נרשם; אותו קוד הוא אותו דפדפן." /></h3>
+          <p className="small"><a href={link({ views: !views })}>{views ? "להסתיר צפיות בעמודים" : "להציג גם צפיות בעמודים"}</a></p>
+          <Pager kind="list" empty={<p className="muted small">עוד אין פעילות.</p>}
+            rows={recent.map((e, i) => (
+              <li key={i}>
+                <span className="t">{when(e.ts)}</span>
+                <span className={`pill ${e.type === "card_done" ? "ok" : e.type === "pageview" ? "" : "run"}`}>{LABEL[e.type] || e.type}</span>
+                <span>{e.name || `אורח/ת ${String(e.visitor || "").slice(0, 4)}`}</span>
+                <span className="muted small" dir="auto">
+                  {e.type === "pageview" ? `${e.path}${e.meta?.from || e.meta?.ref ? ` ← ${e.meta.from || (() => { try { return new URL(e.meta.ref).hostname; } catch { return ""; } })()}` : ""}`
+                    : e.meta?.title || (e.meta?.hosts || []).join(", ") || (e.meta?.cards ? `${e.meta.cards} כרטיסים, ${e.meta.tracks} רצועות` : "")}
+                </span>
+              </li>
+            ))} />
+        </div>
+          </> },
+          { id: "growth", label: "צמיחה", icon: "flag", pane: <>
+            <div className="grid2">
+<div className="panel">
+            <h3>מאיפה מגיעים המבקרים (30 יום)<Tip text="כל מבקר משויך למקום שממנו הגיע בפעם הראשונה. וואטסאפ ואפליקציות רבות לא מעבירות את המקור, ולכן הן נופלות ל&quot;ישיר / לא ידוע&quot;. כדי לדעת בדיוק, שלח קישור מתויג, למשל yoto-studio.vercel.app/?from=linkedin או ?from=whatsapp." /></h3>
+            <table className="tbl"><thead><tr><th>מקור</th><th>מבקרים</th><th>נרשמו</th><th>יצרו כרטיס</th></tr></thead>
+              <tbody>{sources.map((s) => <tr key={s.name}><td dir="auto">{s.name}</td><td>{s.v}</td><td>{s.s}</td><td>{s.c}</td></tr>)}</tbody></table>
+            {!sources.length && <p className="muted small">עוד אין נתונים.</p>}
+            <p className="small muted">טיפ: בפוסט בלינקדאין שים את הקישור עם <b dir="ltr">?from=linkedin</b>, ובוואטסאפ עם <b dir="ltr">?from=whatsapp</b>.</p>
+          </div>
+<div className="panel">
+            <h3>עמודים פופולריים (30 יום)<Tip text="העמודים שנפתחו הכי הרבה בחודש האחרון. צפיות הן כל הפתיחות, מבקרים הם אנשים שונים." /></h3>
+            <table className="tbl"><thead><tr><th>עמוד</th><th>צפיות</th><th>מבקרים</th></tr></thead>
+              <tbody>{pages.map((p) => <tr key={p.path}><td dir="ltr">{p.path}</td><td>{n(p.n)}</td><td>{n(p.v)}</td></tr>)}</tbody></table>
+          </div>
+</div>
+            <div className="panel">
             <h3>הספרייה<Tip text="כמה מהכרטיסים שנוצרו הגיעו מהספרייה, לעומת כרטיסים שאנשים בנו לבד מקישורים. אם הספרייה מביאה חלק גדול מהכרטיסים, היא שווה את המקום ב-Vercel." /></h3>
             <div className="frow"><span>מהספרייה</span><div className="bar"><i style={{ width: `${pct(n(lib.from_lib), libTotal)}%` }} /></div><b>{n(lib.from_lib)}</b></div>
             <div className="frow"><span>בנו לבד</span><div className="bar"><i style={{ width: `${pct(n(lib.own), libTotal)}%` }} /></div><b>{n(lib.own)}</b></div>
@@ -201,15 +239,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
               <div className="kpi c3"><b>{n(ret.back_days)}</b><span>חזרו לאתר</span><small>ביותר מיום אחד</small></div>
             </div>
           </div>
-        </div>
-
-        <div className="grid2">
-          <div className="panel">
-            <h3>עמודים פופולריים (30 יום)<Tip text="העמודים שנפתחו הכי הרבה בחודש האחרון. צפיות הן כל הפתיחות, מבקרים הם אנשים שונים." /></h3>
-            <table className="tbl"><thead><tr><th>עמוד</th><th>צפיות</th><th>מבקרים</th></tr></thead>
-              <tbody>{pages.map((p) => <tr key={p.path}><td dir="ltr">{p.path}</td><td>{n(p.n)}</td><td>{n(p.v)}</td></tr>)}</tbody></table>
-          </div>
-          <div className="panel">
+          </> },
+          { id: "storage", label: "אחסון", icon: "save", pane: <>
+            <div className="panel">
             <h3>אחסון כרטיסי הספרייה ב-Vercel<Tip text="כרטיסים בספרייה נשמרים כאן פעם אחת, וכשחבר מוסיף כרטיס הוא מקבל את העותק מכאן. &quot;לא נכנסו&quot; הם כרטיסים שאין להם מקום, ואותם חברים מקבלים בהעתקה ישירה מה-Yoto שלך. &quot;נכשלו&quot; אפשר לנסות שוב בכפתור למטה." /></h3>
             {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
               {st.r2 ? <p className="small">{st.r2.error ? <><Ico n="warn" />{`Cloudflare R2 מוגדר אבל לא עובד: ${st.r2.error}`}</> : <><Ico n="cloud" />{`עותקי הספרייה נשמרים ב-Cloudflare R2 (עד ${mb(st.budget)}MB). ${st.r2.waiting ? `${st.r2.waiting} כרטיסים עוד עוברים מ-Vercel, ` : ""}${st.r2.moved} כרטיסים כבר שם.`}</>}</p>
@@ -222,35 +254,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
               <StoreRetry />
             </>}
           </div>
-        </div>
-
-        <div className="panel users">
-          <h3>משתמשים ואיפה כל אחד עומד<Tip text="המשתמשים לפי מי שהיה פעיל לאחרונה, 10 בכל עמוד, ולכל אחד השלב האחרון שהגיע אליו. 🙋 ו-🔗 הם אנשים שנתקעו בהתחלה, ❌ ו-🧊 הם מי שניסו ולא הצליחו. כל אלה הם אנשים ששווה לשלוח להם הודעה ולשאול מה קרה." /></h3>
-          <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th><th></th></tr></thead>}
-            empty={<p className="muted small">עוד אין משתמשים.</p>}
-            rows={people.map((p) => (
-              <tr key={p.email}><td title={p.email}>{p.country && <span title={countryName(p.country)} style={{ marginInlineEnd: 6 }}>{`${flag(p.country)}\u00a0`}</span>}<a href={`/admin/users/${p.id}`}>{p.name}</a></td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
-                <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td>
-                <td>{!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}</td></tr>
-            ))} />
-        </div>
-
-        <div className="panel">
-          <h3>פעילות אחרונה<Tip text="200 הפעולות האחרונות באתר, 10 בכל עמוד, מהחדשה לישנה. כברירת מחדל בלי צפיות בעמודים, כדי שיראו רק פעולות אמיתיות. &quot;אורח/ת&quot; עם קוד הוא מבקר שלא נרשם; אותו קוד הוא אותו דפדפן." /></h3>
-          <p className="small"><a href={link({ views: !views })}>{views ? "להסתיר צפיות בעמודים" : "להציג גם צפיות בעמודים"}</a></p>
-          <Pager kind="list" empty={<p className="muted small">עוד אין פעילות.</p>}
-            rows={recent.map((e, i) => (
-              <li key={i}>
-                <span className="t">{when(e.ts)}</span>
-                <span className={`pill ${e.type === "card_done" ? "ok" : e.type === "pageview" ? "" : "run"}`}>{LABEL[e.type] || e.type}</span>
-                <span>{e.name || `אורח/ת ${String(e.visitor || "").slice(0, 4)}`}</span>
-                <span className="muted small" dir="auto">
-                  {e.type === "pageview" ? `${e.path}${e.meta?.from || e.meta?.ref ? ` ← ${e.meta.from || (() => { try { return new URL(e.meta.ref).hostname; } catch { return ""; } })()}` : ""}`
-                    : e.meta?.title || (e.meta?.hosts || []).join(", ") || (e.meta?.cards ? `${e.meta.cards} כרטיסים, ${e.meta.tracks} רצועות` : "")}
-                </span>
-              </li>
-            ))} />
-        </div>
+          </> },
+        ]} />
       </div>
     </>
   );

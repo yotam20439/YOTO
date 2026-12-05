@@ -584,3 +584,10 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .pxi { display: inline-block; vertical-align: -0.22em; margin-inline-end: .35em; flex: none; filter: drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
 .x .pxi, button.share > .pxi:only-child { margin-inline-end: 0; }
 .menuitem .pxi { width: 1.35em; height: 1.35em; margin-inline-end: .55em; }
+
+/* admin tabs */
+.atabs { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 2px; margin: 8px 0 14px; background: var(--bg, #fff6e4); }
+.atabs::-webkit-scrollbar { display: none; }
+.atabs button { flex: none; display: inline-flex; align-items: center; gap: 2px; font: inherit; font-weight: 700; font-size: 16px; padding: 10px 16px; border-radius: 999px; border: 3px solid #2b2140; background: #fff; color: #2b2140; cursor: pointer; }
+.atabs button.on { background: #2b2140; color: #fff; box-shadow: 3px 3px 0 #ff5c8a; }
+.atabs .abadge { font-style: normal; font-size: 12px; min-width: 20px; height: 20px; line-height: 20px; border-radius: 999px; background: #ff5c8a; color: #fff; padding: 0 6px; margin-inline-start: 6px; }
