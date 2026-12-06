@@ -20,7 +20,9 @@ export const isYtEntry = (r: { tracks?: any; links?: any }) => {
 const NO_YT = "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. את הכרטיס עצמו אפשר להמשיך לשמוע אצלכם.";
 
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
-const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages), tags: parse(r.tags), pick: !!r.pick, original: !!r.original, hasStored: !!r.has_stored, reports: Number(r.reports || 0) });
+const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages), tags: parse(r.tags), pick: !!r.pick, original: !!r.original, hasStored: !!r.has_stored, reports: Number(r.reports || 0),
+  // needed for the "new" badge (the five newest cards): without it the badge went to arbitrary cards, or none
+  created_at: r.created_at ? new Date(r.created_at).toISOString() : undefined });
 
 export async function drawCover(title: string, theme: string | null, icons: string[], titles: string[], photo: Buffer | null = null) {
   const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean), photo });
