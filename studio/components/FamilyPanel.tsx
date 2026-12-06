@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Ico from "./Ico";
 
 type M = { id: string; name: string; email: string; role: string; me: boolean };
@@ -12,6 +12,20 @@ export default function FamilyPanel() {
   const [msg, setMsg] = useState("");
   const load = () => fetch("/api/family").then((r) => r.json()).then(setD).catch(() => {});
   useEffect(() => { load(); }, []);
+  // arriving from a link to #family (the home page card, a push): the panel loads late, so scroll to it then, light it up and focus its button
+  const box = useRef<HTMLDivElement>(null);
+  const went = useRef(false);
+  useEffect(() => {
+    if (!d || went.current || location.hash !== "#family" || !box.current) return;
+    went.current = true;
+    const el = box.current;
+    setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("flash");
+      (el.querySelector(".btn.primary") as HTMLElement | null)?.focus({ preventScroll: true });
+      setTimeout(() => el.classList.remove("flash"), 2400);
+    }, 120);
+  }, [d]);
   async function act(body: any, ask?: string) {
     if (ask && !confirm(ask)) return;
     setMsg("");
@@ -25,7 +39,7 @@ export default function FamilyPanel() {
   const f = d.family;
   const text = `הצטרפו לחשבון המשפחתי שלנו ב-Yoto Studio, וכל כרטיס שתיצרו יעלה ישר לנגן ה-Yoto שלנו: ${link}`;
   return (
-    <div className="panel" id="family">
+    <div className="panel" id="family" ref={box}>
       <h3><Ico n="grandma" />חשבון משפחתי</h3>
       {!f && <>
         <p className="muted small">כמו באפליקציה של Yoto: מזמינים בני משפחה (בן/בת זוג, סבא וסבתא), והם יוצרים כאן כרטיסים שעולים ישר לנגן ה-Yoto שלכם, בלי לחבר Yoto בעצמם. כולם רואים את הכרטיסים של המשפחה.</p>

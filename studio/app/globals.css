@@ -655,3 +655,5 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .a2hs.other.left .a2hsarrow { right: auto; left: 14px; }
 .famlist { list-style: none; padding: 0; margin: 10px 0 14px; }
 .famlist li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px dashed #e6dccb; }
+.panel.flash { animation: flashpanel 1.2s ease-in-out 2; }
+@keyframes flashpanel { 0%, 100% { box-shadow: var(--shadow); } 50% { box-shadow: 0 0 0 6px var(--sun), 6px 6px 0 #2b2140; } }
