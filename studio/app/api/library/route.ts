@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser, json, fail, originOf } from "@/lib/http";
 import { kickStore } from "@/lib/shelf-store";
 import { currentUser } from "@/lib/auth";
-import { isAdmin, track } from "@/lib/track";
+import { isAdmin, isLibrarian, track } from "@/lib/track";
 import { listLibrary, publishCard, publishLinks, myLikes } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
 import { guessAges, isAge } from "@/lib/ages";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const text = new URL(req.url).searchParams.get("q") || "";
   const u = await currentUser().catch(() => null);
   if (!u) return fail("צריך להתחבר כדי לראות את הספרייה", 401);
-  const admin = !!u && isAdmin(u.email);
+  const admin = !!u && isLibrarian(u.email);
   // once, on the admin's next library visit (asked for on 2 Dec): hidden cards go
   let purged = 0;
   if (isAdmin(u.email) && (await one("insert into kv(k,v) values('purge_hidden_2dec',1) on conflict (k) do nothing returning v"))) {
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
   };
   return json({
     purged, foreign,
-    me: u ? { id: u.id, admin: isAdmin(u.email), kidAge: isAge(kid) ? kid : null } : null,
+    me: u ? { id: u.id, admin: isLibrarian(u.email), kidAge: isAge(kid) ? kid : null } : null,
     cards: list.map((e) => ({
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length || (e.hasStored && !e.links?.length) ? "ready" : "links",
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       kickStore(originOf(req));
       return json({ id });
     }
-    if (!isAdmin(u.email)) return fail("אין הרשאה", 403);
+    if (!isLibrarian(u.email)) return fail("אין הרשאה", 403);
     const links = String(b.links || "").split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x));
     if (!String(b.title || "").trim() || !links.length) return fail("צריך שם וקישור אחד לפחות");
     const id = await publishLinks(u.id, String(b.title).trim(), String(b.about || ""), cleanTheme(b.theme), links);

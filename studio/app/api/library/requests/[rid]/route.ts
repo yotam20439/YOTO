@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
 import { vote, fulfil, removeRequest } from "@/lib/requests";
-import { isAdmin, track } from "@/lib/track";
+import { isLibrarian, track } from "@/lib/track";
 
 /** {vote: true|false} – "me too"; {entryId} – this library card answers the request. */
 export async function POST(req: Request, ctx: { params: Promise<{ rid: string }> }) {
@@ -18,5 +18,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ rid: string }>
 export async function DELETE(_req: Request, ctx: { params: Promise<{ rid: string }> }) {
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
-  return (await removeRequest(u.id, (await ctx.params).rid, isAdmin(u.email))) ? json({ ok: true }) : fail("אין הרשאה", 403);
+  return (await removeRequest(u.id, (await ctx.params).rid, isLibrarian(u.email))) ? json({ ok: true }) : fail("אין הרשאה", 403);
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
 import { q, one } from "@/lib/db";
-import { isAdmin, track } from "@/lib/track";
+import { isLibrarian, track } from "@/lib/track";
 import { overLimit } from "@/lib/limits";
 import { notifyAdmins } from "@/lib/push";
 
@@ -31,7 +31,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
-  if (!isAdmin(u.email)) return fail("אין הרשאה", 403);
+  if (!isLibrarian(u.email)) return fail("אין הרשאה", 403);
   const { id } = await ctx.params;
   await q("delete from library_reports where entry_id=$1", [id]);
   await q("update library set hidden=false where id=$1", [id]);

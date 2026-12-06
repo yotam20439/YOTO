@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { isAdmin } from "@/lib/track";
+import { isAdmin, roleOf } from "@/lib/track";
 import { stats } from "@/lib/stats";
 import Top from "@/components/Top";
 import { storeStats } from "@/lib/shelf-store";
@@ -50,8 +50,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
   const waiting = notes.filter((r: any) => !r.sent).length;
   const reported = await reportQueue();
-  const { SCORE_SQL, SHARES_SQL, levelOf, starsOf } = await import("@/lib/levels");
-  const lvOf = new Map((await q(`select u.id, ${SCORE_SQL} as s, ${SHARES_SQL} as sh from users u where u.id = any($1)`, [people.map((p: any) => p.id)])).map((r: any) => [r.id, { ...levelOf(Number(r.s)), ...starsOf(Number(r.sh)) }]));
+  const { SCORE_SQL, SHARES_SQL, levelOf, starsOf, founderLevel } = await import("@/lib/levels");
+  const lvOf = new Map((await q(`select u.id, u.email, ${SCORE_SQL} as s, ${SHARES_SQL} as sh from users u where u.id = any($1)`, [people.map((p: any) => p.id)])).map((r: any) => [r.id, { ...(isAdmin(r.email) ? founderLevel(Number(r.s)) : levelOf(Number(r.s))), ...starsOf(Number(r.sh)) }]));
   const { describeAudience } = await import("@/lib/audience");
   const posts = (await q("select id, title, body, icon, url, created_at, audience, in_feed from posts order by created_at desc limit 20"))
     .map((p: any) => ({ ...p, audience: undefined, audience_text: describeAudience(typeof p.audience === "string" ? JSON.parse(p.audience) : p.audience) }));
@@ -203,7 +203,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           <Pager head={<thead><tr><th>שם</th><th className="hide-m">מייל</th><th className="hide-m">הצטרף/ה</th><th>נראה/תה לאחרונה</th><th>איפה עומד/ת</th><th></th></tr></thead>}
             empty={<p className="muted small">עוד אין משתמשים.</p>}
             rows={people.map((p) => (
-              <tr key={p.email}><td title={p.email}>{p.country && <span title={countryName(p.country)} style={{ marginInlineEnd: 6 }}>{`${flag(p.country)}\u00a0`}</span>}<a href={`/admin/users/${p.id}`}>{p.name}</a>{lvOf.get(p.id) && <span title={`${lvOf.get(p.id)!.name} · ${lvOf.get(p.id)!.score} נקודות`} style={{ marginInlineStart: 6 }}><Ico n={lvOf.get(p.id)!.icon} />{"★".repeat(lvOf.get(p.id)!.stars)}</span>}</td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
+              <tr key={p.email}><td title={p.email}>{p.country && <span title={countryName(p.country)} style={{ marginInlineEnd: 6 }}>{`${flag(p.country)}\u00a0`}</span>}<a href={`/admin/users/${p.id}`}>{p.name}</a>{lvOf.get(p.id) && <span title={`${lvOf.get(p.id)!.name} · ${lvOf.get(p.id)!.score} נקודות`} style={{ marginInlineStart: 6 }}><Ico n={lvOf.get(p.id)!.icon} />{"★".repeat(lvOf.get(p.id)!.stars)}</span>}{roleOf(p.email) && roleOf(p.email) !== "owner" && <span className="pill" style={{ marginInlineStart: 6 }}>{roleOf(p.email) === "admin" ? "אדמין" : "מנהל/ת ספרייה"}</span>}</td><td dir="ltr" className="hide-m">{p.email}</td><td className="hide-m">{when(p.created_at)}</td><td>{p.seen ? when(p.seen) : "—"}</td>
                 <td><span className={`pill ${p.stage.tone} stage`} title={p.stage.label}>{p.stage.label}</span></td>
                 <td>{!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}</td></tr>
             ))} />

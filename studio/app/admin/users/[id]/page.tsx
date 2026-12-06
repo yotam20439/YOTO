@@ -4,6 +4,8 @@ import { isAdmin } from "@/lib/track";
 import Top from "@/components/Top";
 import BlockBtn from "@/components/BlockBtn";
 import MessageBox from "@/components/MessageBox";
+import RoleSelect from "@/components/RoleSelect";
+import { roleOf } from "@/lib/track";
 import CopyText from "@/components/CopyText";
 import { userReport, summaryText } from "@/lib/userdata";
 import { EV_LABEL } from "@/lib/ev-labels";
@@ -42,6 +44,12 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
           {!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}
         </div>
         <p className="muted small">הקובץ מכיל את כל מה שהאתר שומר על המשתמש/ת, ואפשר לשלוח אותו אליו/ה כמו שהוא. סיסמה, מפתחות והרשאות החיבור ל-Yoto לא נכללים בו: הם שמורים מוצפנים או מגובבים, ולא נמסרים לאף אחד.</p>
+
+        <div className="panel">
+          <h3>תפקיד באתר</h3>
+          <p className="muted small">מנהל/ת ספרייה יכול/ה להסתיר ולהחזיר כרטיסים בספרייה, לסמן גילים, נושאים ובחירות, להוסיף קישורים לספרייה ולטפל בדיווחים מתוך הספרייה. אדמין רואה גם את כל עמוד האדמין.</p>
+          <RoleSelect userId={p.id} name={p.name} role={roleOf(p.email)} />
+        </div>
 
         {!isAdmin(p.email) && <div className="panel">
           <h3>הודעה למשתמש/ת</h3>

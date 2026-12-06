@@ -26,7 +26,29 @@ export async function track(type: string, opts: { userId?: string | null; path?:
   }
 }
 
-export function isAdmin(email?: string | null) {
+/** The site's owners (ADMIN_EMAILS in Vercel): always admins, and nobody can take that away in the site. */
+export function isOwner(email?: string | null) {
   const list = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
   return !!email && list.includes(email.toLowerCase());
+}
+
+/** Roles given in the admin page (users.role): "admin" or "librarian". Kept in memory, refreshed every minute and on every sign-in check. */
+const ROLES = new Map<string, string>();
+let rolesAt = 0;
+export async function loadRoles(force = false) {
+  if (!force && Date.now() - rolesAt < 3_000) return; // each route bundle keeps its own copy, so keep it fresh
+  rolesAt = Date.now();
+  try {
+    const rows = await q("select lower(email) as email, role from users where role is not null");
+    ROLES.clear();
+    for (const r of rows) ROLES.set(r.email, r.role);
+  } catch (e) { rolesAt = 0; console.error("roles", e); }
+}
+export const roleOf = (email?: string | null) => (isOwner(email) ? "owner" : (email && ROLES.get(email.toLowerCase())) || null);
+export function isAdmin(email?: string | null) {
+  return isOwner(email) || (!!email && ROLES.get(email.toLowerCase()) === "admin");
+}
+/** Library managers: hide or bring back library cards, set ages, topics and picks, handle reports there. Admins can too. */
+export function isLibrarian(email?: string | null) {
+  return isAdmin(email) || (!!email && ROLES.get(email.toLowerCase()) === "librarian");
 }

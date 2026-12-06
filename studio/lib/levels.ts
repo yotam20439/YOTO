@@ -35,7 +35,15 @@ export function starsOf(shares: number) {
   return { shares, stars, nextAt: next ?? null, left: next ? next - shares : 0 };
 }
 
+/** The site's admins get a level of their own, above the dragon. */
+export const FOUNDER = { name: "מייסד הסטודיו", icon: "lv_founder" };
+export function founderLevel(score: number) {
+  return { index: LEVELS.length, name: FOUNDER.name, icon: FOUNDER.icon, score, next: null, pct: 100 };
+}
+
 export async function userLevel(userId: string) {
-  const r = await one(`select ${SCORE_SQL} as s, ${SHARES_SQL} as sh from users u where u.id=$1`, [userId]);
-  return { ...levelOf(Number(r?.s || 0)), ...starsOf(Number(r?.sh || 0)) };
+  const r = await one(`select u.email, ${SCORE_SQL} as s, ${SHARES_SQL} as sh from users u where u.id=$1`, [userId]);
+  const { isAdmin } = await import("./track");
+  const score = Number(r?.s || 0);
+  return { ...(isAdmin(r?.email) ? founderLevel(score) : levelOf(score)), ...starsOf(Number(r?.sh || 0)) };
 }

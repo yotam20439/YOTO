@@ -76,6 +76,7 @@ export async function currentUser(): Promise<User | null> {
   try {
     const { payload } = await jwtVerify(token, secret());
     const row = await one("select id,email,name,helper_key,lang from users where id=$1 and not blocked", [payload.sub]);
+    await (await import("./track")).loadRoles();
     return (row as User) || null;
   } catch (e) {
     if ((e as any)?.digest === "DYNAMIC_SERVER_USAGE") throw e;
