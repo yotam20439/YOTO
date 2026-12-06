@@ -692,3 +692,8 @@ label.chk input { width: auto; }
 .avstars { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); display: flex; pointer-events: none; filter: drop-shadow(0 1px 0 #2b2140); }
 .avstars.big { top: -9px; }
 .avstars .lvstars { margin: 0; gap: 0; }
+/* password with an eye to show it */
+.pwfield { position: relative; display: block; }
+.pwfield input { width: 100%; padding-right: 52px; }
+.pweye { position: absolute; top: 50%; transform: translateY(-50%); right: 8px; border: 0; background: transparent; padding: 6px; cursor: pointer; line-height: 0; }
+.pweye .pxi { margin: 0; }

@@ -1,4 +1,5 @@
 "use client";
+import PasswordInput from "./PasswordInput";
 import { useState } from "react";
 
 export default function ResetForm({ name, email }: { name: string; email: string }) {
@@ -17,9 +18,9 @@ export default function ResetForm({ name, email }: { name: string; email: string
     <form className="panel" onSubmit={save}>
       <p>{`היי ${name}, נכנסת דרך Yoto. בוחרים סיסמה חדשה למשתמש ${email}:`}</p>
       <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
-      <input type="password" required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
+      <PasswordInput required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
       <label>שוב, לאימות</label>
-      <input type="password" required value={pw2} onChange={(e) => setPw2(e.target.value)} dir="ltr" autoComplete="new-password" />
+      <PasswordInput required value={pw2} onChange={(e) => setPw2(e.target.value)} dir="ltr" autoComplete="new-password" />
       {err && <div className="err">{err}</div>}
       <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy}>{busy ? <span className="spin" /> : "שמירה והתחברות"}</button>
     </form>

@@ -1,4 +1,5 @@
 "use client";
+import PasswordInput from "./PasswordInput";
 import { useState } from "react";
 import { AGES } from "@/lib/ages";
 import Ico from "./Ico";
@@ -55,9 +56,9 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
       <div className="panel">
         <h3><Ico n="key" />החלפת סיסמה</h3>
         <label>הסיסמה הנוכחית</label>
-        <input type="password" value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
+        <PasswordInput value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
         <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
-        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
+        <PasswordInput value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
         {pwMsg && <div className={pwMsg[1] ? "okbox small" : "err"}>{pwMsg[0]}</div>}
         <button className="btn primary" style={{ marginTop: 14 }} disabled={!cur || pw.length < 6} onClick={async () => { const e = await call("PATCH", { password: cur, newPassword: pw }); setPwMsg(e ? [e, false] : ["✅ הסיסמה הוחלפה", true]); if (!e) { setCur(""); setPw(""); } }}>החלפת סיסמה</button>
       </div>
@@ -68,7 +69,7 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         <p className="small muted">הכרטיסים עצמם נשארים בחשבון ה-Yoto שלכם, וכרטיסים שחברים כבר הוסיפו מהספרייה נשארים אצלם.</p>
         {!del ? <button className="btn ghost" onClick={() => setDel(true)}>אני רוצה למחוק את החשבון</button> : <>
           <label>כדי לאשר, הקלידו את הסיסמה</label>
-          <input type="password" value={delPw} onChange={(e) => { setDelPw(e.target.value); setDelErr(""); }} dir="ltr" autoComplete="current-password" />
+          <PasswordInput value={delPw} onChange={(e) => { setDelPw(e.target.value); setDelErr(""); }} dir="ltr" autoComplete="current-password" />
           {delErr && <div className="err">{delErr}</div>}
           <div className="row" style={{ gap: 10, marginTop: 14 }}>
             <button className="btn delbtn" disabled={!delPw || busy} onClick={async () => { setBusy(true); const e = await call("DELETE", { password: delPw }); setBusy(false); if (e) return setDelErr(e); location.href = "/?deleted=1"; }}>{busy ? <span className="spin" /> : "מחיקה לצמיתות"}</button>
