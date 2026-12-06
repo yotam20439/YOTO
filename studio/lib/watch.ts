@@ -49,6 +49,10 @@ export async function watch() {
       await pushAdmins({ title: "🐞 עמודים נשברו אחרי העדכון", body: bad.join("\n"), url: "/admin#issues", tag: "selfcheck" }).catch(() => {});
     }
   }
+  // once: today's new features (a card in the stack, no push)
+  if (await one(`insert into kv(k,v) values('post_tracks_levels',$1) on conflict (k) do nothing returning v`, [now]))
+    await q("insert into posts(title, body, icon, url) values($1,$2,'plus','/home#mycards')", ["חדש: מוסיפים שירים לכרטיס קיים",
+      "בעמוד העריכה של כל כרטיס אפשר עכשיו להוסיף רצועות מקישור או מהטלפון, והכרטיס מתעדכן בנגן. ועוד חדש: לכל אחד יש יצור בסטודיו שגדל עם הכרטיסים, וכוכבים על שיתוף לספרייה."]);
   // the admin's summary of alerts, three times a day
   await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now

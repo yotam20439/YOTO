@@ -920,5 +920,7 @@
 "הקישור כבר לא בתוקף. קישור לאיפוס עובד פעם אחת ולזמן מוגבל. אפשר לבקש קישור חדש במסך הכניסה, ב\"שכחתי סיסמה\".": "This link has expired. A reset link works once and for a limited time. You can ask for a new one on the sign-in screen, under \"Forgot password\".",
 "{0} כוכבי שיתוף": "{0} sharing stars",
 "עוד {0} ל{1}": "{0} more to {1}",
-"האפליקציה שלכם הותקנה מהכתובת הישנה של האתר": "Your app was installed from the site's old address"
+"האפליקציה שלכם הותקנה מהכתובת הישנה של האתר": "Your app was installed from the site's old address",
+"חדש: מוסיפים שירים לכרטיס קיים": "New: add songs to an existing card",
+"בעמוד העריכה של כל כרטיס אפשר עכשיו להוסיף רצועות מקישור או מהטלפון, והכרטיס מתעדכן בנגן. ועוד חדש: לכל אחד יש יצור בסטודיו שגדל עם הכרטיסים, וכוכבים על שיתוף לספרייה.": "On any card's edit page you can now add tracks from a link or your phone, and the card updates on the player. Also new: everyone has a studio creature that grows with their cards, and stars for sharing to the library."
 }
