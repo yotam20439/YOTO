@@ -34,7 +34,10 @@ export async function notify(userId: string, n: Note) {
     const subs = await q("select endpoint, keys from push_subs where user_id=$1", [userId]);
     if (!subs.length) return 0;
     const wp = await lib();
-    const payload = JSON.stringify({ ...n, url: n.url || "/home" });
+    // English users get the push in English
+    const en = (await q("select lang from users where id=$1", [userId]))[0]?.lang === "en";
+    const { tr } = en ? await import("./tr") : { tr: (x: string) => x };
+    const payload = JSON.stringify({ ...n, title: tr(n.title), body: n.body ? tr(n.body) : n.body, url: n.url || "/home" });
     await Promise.all(subs.map(async (s) => {
       try {
         await wp.sendNotification({ endpoint: s.endpoint, keys: typeof s.keys === "string" ? JSON.parse(s.keys) : s.keys }, payload, { TTL: 24 * 3600, urgency: "normal" });
