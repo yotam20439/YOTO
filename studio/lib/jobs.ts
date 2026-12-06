@@ -127,6 +127,9 @@ async function autoApprove(jobId: string) {
   const items = (await q("select * from items where job_id=$1 and included and status<>'skipped' order by pos", [jobId])) as ItemRow[];
   if (!items.length || items.length > 3 || items.some((x) => x.kind !== "online" || (x.card_idx || 0) !== 0)) return;
   if (await one("select 1 from items where job_id=$1 and not included and status<>'skipped' limit 1", [jobId])) return;
+  // the same tracks are already in the library: stop at the review page, which offers that card instead
+  const { findSimilar } = await import("./dedupe");
+  if ((await findSimilar({ userId: job.user_id, titles: items.map((x) => x.title), trackUrls: items.map((x) => x.url) }).catch(() => [])).length) return;
   const src = await one("select label from sources where job_id=$1 and status='ready' and coalesce(label,'')<>'' order by created_at limit 1", [jobId]);
   const label = String(src?.label || "").replace(/^פודקאסט:\s*/, "");
   const title = (items.length === 1 ? items[0].title : label || items[0].title || job.title || "כרטיס חדש").slice(0, 80);

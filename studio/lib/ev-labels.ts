@@ -6,5 +6,5 @@ export const EV_LABEL: Record<string, string> = {
   yt_alternatives: "חיפש/ה חלופה ליוטיוב", job_cancel: "ביטל/ה הכנת כרטיס", job_auto: "כרטיס התעדכן לבד", card_follow: "הפעיל/ה עדכון אוטומטי",
   follow_round: "בדיקת פרקים חדשים", invite_create: "יצר/ה קישור הקלטה", invite_recording: "התקבלה הקלטה מסבא/סבתא",
   library_report: "דיווח/ה על כרטיס", library_request: "ביקש/ה תוכן", library_request_done: "בקשה טופלה",
-  password_recover: "ביקש/ה לשחזר סיסמה", password_reset: "החליף/ה סיסמה", push_on: "הפעיל/ה התראות", share_whatsapp: "שיתף/ה כרטיס בוואטסאפ",
+  password_recover: "ביקש/ה לשחזר סיסמה", password_reset: "החליף/ה סיסמה", push_on: "הפעיל/ה התראות", share_whatsapp: "שיתף/ה כרטיס בוואטסאפ", similar_shown: "הוצע לו/ה כרטיס דומה מהספרייה", similar_open: "בחר/ה כרטיס דומה מהספרייה", similar_skip: "המשיך/ה ליצור למרות כרטיס דומה",
 };

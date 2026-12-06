@@ -7,6 +7,19 @@ import FlipCard, { type CardData } from "./FlipCard";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
 import Ico from "./Ico";
+import Similar, { type Match } from "./Similar";
+
+/** Library cards like this one, asked once per stage of the job. */
+function JobSimilar({ jobId, where, onSkip, onFound }: { jobId: string; where: "job" | "empty"; onSkip?: () => void; onFound?: (n: number) => void }) {
+  const [m, setM] = useState<Match[]>([]);
+  const [hide, setHide] = useState(false);
+  useEffect(() => {
+    fetch("/api/library/similar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId }) })
+      .then((r) => r.json()).then((d) => { setM(d.matches || []); onFound?.((d.matches || []).length); }).catch(() => onFound?.(0));
+  }, [jobId, where]);
+  if (hide) return null;
+  return <Similar matches={m} where={where} onSkip={onSkip || (where === "job" ? () => setHide(true) : undefined)} skipLabel={where === "job" ? "לא תודה, ממשיכים ליצור כרטיס משלי" : undefined} />;
+}
 
 type Source = { id: string; url: string; kind: string; status: string; label: string; error: string };
 type Item = { id: string; source_id: string; pos: number; card_idx: number; title: string; kind: string; duration: number; bytes: number; included: boolean; status: string; error: string; icon: string | null };
@@ -153,6 +166,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
   return (
     <>
       <h1>בדיקה ואישור</h1>
+      <JobSimilar jobId={v.job.id} where="job" />
       <p className="muted">מצאנו {rows.length} רצועות. זה ייתן <b>{groups.length} {groups.length === 1 ? "כרטיס" : "כרטיסים"}</b>. כרטיס מחזיק עד 5 שעות ו-100 רצועות.</p>
       <div className="note small dndtip"><Ico n="hand" />אפשר <b>לגרור רצועה</b> בעזרת הידית <b>⠿</b>, כדי לשנות את הסדר או להעביר אותה לכרטיס אחר. בטלפון משתמשים בכפתור <b><Ico n="swap" /></b>. לחיצה על <b>האייקון</b> פותחת בחירה מתוך ספריית האייקונים הרשמית של Yoto. אפשר גם לשנות שמות ולהוריד רצועות.</div>
       {groups.map((g, gi) => {
@@ -244,6 +258,7 @@ async function cancelJob(id: string, title: string) {
 }
 
 export default function JobView({ id }: { id: string }) {
+  const simFound = useRef(-1);
   const [v, setV] = useState<View | null>(null);
   const [helperOnline, setHelperOnline] = useState(false);
   const [done, setDone] = useState<CardData[]>([]);
@@ -297,7 +312,11 @@ export default function JobView({ id }: { id: string }) {
     const k = `ys_help_${id}_${reason}`;
     let seen = false;
     try { seen = !!localStorage.getItem(k); if (!seen) localStorage.setItem(k, "1"); } catch {}
-    if (!seen) setTimeout(() => setHelpOpen(true), 600);
+    // when the link gave nothing, first see whether the library has it: then that is the answer, not the "write to me" popup
+    if (!seen) {
+      if (reason === "empty") { const t0 = Date.now(); const w = () => simFound.current === -1 && Date.now() - t0 < 8000 ? setTimeout(w, 300) : simFound.current > 0 ? null : setHelpOpen(true); setTimeout(w, 600); }
+      else setTimeout(() => setHelpOpen(true), 600);
+    }
   }
 
   return (
@@ -334,6 +353,8 @@ export default function JobView({ id }: { id: string }) {
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>לא מצאנו קבצי שמע בקישורים האלה</h2>
           {v.sources.map((s) => <div key={s.id} className="note small"><b dir="ltr">{s.url}</b><br />{s.error}</div>)}
+          <JobSimilar jobId={v.job.id} where="empty" onFound={(n) => { simFound.current = n; }} />
+          <p className="small"><a href="/library"><Ico n="books" />או חפשו בספרייה: יש בה כרטיסים מוכנים שמוסיפים בלחיצה</a></p>
           <a className="btn primary" href="/new">לנסות קישור אחר</a>
         </div>
       )}

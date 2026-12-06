@@ -724,5 +724,16 @@
 "הפעלת התראות": "Turn on notifications",
 "מפעילים…": "Turning on…",
 "ההתראות חסומות": "Notifications blocked",
-"🔔 להפעיל התראות במכשיר הזה": "🔔 Turn on notifications on this device"
+"🔔 להפעיל התראות במכשיר הזה": "🔔 Turn on notifications on this device",
+"אולי זה מה שחיפשתם? זה כבר מוכן בספרייה": "Maybe this is what you were looking for? It's ready in the library",
+"הכרטיס הזה כבר קיים בספרייה!": "This card is already in the library!",
+"יש כבר בספרייה כרטיס עם אותן רצועות": "The library already has a card with the same tracks",
+"אולי זה כבר קיים בספרייה?": "Maybe it's already in the library?",
+"מוסיפים אותו ל-Yoto שלכם בלחיצה, בלי לחכות להורדה ולהעלאה.": "Add it to your Yoto in one tap, no waiting for downloads and uploads.",
+"להוסיף": "Add",
+"מאותו קישור בדיוק": "From the very same link",
+"לא, אני רוצה ליצור כרטיס משלי": "No, I want to make my own card",
+"לא תודה, ממשיכים ליצור כרטיס משלי": "No thanks, keep making my own card",
+"ליצור כרטיס משלי בכל זאת →": "Make my own card anyway →",
+"או חפשו בספרייה: יש בה כרטיסים מוכנים שמוסיפים בלחיצה": "Or search the library: it has ready cards you add in one tap"
 }

@@ -3,6 +3,7 @@ import { Px } from "./Doodles";
 import { useEffect, useRef, useState } from "react";
 import Recorder from "./Recorder";
 import Ico from "./Ico";
+import Similar, { type Match } from "./Similar";
 
 type Alt = { kind: "show" | "episode" | "library"; title: string; show?: string; art?: string; link: string; why: string };
 type AltRes = { url: string; title: string; author: string; alts: Alt[] };
@@ -22,6 +23,26 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   const [ytPop, setYtPop] = useState<null | "ask" | "local" | "search">(null);
   const [alts, setAlts] = useState<AltRes[] | null>(null);
   const [altErr, setAltErr] = useState("");
+  // cards already in the library that look like these links
+  const [sim, setSim] = useState<Match[]>([]);
+  const [simFor, setSimFor] = useState("");
+  const [simSkip, setSimSkip] = useState(false);
+  const simBox = useRef<HTMLDivElement>(null);
+  const linkKey = (s: string) => s.split(/\s+/).filter((x) => /^https?:\/\//i.test(x)).sort().join(" ");
+  async function checkSimilar(text: string): Promise<Match[]> {
+    const key = linkKey(text);
+    if (!key) { setSim([]); setSimFor(""); return []; }
+    if (key === simFor) return sim;
+    const d = await fetch("/api/library/similar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: key }) }).then((r) => r.json()).catch(() => ({}));
+    const m: Match[] = d.matches || [];
+    setSim(m); setSimFor(key); setSimSkip(false);
+    return m;
+  }
+  useEffect(() => {
+    const t = setTimeout(() => { checkSimilar(links); }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [links]);
   const ytLinks = links.split(/\s+/).filter((x) => YT.test(x));
   const yt = /youtu/i.test(links);
   const sp = SP_MUSIC.test(links);
@@ -55,6 +76,12 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
     // Spotify music can't be downloaded: leave those links out instead of letting the attempt fail
     const keep = links.split(/\s+/).filter((x) => x && !SP_MUSIC.test(x));
     if (!keep.length && !done.length) return setErr("קישורים לשירים, אלבומים ופלייליסטים מ-Spotify לא יעבדו: הם מוגנים בהגנת העתקה. פודקאסטים מ-Spotify כן עובדים, ומוזיקה שיש לכם אפשר להעלות כקבצים.");
+    // first time: if the library already has it, say so instead of building it again
+    if (!simSkip && !done.length && linkKey(links) !== simFor) {
+      setBusy(true);
+      const m = await checkSimilar(links);
+      if (m.length) { setBusy(false); setYtPop(null); setTimeout(() => simBox.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); setSimSkip(true); return; }
+    }
     setYtPop(null); setErr(""); setBusy(true);
     const files = done.map((u) => ({ pathname: u.pathname, name: u.name, size: u.size }));
     const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: keep.join("\n"), files }) });
@@ -180,9 +207,10 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
         )}
         <p className="muted small"><Ico n="lock" />הקבצים נשמרים באחסון פרטי, ונמחקים מיד אחרי שהם עולים ל-Yoto.</p>
         {err && <div className="err">{err}</div>}
+        {sim.length > 0 && <div ref={simBox}><Similar matches={sim} where="new" /></div>}
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn primary big" onClick={() => go()} disabled={busy || uploading || (!links.trim() && !done.length) || !yoto}>
-            {busy ? <span className="spin" /> : uploading ? "מחכים שההעלאה תסתיים…" : "מצאו לי את התוכן →"}
+            {busy ? <span className="spin" /> : uploading ? "מחכים שההעלאה תסתיים…" : sim.length ? "ליצור כרטיס משלי בכל זאת →" : "מצאו לי את התוכן →"}
           </button>
           <a className="btn ghost" href="/home">ביטול</a>
         </div>
