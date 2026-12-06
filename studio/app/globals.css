@@ -653,3 +653,5 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .a2hs.safari.left .a2hsarrow { left: 18%; }
 .a2hs.safari.right .a2hsarrow { left: 82%; }
 .a2hs.other.left .a2hsarrow { right: auto; left: 14px; }
+.famlist { list-style: none; padding: 0; margin: 10px 0 14px; }
+.famlist li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px dashed #e6dccb; }

@@ -7,7 +7,7 @@ import FlipCard, { type CardData } from "./FlipCard";
 import Ico from "./Ico";
 import FeedStack from "./FeedStack";
 
-type Me = { name: string; yoto: boolean; helperOnline: boolean };
+type Me = { name: string; yoto: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
 const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
 
@@ -101,10 +101,11 @@ export default function HomeView() {
         <>
           {!(me.yoto && firstDone) && <h2>הכרטיסים שלי</h2>}
           <p className="muted small">לחצו על כרטיס כדי להפוך אותו ולראות מה יש בו.</p>
-          <div className="gallery">{cards.map((c) => <FlipCard key={c.id} card={c} />)}</div>
+          <div className="gallery">{cards.map((c: any) => <FlipCard key={c.id} card={c} noEdit={c.mine === false} footer={c.mine === false ? <p className="small muted" style={{ margin: "6px 0 0", textAlign: "center" }}><Ico n="grandma" />{`נוצר ע״י ${c.by}`}</p> : undefined} />)}</div>
         </>
       )}
-      {me.yoto && (
+      {me.familyOwner && <p className="note small" style={{ marginTop: 30 }}><Ico n="grandma" />{me.yoto ? `החשבון המשפחתי של ${me.familyOwner}: הכרטיסים שלך עולים ל-Yoto של המשפחה.` : `החיבור של ${me.familyOwner} ל-Yoto פג. בקשו ממנו/ה להיכנס לאתר ולחבר מחדש, ואז אפשר להמשיך.`}</p>}
+      {me.yoto && !me.familyOwner && (
         <p className="muted small" style={{ marginTop: 40 }}>
           <button className="btn ghost small" style={{ padding: "4px 10px" }} onClick={async () => { await fetch("/api/yoto/disconnect", { method: "POST" }); location.reload(); }}>ניתוק Yoto</button>
         </p>

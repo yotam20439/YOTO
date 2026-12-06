@@ -82,6 +82,7 @@ export async function userByYotoSub(sub: string): Promise<string | null> {
 
 export async function isConnected(userId: string): Promise<boolean> {
   sealOld();
+  userId = await (await import("./family")).yotoUserOf(userId);
   return !!(await one("select 1 from yoto_tokens where user_id=$1 and refresh_token is not null", [userId]));
 }
 
@@ -105,6 +106,8 @@ function sealOld() {
 
 export async function accessToken(userId: string): Promise<string> {
   await sealOld();
+  // a family member's cards go to the family owner's Yoto account
+  userId = await (await import("./family")).yotoUserOf(userId);
   const row = await one("select * from yoto_tokens where user_id=$1", [userId]);
   if (!row) throw new YotoAuthError("Yoto is not connected");
   const t: any = { ...row, access_token: unseal(row.access_token)!, refresh_token: unseal(row.refresh_token) };

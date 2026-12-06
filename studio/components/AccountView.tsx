@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AGES } from "@/lib/ages";
 import Ico from "./Ico";
 import { NotifyButton } from "./AppBits";
+import FamilyPanel from "./FamilyPanel";
 
 const call = async (method: string, body: any) => {
   const r = await fetch("/api/account", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -50,6 +51,7 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}
       </div>
 
+      <FamilyPanel />
       <div className="panel">
         <h3><Ico n="key" />החלפת סיסמה</h3>
         <label>הסיסמה הנוכחית</label>

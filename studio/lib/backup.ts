@@ -9,7 +9,7 @@ import { put, drop, readStored } from "./shelf-store";
  * SESSION_SECRET), kept in private Vercel Blob, and the last 7 are kept. Visit logs and "who's online" aren't copied.
  */
 const TABLES = ["users", "yoto_tokens", "jobs", "sources", "items", "cards", "icon_png", "library", "library_requests", "request_votes",
-  "library_likes", "library_reports", "push_subs", "yoto_icons", "invites", "invite_recs", "originals", "characters", "beds", "series", "kv"];
+  "library_likes", "library_reports", "push_subs", "yoto_icons", "invites", "invite_recs", "originals", "characters", "beds", "series", "kv", "families", "family_members", "family_invites", "posts", "user_msgs"];
 const KEEP = 7;
 const MAGIC = Buffer.from("YSB1");
 const key = () => scryptSync(process.env.SESSION_SECRET || "dev-secret-change-me", "yoto-studio/backup/v1", 32);

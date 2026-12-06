@@ -32,6 +32,10 @@ export async function watch() {
     for (const r of await q("select distinct user_id from push_subs")) sent += await notify(r.user_id, { title: `✨ ${title}`, body, url: "/home", tag: `post-${p?.id}` }).catch(() => 0);
     await (await import("./track")).track("post_publish", { meta: { id: p?.id, title, push: true, sent }, visitor: null });
   }
+  // once: tell everyone about family accounts (a card in the stack, no push)
+  if (await one(`insert into kv(k,v) values('post_family',$1) on conflict (k) do nothing returning v`, [now]))
+    await q("insert into posts(title, body, icon, url) values($1,$2,'grandma','/account#family')", ["חדש: חשבון משפחתי",
+      "כמו באפליקציה של Yoto: מזמינים בן/בת זוג, סבא או סבתא, והכרטיסים שהם יוצרים כאן עולים ישר לנגן שלכם, בלי שיחברו Yoto בעצמם. מזמינים מעמוד החשבון."]);
   // the admin's summary of alerts, three times a day
   await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now
