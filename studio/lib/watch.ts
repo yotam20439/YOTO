@@ -23,6 +23,15 @@ export async function watch() {
   if (!gate) return;
   // once: a first shelf of English cards for visitors from abroad
   await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
+  // once, asked by the admin: announce the new home page (a card in everyone's stack + a push)
+  if (await one(`insert into kv(k,v) values('post_newhome',$1) on conflict (k) do nothing returning v`, [now])) {
+    const title = "עמוד בית חדש", body = "מעכשיו כל מה שחדש מחכה לכם כאן: כרטיסים חדשים בספרייה, פרקים חדשים בכרטיסים שלכם ועדכונים ממני. מחליקים הצידה כדי לעבור לקלף הבא.";
+    const p = await one("insert into posts(title, body, icon, url) values($1,$2,'sparkle','/home') returning id", [title, body]);
+    const { notify } = await import("./push");
+    let sent = 0;
+    for (const r of await q("select distinct user_id from push_subs")) sent += await notify(r.user_id, { title: `✨ ${title}`, body, url: "/home", tag: `post-${p?.id}` }).catch(() => 0);
+    await (await import("./track")).track("post_publish", { meta: { id: p?.id, title, push: true, sent }, visitor: null });
+  }
   // the admin's summary of alerts, three times a day
   await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now
