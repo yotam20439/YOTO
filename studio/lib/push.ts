@@ -1,3 +1,4 @@
+import { IS_STAGING } from "./env";
 import { EMOJI_ICON } from "@/components/Ico";
 import { q, one } from "./db";
 
@@ -38,6 +39,7 @@ export function pixelize(title: string, body: string) {
 }
 
 export async function notify(userId: string, n: Note) {
+  if (IS_STAGING) { console.log("staging: push not sent", userId, n.title); return 0; }
   if (!pushReady()) return 0;
   let sent = 0;
   try {
@@ -63,6 +65,7 @@ export async function notify(userId: string, n: Note) {
 }
 
 export async function pushAdmins(n: Note) {
+  if (IS_STAGING) return;
   const emails = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
   if (!emails.length) return;
   for (const u of await q("select id from users where lower(email) = any($1)", [emails])) await notify(u.id, n);

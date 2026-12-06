@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import StagingBar from "@/components/StagingBar";
 import Doodles from "@/components/Doodles";
 import Beacon from "@/components/Beacon";
 import { SW } from "@/components/AppBits";
@@ -24,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Secular+One&display=swap" />
       </head>
-      <body><Doodles /><Beacon /><SW />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content">{children}<Footer /></main></body>
+      <body><StagingBar /><Doodles /><Beacon /><SW />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content">{children}<Footer /></main></body>
     </html>
   );
 }

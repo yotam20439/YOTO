@@ -701,3 +701,6 @@ label.chk input { width: auto; }
 .addtracks .btn { justify-self: start; }
 .tracks.pickable li { cursor: pointer; }
 .tracks.pickable li.on { background: #fff3c4; }
+.stagingbar { position: sticky; top: 0; z-index: 200; background: repeating-linear-gradient(135deg, #ffd23f 0 14px, #2b2140 14px 28px); padding: 4px; text-align: center; font-size: 13px; }
+.stagingbar > span { background: #fff; padding: 2px 10px; border-radius: 6px; display: inline-block; }
+.stagingbar { color: #2b2140; }

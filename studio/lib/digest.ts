@@ -14,6 +14,7 @@ function israelHour() {
 export const digestTime = () => { const h = israelHour(); return h >= 17 && h < 21; };
 
 export async function weeklyDigest(force = false) {
+  if ((await import("./env")).IS_STAGING) return 0;
   if (!force && !digestTime()) return null;
   const now = Date.now();
   // one round a day, whichever visit to the site comes first in the window

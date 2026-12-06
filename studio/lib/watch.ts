@@ -18,6 +18,7 @@ const admins = () => (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]
 
 /** Runs from site visits, at most every 10 minutes for the whole site. */
 export async function watch() {
+  if ((await import("./env")).IS_STAGING) return; // the test site leaves background work to the live site
   const now = Date.now();
   const gate = await one(`insert into kv(k,v) values('watch',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 10 * 60_000]);
   if (!gate) return;
