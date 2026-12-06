@@ -762,5 +762,11 @@
 "\"{0}\" מחכה לכם. אפשר להוסיף אותה לכרטיס חדש.": "\"{0}\" is waiting for you. You can add it to a new card.",
 "🎉 מצאו לך כרטיס!": "🎉 Someone found you a card!",
 "{0} מילא/ה את הבקשה \"{1}\": {2}": "{0} fulfilled the request \"{1}\": {2}",
-"הקלטה": "Recording"
+"הקלטה": "Recording",
+"הודעה חשובה מצוות Yoto Studio": "Important message from the Yoto Studio team",
+"הודעה מצוות Yoto Studio": "Message from the Yoto Studio team",
+"לגבי הכרטיס": "About the card",
+"הבנתי": "Got it",
+"⚠️ הודעה חשובה מ-Yoto Studio": "⚠️ Important message from Yoto Studio",
+"✉️ הודעה מ-Yoto Studio": "✉️ Message from Yoto Studio"
 }

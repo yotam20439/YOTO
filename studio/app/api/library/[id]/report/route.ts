@@ -23,7 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const n = Number((await one("select count(*)::int as n from library_reports where entry_id=$1", [id]))?.n || 0);
   let hidden = false;
   if (n >= HIDE_AT && !e.pick) { await q("update library set hidden=true where id=$1", [id]); hidden = true; }
-  await notifyAdmins({ title: hidden ? "🚩 כרטיס הוסתר אחרי דיווחים" : "🚩 דיווח על כרטיס בספרייה", body: `"${e.title}": ${reason || "בלי פירוט"} (${n} דיווחים)`, url: "/library" }).catch(() => {});
+  await notifyAdmins({ title: hidden ? "🚩 כרטיס הוסתר אחרי דיווחים" : "🚩 דיווח על כרטיס בספרייה", body: `"${e.title}": ${reason || "בלי פירוט"} (${n} דיווחים)`, url: "/admin#review" }).catch(() => {});
   return json({ ok: true });
 }
 

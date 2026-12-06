@@ -14,6 +14,8 @@ import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
 import Ico from "@/components/Ico";
 import AdminTabs from "@/components/AdminTabs";
+import ReportQueue from "@/components/ReportQueue";
+import { reportQueue } from "@/lib/moderation";
 import { q } from "@/lib/db";
 import { SUMMARY_HOURS } from "@/lib/push";
 
@@ -46,6 +48,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const st = await storeStats();
   const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
   const waiting = notes.filter((r: any) => !r.sent).length;
+  const reported = await reportQueue();
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
 
   const maxD = Math.max(1, ...days.map((d) => Math.max(n(d.v), n(d.c))));
@@ -118,6 +121,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </div>
 </div>
           </> },
+          { id: "review", label: "דיווחים", icon: "flag", badge: reported.length || undefined, pane: <div className="panel">
+            <h3><Ico n="flag" />כרטיסים שדווחו<Tip text="כרטיסים מהספרייה שמישהו דיווח עליהם. אחרי 3 דיווחים מאנשים שונים הכרטיס מוסתר מעצמו עד שתחליט. אפשר להחזיר אותו, להוריד אותו, להוריד ולשלוח ליוצר אזהרה (התראה לטלפון והודעה באתר עד שלוחץ &quot;הבנתי&quot;), או לחסום." /></h3>
+            <ReportQueue rows={JSON.parse(JSON.stringify(reported))} />
+          </div> },
           { id: "issues", label: "תקלות", icon: "warn", badge: waiting || undefined, pane: <>
             <div className="panel" id="notes">
           <h3><Ico n="bell" />התראות<Tip text={`התראות האדמין לא נשלחות מיד: הן נאספות ונשלחות לטלפון כסיכום אחד ${SUMMARY_HOURS.map((h) => h + ":00").join(", ")}. כאן רואים את כולן, גם את אלה שעוד מחכות לסיכום הבא.`} /></h3>

@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/track";
 import Top from "@/components/Top";
 import BlockBtn from "@/components/BlockBtn";
+import MessageBox from "@/components/MessageBox";
 import CopyText from "@/components/CopyText";
 import { userReport, summaryText } from "@/lib/userdata";
 import { EV_LABEL } from "@/lib/ev-labels";
@@ -41,6 +42,14 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
           {!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}
         </div>
         <p className="muted small">הקובץ מכיל את כל מה שהאתר שומר על המשתמש/ת, ואפשר לשלוח אותו אליו/ה כמו שהוא. סיסמה, מפתחות והרשאות החיבור ל-Yoto לא נכללים בו: הם שמורים מוצפנים או מגובבים, ולא נמסרים לאף אחד.</p>
+
+        {!isAdmin(p.email) && <div className="panel">
+          <h3>הודעה למשתמש/ת</h3>
+          <p className="muted small">אזהרה לפני חסימה, או סתם הודעה. מגיעה כהתראה לטלפון (אם הופעלו התראות) ומופיעה באתר עד שלוחצים "הבנתי".</p>
+          {r.reportsAboutTheirCards.length > 0 && <p className="small"><b>{`🚩 ${r.reportsAboutTheirCards.length} דיווחים על כרטיסים ששיתף/ה`}</b>{": "}{r.reportsAboutTheirCards.slice(0, 5).map((x: any) => `"${x.title}"${x.reason ? ` (${x.reason})` : ""}`).join(", ")}</p>}
+          {r.messagesFromAdmin.length > 0 && <ul className="small replist">{r.messagesFromAdmin.map((m: any, i: number) => <li key={i}>{m.kind === "warning" ? "⚠️ אזהרה" : "✉️ הודעה"} · {when(m.created_at)} · {m.read_at ? `נקרא ${when(m.read_at)}` : "עוד לא נקרא"}<div className="muted" dir="auto" style={{ whiteSpace: "pre-wrap" }}>{m.text}</div></li>)}</ul>}
+          <details><summary className="small"><b>לכתוב הודעה</b></summary><MessageBox userId={p.id} name={p.name} /></details>
+        </div>}
 
         <div className="panel">
           <h3>סיכום</h3>

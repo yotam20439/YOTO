@@ -108,6 +108,7 @@ const SCHEMA = [
   `alter table users add column if not exists blocked boolean not null default false`,
   `alter table yoto_tokens add column if not exists yoto_sub text`,
   `create table if not exists kv (k text primary key, v bigint not null default 0)`,
+  `create table if not exists user_msgs (id bigserial primary key, user_id text not null, kind text not null default 'note', text text not null, entry_id text, entry_title text, created_at timestamptz not null default now(), read_at timestamptz)`,
   `create table if not exists admin_notes (id bigserial primary key, title text not null, body text, url text, sent boolean not null default false, at timestamptz not null default now())`,
   `create table if not exists presence (visitor text primary key, user_id text, path text, mobile boolean, lang text, ts timestamptz not null default now())`,
   `create index if not exists presence_ts on presence(ts)`,

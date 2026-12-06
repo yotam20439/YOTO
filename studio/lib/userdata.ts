@@ -52,6 +52,8 @@ export async function userReport(id: string) {
     summary,
     activity: { byType: byType.map((r: any) => ({ ...r, label: EV_LABEL[r.type] || r.type })), byDay, pages, recent },
     cards, jobs, library: { shared, likes, reports, requests },
+    messagesFromAdmin: await q("select kind, text, entry_title, created_at, read_at from user_msgs where user_id=$1 order by created_at desc", [id]),
+    reportsAboutTheirCards: await q("select l.title, r.reason, r.created_at from library_reports r join library l on l.id=r.entry_id where l.owner=$1 order by r.created_at desc", [id]),
     recordings: { invites, recordings: recs }, notifications: { weekly: u.weekly, devices: push }, presence,
   };
 }
