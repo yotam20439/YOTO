@@ -44,15 +44,15 @@ export default function TopBar({ name, seed, admin, level }: { name?: string; se
       {name && (
         <div className="usermenu" ref={box}>
           <button className="userbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="התפריט שלי">
-            <Avatar seed={seed || name} />
+            <span className="avwrap"><Avatar seed={seed || name} />{level?.stars ? <span className="avstars"><Stars n={level.stars} size={11} /></span> : null}</span>
             <span className="uname" translate="no">{name}</span>
             <span className="caret">▾</span>
           </button>
           {open && (
             <div className="menu" role="menu">
-              <div className="menuhead"><Avatar seed={seed || name} size={44} /><b translate="no">{name}</b></div>
+              <div className="menuhead"><span className="avwrap"><Avatar seed={seed || name} size={44} />{level?.stars ? <span className="avstars big"><Stars n={level.stars} size={15} /></span> : null}</span><b translate="no">{name}</b></div>
               {level && <a className="menulevel" href="/account#level" title={level.next ? `עוד ${level.next.left} ל${level.next.name}` : "הדרגה הגבוהה ביותר"}>
-                <Ico n={level.icon} size={30} /><span><b>{level.name}{level.stars ? <Stars n={level.stars} size={14} /> : null}</b><i className="lvbar"><i style={{ width: `${level.pct}%` }} /></i></span>
+                <Ico n={level.icon} size={30} /><span><b>{level.name}</b><i className="lvbar"><i style={{ width: `${level.pct}%` }} /></i></span>
               </a>}
               {item("/home", "🧰 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}

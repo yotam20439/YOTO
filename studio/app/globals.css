@@ -687,3 +687,8 @@ label.chk input { width: auto; }
 .lvstarbox .lvstars { margin: 0; }
 .menulevel b { display: flex; align-items: center; flex-wrap: nowrap; }
 .menulevel .lvstars { flex-direction: row; }
+/* sharing stars on the user's avatar */
+.avwrap { position: relative; display: inline-flex; flex: none; }
+.avstars { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); display: flex; pointer-events: none; filter: drop-shadow(0 1px 0 #2b2140); }
+.avstars.big { top: -9px; }
+.avstars .lvstars { margin: 0; gap: 0; }
