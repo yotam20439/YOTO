@@ -27,7 +27,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   return json({
     follow: { on: !!card.follow, can: card.status === "done" && (await followableSources(card.id)).length > 0, added: Number(card.follow_added || 0), checked: Number(card.follow_checked || 0) },
     share: share ? { shareable: share.shareable, privateCount: share.privateCount, youtubeCount: share.youtubeCount, shared: share.shared } : null,
-    id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, status: card.status, updated: Number(card.updated_at || 0),
+    id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, exactCover: !!(card.exact_cover && card.photo), status: card.status, updated: Number(card.updated_at || 0),
     tracks: tracks.map((t) => ({ id: t.id, title: t.title, icon: t.icon, duration: t.duration, included: t.included })),
   });
 }
@@ -50,7 +50,9 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   const title = String(b.title || card.title).trim().slice(0, 80) || card.title;
   const theme = b.theme === undefined ? card.theme : cleanTheme(b.theme);
   const photo = b.photo === undefined ? card.photo : b.photo === null ? null : cleanPhoto(b.photo) ?? card.photo;
-  await q("update cards set title=$2, theme=$3, photo=$4 where id=$1", [card.id, title, theme, photo]);
+  // a cover kept exactly as it was (from Yoto or the library) stays so until a new photo or a background is chosen
+  const exact = !!card.exact_cover && b.photo === undefined && !!photo;
+  await q("update cards set title=$2, theme=$3, photo=$4, exact_cover=$5 where id=$1", [card.id, title, theme, photo, exact]);
   await q("update items set included=false where job_id=$1 and card_idx=$2", [card.job_id, card.idx]);
   const items = [];
   for (const [i, t] of list.entries()) {
@@ -61,7 +63,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     items.push({ id: t.id, title: tTitle, sha: row.sha, info: row.info, icon });
   }
   try {
-    await publishCard(u.id, { ...card, title, theme, photo }, items);
+    await publishCard(u.id, { ...card, title, theme, photo, exact_cover: exact }, items);
   } catch (e: any) {
     if (e instanceof YotoAuthError) return fail("החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.", 409);
     console.error("edit card", e);

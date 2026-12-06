@@ -14,6 +14,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [tracks, setTracks] = useState<T[] | null>(null);
   const [cover, setCover] = useState<CoverChoice>({});
   const [hasPhoto, setHasPhoto] = useState(false);
+  const [exact, setExact] = useState(0);
   const [picker, setPicker] = useState<string | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +60,7 @@ export default function CardEditor({ id }: { id: string }) {
       if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
       const d = await r.json();
       if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
-      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setShare(d.share); setFollow(d.follow || null);
+      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setExact(d.exactCover ? d.updated || 1 : 0); setShare(d.share); setFollow(d.follow || null);
     });
   }, [id]);
   if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
@@ -85,6 +86,7 @@ export default function CardEditor({ id }: { id: string }) {
     if (!r.ok) return setErr(d.error || "השמירה נכשלה");
     setSaved(true);
     if (cover.photo) setHasPhoto(true); if (cover.photo === null) setHasPhoto(false);
+    if (cover.photo !== undefined) setExact(0);
   }
   return (
     <div className="wrap">
@@ -96,7 +98,7 @@ export default function CardEditor({ id }: { id: string }) {
         <input type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
         <details className="coverbox" open>
           <summary><Ico n="palette" /><b>כריכה ורקע</b></summary>
-          <CoverPicker title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto}
+          <CoverPicker title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto} exactSrc={exact ? `/api/img/cover/${id}?v=${exact}` : undefined}
             onChange={(c) => { setCover(c); setSaved(false); }} />
         </details>
       </div>

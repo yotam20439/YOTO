@@ -14,7 +14,8 @@ export async function userReport(id: string) {
   const [yoto, cards, jobs, shared, likes, reports, requests, invites, recs, push, presence] = await Promise.all([
     one("select (refresh_token is not null) as linked, expires_at from yoto_tokens where user_id=$1", [id]),
     q(`select id, title, status, yoto_card_id, follow, follow_added, theme, created_at,
-        (select count(*) from items i where i.job_id=c.job_id and i.card_idx=c.idx and i.included) as tracks
+        (select count(*) from items i where i.job_id=c.job_id and i.card_idx=c.idx and i.included) as tracks,
+        (select j.imported from jobs j where j.id=c.job_id) as "importedFromYoto"
       from cards c where user_id=$1 order by created_at desc`, [id]),
     q(`select j.id, j.title, j.status, j.share, j.auto, j.created_at,
         coalesce((select json_agg(json_build_object('url', s.url, 'kind', s.kind, 'status', s.status, 'error', s.error) order by s.created_at) from sources s where s.job_id=j.id), '[]') as sources

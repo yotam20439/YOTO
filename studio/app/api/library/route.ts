@@ -74,6 +74,10 @@ export async function POST(req: Request) {
       if (limit) return fail(limit, 429);
       const id = await publishCard(u.id, String(b.cardId), String(b.about || ""));
       await track("library_share", { userId: u.id, meta: { entry: id } });
+      // cards brought in from the Yoto app: we don't know where their audio came from, so the admin takes a look
+      if (await (await import("@/lib/yoto-import")).isImported(String(b.cardId))) {
+        await (await import("@/lib/push")).notifyAdmins({ title: "📥 כרטיס מיובא מ-Yoto שותף בספרייה", body: `${u.name} שיתף/ה כרטיס שיובא מאפליקציית Yoto. כדאי לוודא שמותר להפיץ את התוכן.`, url: `/library#${id}` }).catch(() => {});
+      }
       kickStore(originOf(req));
       return json({ id });
     }

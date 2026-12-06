@@ -120,6 +120,8 @@ export async function addToUser(entryId: string, userId: string, only?: number[]
   // Next: copy the audio straight from the creator's own card in Yoto — nothing is fetched from the source again
   const copied = await copyFromOwner(r, e, userId, keep).catch((err) => { console.error("copy from owner", err); return null; });
   if (copied) return { jobId: copied, review: false };
+  // tracks of a card brought in from Yoto live only in its creator's Yoto account: with no copy and no creator connection there's nothing to fetch
+  if (e.tracks?.some((t) => String(t.url).startsWith("yoto:#"))) throw new Error("הכרטיס הזה זמנית לא זמין להוספה. נסו שוב מאוחר יותר.");
   if (!e.tracks?.length) {
     const jobId = await createJob(userId, e.links || [], e.title);
     await q("update jobs set lib=$2 where id=$1", [jobId, entryId]);
@@ -251,10 +253,10 @@ export async function applyPreset(jobId: string, entryId: string) {
 
 /* ---------- import: everything the admin already made, straight from their Yoto ---------- */
 
-async function grab(url: string, ms = 12000): Promise<Buffer | null> {
+export async function grab(url: string, ms = 12000): Promise<Buffer | null> {
   try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; } catch { return null; }
 }
-async function storeIcon(png: Buffer) {
+export async function storeIcon(png: Buffer) {
   const id = createHash("sha1").update(png).digest("hex").slice(0, 24);
   await q("insert into icon_png(id, png) values($1,$2) on conflict (id) do nothing", [id, png.toString("base64")]);
   return `p:${id}`;

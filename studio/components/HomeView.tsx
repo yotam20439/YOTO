@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
 import Ico from "./Ico";
 import FeedStack from "./FeedStack";
+import YotoImport from "./YotoImport";
 
-type Me = { name: string; yoto: boolean; helperOnline: boolean; familyOwner?: string | null };
+type Me = { name: string; yoto: boolean; yotoWaiting?: number; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
 const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
 
@@ -16,9 +17,17 @@ export default function HomeView() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [cards, setCards] = useState<CardData[]>([]);
   const [recs, setRecs] = useState(0);
+  const [imp, setImp] = useState(false);
   const qs = typeof window !== "undefined" ? new URLSearchParams(location.search) : null;
   const flash = qs?.get("yoto");
   const deleted = qs?.get("deleted") === "1";
+  // right after the first Yoto connection: the cards already made in Yoto are offered at once
+  useEffect(() => { if (new URLSearchParams(location.search).get("yimport") === "1") setImp(true); }, []);
+  const closeImp = (changed: boolean) => {
+    setImp(false);
+    if (location.search.includes("yimport")) history.replaceState(null, "", location.pathname + location.hash);
+    if (changed) { fetch("/api/cards").then((r) => r.json()).then((d) => setCards(d.cards || [])); fetch("/api/me").then((r) => r.json()).then((d) => d && setMe(d)); }
+  };
   useEffect(() => {
     const load = () => {
       fetch("/api/me").then((r) => (r.status === 401 ? (location.href = "/") : r.json())).then((d) => d && setMe(d));
@@ -38,10 +47,12 @@ export default function HomeView() {
     if (el) { jumped.current = true; for (const t of [80, 900, 1800]) setTimeout(() => el.scrollIntoView({ behavior: t < 500 ? "smooth" : "auto", block: "start" }), t); }
   });
   if (!me) return <Loader />;
+  const importBox = <YotoImport open={imp} onClose={closeImp} />;
   const active = jobs.filter((j) => !["done", "empty"].includes(j.status));
   const firstDone = cards.length > 0;
   return (
     <div className="wrap">
+      {importBox}
       {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
       {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
       {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
@@ -67,17 +78,23 @@ export default function HomeView() {
           <div className={`check ${firstDone ? "done" : me.yoto ? "now" : ""}`}>
             <div className="n">{firstDone ? <Ico n="check" /> : 3}</div>
             <div className="body"><h3>הכרטיס הראשון</h3><p className="muted small">מדביקים קישור לפודקאסט, לסיפורים או לפלייליסט, ואנחנו עושים את השאר.</p>
-              {me.yoto && <a className="btn primary" href="/new" style={{ marginTop: 8 }}>+ כרטיס חדש</a>}</div>
+              {me.yoto && <a className="btn primary" href="/new" style={{ marginTop: 8 }}>+ כרטיס חדש</a>}
+              {me.yoto && (me.yotoWaiting
+                ? <div className="note small" style={{ marginTop: 12 }}><b>{me.yotoWaiting === 1 ? "מצאנו כרטיס אחד שכבר יצרתם באפליקציית Yoto." : `מצאנו ${me.yotoWaiting} כרטיסים שכבר יצרתם באפליקציית Yoto.`}</b> אפשר לייבא אותם לכאן ולערוך: שמות, אייקונים, סדר ורצועות.<br /><button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setImp(true)}><Ico n="refresh" />לייבא מ-Yoto</button></div>
+                : <p className="small" style={{ margin: "10px 0 0" }}>כבר יצרתם כרטיסים באפליקציית Yoto? <button type="button" className="linkbtn" onClick={() => setImp(true)}>לייבא אותם לכאן ולערוך</button></p>)}</div>
           </div>
         </div>
       )}
 
       <OldAppNotice />
+      {me.yoto && firstDone && !!me.yotoWaiting && (
+        <div className="panel yoffer"><Ico n="refresh" size={34} /><p><b>{me.yotoWaiting === 1 ? "יש לכם כרטיס אחד באפליקציית Yoto שעוד לא כאן." : `יש לכם ${me.yotoWaiting} כרטיסים באפליקציית Yoto שעוד לא כאן.`}</b> מייבאים אותם ועורכים מכאן: שמות, אייקונים, סדר ורצועות.</p><button className="btn primary" onClick={() => setImp(true)}>לייבא</button></div>
+      )}
       {me.yoto && <FeedStack />}
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (
-        <div className="row between" id="mycards"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
+        <div className="row between" id="mycards"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><button className="btn ghost" onClick={() => setImp(true)} title="ייבוא ועדכון של כרטיסים שיצרתם באפליקציית Yoto"><Ico n="refresh" />סנכרון מ-Yoto</button><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
 
       {active.length > 0 && (

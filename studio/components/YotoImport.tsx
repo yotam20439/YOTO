@@ -1,0 +1,148 @@
+"use client";
+import { useEffect, useState } from "react";
+import Ico from "./Ico";
+
+type YCard = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean };
+type Done = { id: string; title: string };
+
+/** "Sync from Yoto": cards made in the Yoto app come into "my cards" (editable here), and can then be shared to the library. */
+export default function YotoImport({ open, onClose }: { open: boolean; onClose: (changed: boolean) => void }) {
+  const [step, setStep] = useState<"load" | "list" | "run" | "done" | "error">("load");
+  const [cards, setCards] = useState<YCard[]>([]);
+  const [pick, setPick] = useState<Set<string>>(new Set());
+  const [refreshed, setRefreshed] = useState(0);
+  const [err, setErr] = useState("");
+  const [progress, setProgress] = useState([0, 0]);
+  const [done, setDone] = useState<Done[]>([]);
+  const [failed, setFailed] = useState<{ title: string; reason: string }[]>([]);
+  const [share, setShare] = useState<Set<string>>(new Set());
+  const [shareState, setShareState] = useState<"" | "run" | "ok">("");
+  const [shareErr, setShareErr] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    setStep("load"); setErr(""); setDone([]); setFailed([]); setShare(new Set()); setShareState(""); setShareErr([]); setRefreshed(0);
+    (async () => {
+      // first bring cards that came in earlier up to date, then list what's new
+      const rf = await fetch("/api/yoto/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refresh: true }) }).then((r) => r.json()).catch(() => ({}));
+      if (rf?.updated) setRefreshed(rf.updated);
+      const r = await fetch("/api/yoto/import");
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setErr(d.error || "משהו השתבש"); setStep("error"); return; }
+      const list: YCard[] = d.cards || [];
+      setCards(list);
+      setPick(new Set(list.filter((c) => c.ok).map((c) => c.cardId)));
+      setStep("list");
+    })();
+  }, [open]);
+
+  if (!open) return null;
+  const fresh = cards.filter((c) => !c.imported);
+  const ready = fresh.filter((c) => c.ok);
+  const already = cards.filter((c) => c.imported).length;
+
+  const run = async () => {
+    const ids = [...pick];
+    setStep("run"); setProgress([0, ids.length]);
+    const got: Done[] = [], bad: { title: string; reason: string }[] = [];
+    for (let i = 0; i < ids.length; i += 6) {
+      const r = await fetch("/api/yoto/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids.slice(i, i + 6) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setErr(d.error || "הייבוא נכשל"); setStep("error"); return; }
+      got.push(...(d.done || [])); bad.push(...(d.failed || []));
+      setProgress([Math.min(ids.length, i + 6), ids.length]);
+    }
+    setDone(got); setFailed(bad); setStep("done");
+  };
+
+  const doShare = async () => {
+    setShareState("run");
+    const errs: string[] = [];
+    for (const id of share) {
+      const r = await fetch("/api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cardId: id }) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); errs.push(`${done.find((x) => x.id === id)?.title}: ${d.error || "השיתוף נכשל"}`); }
+    }
+    setShareErr(errs); setShareState("ok");
+  };
+
+  const toggle = (set: Set<string>, id: string, f: (s: Set<string>) => void) => { const s = new Set(set); s.has(id) ? s.delete(id) : s.add(id); f(s); };
+
+  return (
+    <div className="modal" role="dialog" aria-modal="true" onClick={(x) => { if (x.target === x.currentTarget && step !== "run") onClose(step === "done" || refreshed > 0); }}>
+      <div className="modalbox yimport">
+        {step !== "run" && <button className="x" aria-label="סגירה" onClick={() => onClose(step === "done" || refreshed > 0)}>✕</button>}
+        <h3><Ico n="refresh" />סנכרון מה-Yoto שלי</h3>
+
+        {step === "load" && <p className="muted"><span className="spin" /> בודקים אילו כרטיסים יש לכם ב-Yoto…</p>}
+        {step === "error" && <div className="err">{err}</div>}
+
+        {step === "list" && (
+          <>
+            {refreshed > 0 && <p className="okbox small"><Ico n="check" />{refreshed === 1 ? "כרטיס אחד עודכן לפי השינויים שעשיתם באפליקציית Yoto." : `${refreshed} כרטיסים עודכנו לפי השינויים שעשיתם באפליקציית Yoto.`}</p>}
+            {!fresh.length ? (
+              <p>{already ? "כל הכרטיסים שיצרתם ב-Yoto כבר נמצאים כאן. 🎉" : "לא מצאנו בחשבון ה-Yoto כרטיסים שיצרתם בעצמכם (Make Your Own)."}</p>
+            ) : (
+              <>
+                <p className="small">אלה הכרטיסים שיצרתם באפליקציית Yoto. מה שתבחרו יופיע ב"הכרטיסים שלי", ותוכלו לשנות שם, אייקונים וסדר, למחוק רצועות ולהוסיף חדשות. השינויים נשמרים ישר באותו כרטיס בנגן. <b>שום קובץ לא מועלה מחדש.</b></p>
+                {ready.length > 1 && <p className="small" style={{ margin: "0 0 6px" }}><button type="button" className="linkbtn" onClick={() => setPick(pick.size === ready.length ? new Set() : new Set(ready.map((c) => c.cardId)))}>{pick.size === ready.length ? "לבטל את הבחירה" : "לבחור הכל"}</button></p>}
+                <div className="ylist">
+                  {fresh.map((c) => (
+                    <label key={c.cardId} className={`yrow ${c.ok ? "" : "off"}`}>
+                      <input type="checkbox" disabled={!c.ok} checked={pick.has(c.cardId)} onChange={() => toggle(pick, c.cardId, setPick)} />
+                      <span className="ycover">{c.cover ? <img src={c.cover} alt="" /> : <Ico n="headphones" />}</span>
+                      <span className="ytext"><b>{c.title}</b><span className="muted small">{c.ok ? `${c.tracks} רצועות` : c.reason}</span></span>
+                    </label>
+                  ))}
+                </div>
+                {already > 0 && <p className="muted small">{already === 1 ? "כרטיס אחד כבר נמצא כאן ולא מופיע ברשימה." : `${already} כרטיסים כבר נמצאים כאן ולא מופיעים ברשימה.`}</p>}
+                <button className="btn primary big" style={{ width: "100%", marginTop: 12 }} disabled={!pick.size} onClick={run}>
+                  <Ico n="download" />{pick.size === 1 ? "לייבא כרטיס אחד" : `לייבא ${pick.size} כרטיסים`}
+                </button>
+              </>
+            )}
+          </>
+        )}
+
+        {step === "run" && (
+          <>
+            <p><span className="spin" /> מייבאים… {progress[0]}/{progress[1]}</p>
+            <div className="bar"><i style={{ width: `${progress[1] ? Math.round((100 * progress[0]) / progress[1]) : 0}%` }} /></div>
+          </>
+        )}
+
+        {step === "done" && (
+          <>
+            {done.length > 0 && <p className="okbox"><Ico n="check" />{done.length === 1 ? "כרטיס אחד נוסף ל\"הכרטיסים שלי\"." : `${done.length} כרטיסים נוספו ל"הכרטיסים שלי".`} לוחצים על כרטיס ועל "עריכה" כדי לשנות אותו.</p>}
+            {failed.length > 0 && <div className="note small"><b>לא נכנסו:</b><ul style={{ margin: "4px 0 0" }}>{failed.map((f, i) => <li key={i}>{f.title}: {f.reason}</li>)}</ul></div>}
+            {done.length > 0 && shareState !== "ok" && (
+              <div className="sharebox" style={{ marginTop: 14 }}>
+                <h4 style={{ margin: "0 0 6px" }}><Ico n="globe" />לשתף גם בספרייה?</h4>
+                <p className="small" style={{ margin: "0 0 8px" }}>חברים רשומים באתר יוכלו להוסיף את הכרטיסים לנגן שלהם בלחיצה. <b>שתפו רק תוכן שמותר להפיץ:</b> פודקאסטים וסיפורים ציבוריים, תוכן שיצרתם בעצמכם, או תוכן שקיבלתם עליו אישור. לא מוזיקה מסחרית, לא הקלטות פרטיות ולא תוכן שנקנה.</p>
+                <div className="ylist">
+                  {done.map((c) => (
+                    <label key={c.id} className="yrow">
+                      <input type="checkbox" checked={share.has(c.id)} onChange={() => toggle(share, c.id, setShare)} />
+                      <span className="ycover"><img src={`/api/img/cover/${c.id}`} alt="" /></span>
+                      <span className="ytext"><b>{c.title}</b></span>
+                    </label>
+                  ))}
+                </div>
+                <div className="row" style={{ marginTop: 10, gap: 8 }}>
+                  <button className="btn primary" disabled={!share.size || shareState === "run"} onClick={doShare}>{shareState === "run" ? <span className="spin" /> : <Ico n="globe" />}{share.size > 1 ? `לשתף ${share.size} כרטיסים` : "לשתף בספרייה"}</button>
+                  <button className="btn ghost" onClick={() => onClose(true)}>לא עכשיו</button>
+                </div>
+              </div>
+            )}
+            {shareState === "ok" && (
+              <>
+                {share.size - shareErr.length > 0 && <p className="okbox"><Ico n="globe" />{share.size - shareErr.length === 1 ? "הכרטיס שותף בספרייה. תודה!" : `${share.size - shareErr.length} כרטיסים שותפו בספרייה. תודה!`}</p>}
+                {shareErr.length > 0 && <div className="err">{shareErr.map((e, i) => <div key={i}>{e}</div>)}</div>}
+              </>
+            )}
+            {(shareState === "ok" || !done.length) && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => onClose(true)}>סיום</button>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -16,8 +16,9 @@ async function toCoverJpeg(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.82).split(",")[1];
 }
 
-export default function CoverPicker({ title, icons, titles, value, onChange, hasSavedPhoto, batch, slot }: {
+export default function CoverPicker({ title, icons, titles, value, onChange, hasSavedPhoto, batch, slot, exactSrc }: {
   title: string; icons: string[]; titles: string[]; value: CoverChoice; onChange: (v: CoverChoice) => void; hasSavedPhoto?: boolean;
+  exactSrc?: string; // the saved cover is a finished picture (from Yoto or the library): shown as it is while it's kept
   batch?: string[]; slot?: number; // other cards created together, so "automatic" gives each its own background
 }) {
   const [autoName, setAutoName] = useState("");
@@ -27,7 +28,9 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (!themesCache) fetch("/api/themes").then((r) => r.json()).then((d) => { themesCache = d.themes; setThemes(d.themes); }).catch(() => {}); }, []);
   const key = JSON.stringify([title, icons.slice(0, 9), value.theme, value.photo?.length, hasSavedPhoto, batch, slot]);
+  const keepExact = !!exactSrc && !!hasSavedPhoto && value.photo === undefined;
   useEffect(() => {
+    if (keepExact) return;
     setBusy(true);
     const ctl = new AbortController();
     const t = setTimeout(() => {
@@ -42,7 +45,7 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
   const usingPhoto = !!value.photo || (hasSavedPhoto && value.photo !== null);
   return (
     <div className="coverpick">
-      <div className="cpreview">{src ? <img src={src} alt="תצוגה מקדימה של הכריכה" style={{ opacity: busy ? 0.6 : 1 }} /> : <span className="spin" />}</div>
+      <div className="cpreview">{keepExact ? <img src={exactSrc} alt="הכריכה של הכרטיס" /> : src ? <img src={src} alt="תצוגה מקדימה של הכריכה" style={{ opacity: busy ? 0.6 : 1 }} /> : <span className="spin" />}</div>
       <div className="cthemes">
         <button className={`sw auto${!value.theme && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: null, photo: usingPhoto ? null : value.photo })} title="מתאים לתוכן, ושונה מהכרטיסים האחרים שלכם"><Ico n="sparkle" /><span>{!value.theme && !usingPhoto && autoName ? `אוטומטי: ${autoName}` : "אוטומטי"}</span></button>
         {themes.map((t) => (
@@ -50,7 +53,7 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
             <i style={{ background: t.swatch }} /><span>{t.name}</span>
           </button>
         ))}
-        <button className={`sw${usingPhoto ? " on" : ""}`} onClick={() => file.current?.click()} title="תמונה משלכם"><Ico n="camera" /><span>תמונה שלי</span></button>
+        <button className={`sw${usingPhoto ? " on" : ""}`} onClick={() => file.current?.click()} title="תמונה משלכם"><Ico n="camera" /><span>{keepExact ? "הכריכה הנוכחית" : "תמונה שלי"}</span></button>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) onChange({ ...value, photo: await toCoverJpeg(f) }); e.target.value = ""; }} />
       </div>
     </div>

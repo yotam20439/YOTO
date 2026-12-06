@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { currentUser, startReset } from "@/lib/auth";
 import { exchangeCode, tokensFromCode, saveTokens, yotoSub, userByYotoSub } from "@/lib/yoto";
 import { originOf } from "@/lib/http";
-import { q } from "@/lib/db";
+import { q, one } from "@/lib/db";
+import { countImportable } from "@/lib/yoto-import";
 import { track } from "@/lib/track";
 
 export async function GET(req: Request) {
@@ -39,7 +40,16 @@ export async function GET(req: Request) {
     await exchangeCode(u.id, p.get("code")!, saved.v, origin);
     await track("yoto_connect", { userId: u.id });
     await q("update jobs set status='processing' where user_id=$1 and status='needs_yoto'", [u.id]);
-    return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=ok`);
+    // the first time Yoto is connected: count the cards already made in Yoto, and offer to bring them in
+    let offer = "";
+    if (await one("insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v", [`yimp_${u.id}`, Date.now()])) {
+      const n = await Promise.race([countImportable(u.id), new Promise<number>((r) => setTimeout(() => r(0), 8000))]).catch(() => 0);
+      if (n > 0) {
+        await q("insert into kv(k,v) values($1,$2) on conflict (k) do update set v=$2", [`yimpn_${u.id}`, n]);
+        if (back.startsWith("/home")) offer = "&yimport=1";
+      }
+    }
+    return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=ok${offer}`);
   } catch (e) {
     console.error(e);
     return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=retry`);
