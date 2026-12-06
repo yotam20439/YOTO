@@ -970,5 +970,17 @@
 "לא הצלחנו לקרוא את הכרטיסים מ-Yoto, נסו שוב בעוד רגע": "We couldn't read the cards from Yoto, try again in a moment",
 "לא נבחרו כרטיסים": "No cards selected",
 "הייבוא מ-Yoto נכשל, נסו שוב בעוד רגע": "The import from Yoto failed, try again in a moment",
-"כרטיס בלי שם": "Untitled card"
+"כרטיס בלי שם": "Untitled card",
+"לפצל ל-{0} כרטיסים של עד {1} רצועות": "Split into {0} cards of up to {1} tracks",
+"לייבא רק חלק: רצועות": "Import only part: tracks",
+"מ-": "from",
+"עד": "to",
+"({0} רצועות, עד {1})": "({0} tracks, up to {1})",
+"ב-Yoto ייווצרו {0} כרטיסים חדשים עם אותו שמע.": "{0} new cards with the same audio will be created in Yoto.",
+"ב-Yoto ייווצר כרטיס חדש עם הרצועות שבחרתם.": "A new card with the tracks you chose will be created in Yoto.",
+"הכרטיס המקורי נשאר ב-Yoto כמו שהוא.": "The original card stays in Yoto as it is.",
+"יש בו {0} רצועות, ובכרטיס אפשר עד {1}": "It has {0} tracks; a card can hold up to {1}",
+"יש בו {0} רצועות: בוחרים לפצל אותו או לייבא רק חלק": "It has {0} tracks: choose to split it or import only part",
+"טווח הרצועות שנבחר ריק": "The chosen track range is empty",
+"יצירת הכרטיס ב-Yoto נכשלה": "Creating the card in Yoto failed"
 }

@@ -116,6 +116,7 @@ const SCHEMA = [
   `alter table users add column if not exists role text`,
   `alter table cards add column if not exists yoto_user text`,
   `alter table jobs add column if not exists imported boolean not null default false`,
+  `alter table cards add column if not exists yoto_source text`,
   `alter table posts add column if not exists in_feed boolean not null default true`,
   `create table if not exists feed_dismiss (user_id text not null, key text not null, at timestamptz not null default now(), primary key (user_id, key))`,
   `create table if not exists user_msgs (id bigserial primary key, user_id text not null, kind text not null default 'note', text text not null, entry_id text, entry_title text, created_at timestamptz not null default now(), read_at timestamptz)`,

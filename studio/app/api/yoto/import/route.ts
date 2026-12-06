@@ -38,7 +38,13 @@ export async function POST(req: Request) {
     }
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => /^[\w-]{1,80}$/.test(x));
     if (!ids.length) return fail("לא נבחרו כרטיסים");
-    const r = await importYotoCards(u.id, ids);
+    // cards over the track limit: {split} into parts of up to 100, or only a {range} of tracks
+    const big: Record<string, any> = {};
+    for (const [k, v] of Object.entries(b.big && typeof b.big === "object" ? b.big : {}) as [string, any][]) {
+      if (v?.mode === "split") big[k] = { mode: "split" };
+      else if (v?.mode === "range") big[k] = { mode: "range", from: Number(v.from) || 1, to: Number(v.to) || 100 };
+    }
+    const r = await importYotoCards(u.id, ids, big);
     await q("insert into kv(k,v) values($1,0) on conflict (k) do update set v=0", [`yimpn_${u.id}`]);
     if (r.done.length) await track("yoto_import", { userId: u.id, meta: { cards: r.done.length, failed: r.failed.length } });
     return json(r);

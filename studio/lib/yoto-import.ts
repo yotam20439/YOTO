@@ -9,7 +9,9 @@ import { grab, storeIcon } from "./library";
  * and saving an edit rewrites the same card in Yoto. The cover is kept exactly as it was.
  */
 
-export type YotoCardInfo = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean };
+export type YotoCardInfo = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean; big?: boolean };
+/** A card over the track limit comes in as new cards: split into parts of up to 100, or only a chosen range. The original stays in Yoto as it is. */
+export type BigChoice = { mode: "split" } | { mode: "range"; from: number; to: number };
 
 const MAX_TRACKS = 100;
 const ICON_ID = /^[\w-]{4,80}$/;
@@ -34,7 +36,6 @@ function flatten(c: any): { tracks: Track[]; reason?: string } {
     }
   }
   if (!tracks.length) return { tracks, reason: "אין בו רצועות" };
-  if (tracks.length > MAX_TRACKS) return { tracks: [], reason: `יש בו יותר מ-${MAX_TRACKS} רצועות` };
   return { tracks };
 }
 
@@ -67,8 +68,9 @@ async function resolveIcons(tracks: Track[], resolve: (r: string | null) => Prom
 async function knownYotoIds(userId: string): Promise<Set<string>> {
   const ids = await familyIds(userId);
   const owner = await yotoUserOf(userId);
-  const rows = await q("select yoto_card_id from cards where yoto_card_id is not null and (user_id = any($1::text[]) or yoto_user=$2)", [ids, owner]);
-  return new Set(rows.map((r) => r.yoto_card_id as string));
+  const rows = await q("select yoto_card_id, yoto_source from cards where (yoto_card_id is not null or yoto_source is not null) and (user_id = any($1::text[]) or yoto_user=$2)", [ids, owner]);
+  // a big card that was split (or filtered) into new cards counts as brought in
+  return new Set(rows.flatMap((r) => [r.yoto_card_id, r.yoto_source]).filter(Boolean) as string[]);
 }
 
 async function pool<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
@@ -87,7 +89,8 @@ export async function listYotoCards(userId: string): Promise<YotoCardInfo[]> {
     try {
       const c = await yoto.getContent(userId, m.cardId);
       const f = flatten(c);
-      return { cardId: m.cardId, title: c.title || m.title || "כרטיס בלי שם", cover: c.metadata?.cover?.imageL || m.cover || null, tracks: f.tracks.length, ok: !f.reason, reason: f.reason, imported: false };
+      const big = !f.reason && f.tracks.length > MAX_TRACKS;
+      return { cardId: m.cardId, title: c.title || m.title || "כרטיס בלי שם", cover: c.metadata?.cover?.imageL || m.cover || null, tracks: f.tracks.length, ok: !f.reason && !big, big, reason: f.reason || (big ? `יש בו ${f.tracks.length} רצועות, ובכרטיס אפשר עד ${MAX_TRACKS}` : undefined), imported: false };
     } catch (e: any) {
       if (e instanceof yoto.YotoAuthError) throw e;
       return { cardId: m.cardId, title: m.title, cover: m.cover || null, tracks: 0, ok: false, reason: "לא הצלחנו לקרוא את הכרטיס מ-Yoto", imported: false };
@@ -97,7 +100,7 @@ export async function listYotoCards(userId: string): Promise<YotoCardInfo[]> {
 
 /** How many cards are waiting to be brought in (for the offer right after connecting Yoto). */
 export async function countImportable(userId: string): Promise<number> {
-  return (await listYotoCards(userId)).filter((c) => c.ok).length;
+  return (await listYotoCards(userId)).filter((c) => c.ok || c.big).length;
 }
 
 async function grabCover(url: string | null | undefined): Promise<string | null> {
@@ -112,15 +115,31 @@ async function grabCover(url: string | null | undefined): Promise<string | null>
 
 async function writeItems(jobId: string, tracks: Track[]) {
   await q("delete from items where job_id=$1", [jobId]);
+  const out: { id: string; title: string; sha: string; info: any; icon: string | null }[] = [];
   for (const [i, t] of tracks.entries()) {
+    const id = newId("i_");
     await q(`insert into items(id,job_id,pos,card_idx,title,url,kind,duration,included,status,sha,info,icon)
              values($1,$2,$3,0,$4,$5,'yoto',$6,true,'ready',$7,$8,$9)`,
-      [newId("i_"), jobId, i + 1, t.title, `yoto:#${t.sha}`, t.duration, t.sha, JSON.stringify(t.info), t.icon]);
+      [id, jobId, i + 1, t.title, `yoto:#${t.sha}`, t.duration, t.sha, JSON.stringify(t.info), t.icon]);
+    out.push({ id, title: t.title, sha: t.sha, info: t.info, icon: t.icon });
   }
+  return out;
+}
+
+/** The parts a big card comes in as. */
+function partsOf(tracks: Track[], choice: BigChoice): Track[][] {
+  if (choice.mode === "range") {
+    const from = Math.max(1, Math.floor(choice.from || 1));
+    const to = Math.min(tracks.length, Math.floor(choice.to || from + MAX_TRACKS - 1), from + MAX_TRACKS - 1);
+    return to >= from ? [tracks.slice(from - 1, to)] : [];
+  }
+  const out: Track[][] = [];
+  for (let i = 0; i < tracks.length; i += MAX_TRACKS) out.push(tracks.slice(i, i + MAX_TRACKS));
+  return out;
 }
 
 /** Brings the chosen Yoto cards in as site cards. Returns the new card ids, and what could not come in. */
-export async function importYotoCards(userId: string, yotoIds: string[]) {
+export async function importYotoCards(userId: string, yotoIds: string[], bigChoices: Record<string, BigChoice> = {}) {
   const known = await knownYotoIds(userId);
   const owner = await yotoUserOf(userId);
   const done: { id: string; title: string; yotoId: string }[] = [];
@@ -135,6 +154,32 @@ export async function importYotoCards(userId: string, yotoIds: string[]) {
     if (f.reason) { failed.push({ title, reason: f.reason }); return; }
     await resolveIcons(f.tracks, resolve);
     const cover = await grabCover(c.metadata?.cover?.imageL);
+    if (f.tracks.length > MAX_TRACKS) {
+      const choice = bigChoices[yid];
+      if (!choice) { failed.push({ title, reason: `יש בו ${f.tracks.length} רצועות: בוחרים לפצל אותו או לייבא רק חלק` }); return; }
+      const parts = partsOf(f.tracks, choice);
+      if (!parts.length) { failed.push({ title, reason: "טווח הרצועות שנבחר ריק" }); return; }
+      const { publishCard } = await import("./publish");
+      for (const [i, part] of parts.entries()) {
+        const t = parts.length > 1 ? `${title.slice(0, 70)} (${i + 1})` : choice.mode === "range" ? `${title.slice(0, 66)} (${(choice as any).from}-${(choice as any).from + part.length - 1})` : title;
+        const jobId = newId("j_"), cardId = newId("c_");
+        await q("insert into jobs(id,user_id,title,status,imported) values($1,$2,$3,'done',true)", [jobId, userId, t]);
+        const items = await writeItems(jobId, part);
+        await q(`insert into cards(id,job_id,user_id,idx,title,status,photo,exact_cover,cover_png,yoto_source,yoto_user)
+                 values($1,$2,$3,0,$4,'processing',$5,$6,$5,$7,$8)`, [cardId, jobId, userId, t, cover, !!cover, yid, owner]);
+        try {
+          // a new card in Yoto with the same audio (nothing is uploaded again); the original card isn't touched
+          await publishCard(userId, { id: cardId, title: t, theme: null, photo: cover, exact_cover: !!cover, yoto_card_id: null }, items);
+          done.push({ id: cardId, title: t, yotoId: yid });
+        } catch (e: any) {
+          await q("delete from jobs where id=$1", [jobId]);
+          if (e instanceof yoto.YotoAuthError) throw e;
+          console.error("split import", e);
+          failed.push({ title: t, reason: "יצירת הכרטיס ב-Yoto נכשלה" });
+        }
+      }
+      return;
+    }
     const jobId = newId("j_"), cardId = newId("c_");
     await q("insert into jobs(id,user_id,title,status,imported) values($1,$2,$3,'done',true)", [jobId, userId, title]);
     await writeItems(jobId, f.tracks);

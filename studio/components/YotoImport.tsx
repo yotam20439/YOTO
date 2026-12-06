@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
 
-type YCard = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean };
+type YCard = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean; big?: boolean };
+type Big = { mode: "split" | "range"; from: number; to: number };
+const MAX = 100;
 type Done = { id: string; title: string };
 
 /** "Sync from Yoto": cards made in the Yoto app come into "my cards" (editable here), and can then be shared to the library. */
@@ -10,6 +12,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
   const [step, setStep] = useState<"load" | "list" | "run" | "done" | "error">("load");
   const [cards, setCards] = useState<YCard[]>([]);
   const [pick, setPick] = useState<Set<string>>(new Set());
+  const [bigOpt, setBigOpt] = useState<Record<string, Big>>({});
   const [refreshed, setRefreshed] = useState(0);
   const [err, setErr] = useState("");
   const [progress, setProgress] = useState([0, 0]);
@@ -31,26 +34,34 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
       if (!r.ok) { setErr(d.error || "משהו השתבש"); setStep("error"); return; }
       const list: YCard[] = d.cards || [];
       setCards(list);
-      setPick(new Set(list.filter((c) => c.ok).map((c) => c.cardId)));
+      setPick(new Set(list.filter((c) => c.ok || c.big).map((c) => c.cardId)));
+      setBigOpt(Object.fromEntries(list.filter((c) => c.big).map((c) => [c.cardId, { mode: "split", from: 1, to: MAX } as Big])));
       setStep("list");
     })();
   }, [open]);
 
   if (!open) return null;
   const fresh = cards.filter((c) => !c.imported);
-  const ready = fresh.filter((c) => c.ok);
+  const ready = fresh.filter((c) => c.ok || c.big);
   const already = cards.filter((c) => c.imported).length;
 
   const run = async () => {
+    const bigIds = new Set(cards.filter((c) => c.big).map((c) => c.cardId));
     const ids = [...pick];
+    // regular cards six at a time; a big card on its own (it becomes new cards in Yoto, which takes longer)
+    const batches: { ids: string[]; big?: Record<string, Big> }[] = [];
+    const small = ids.filter((x) => !bigIds.has(x));
+    for (let i = 0; i < small.length; i += 6) batches.push({ ids: small.slice(i, i + 6) });
+    for (const x of ids.filter((x) => bigIds.has(x))) batches.push({ ids: [x], big: { [x]: bigOpt[x] } });
     setStep("run"); setProgress([0, ids.length]);
     const got: Done[] = [], bad: { title: string; reason: string }[] = [];
-    for (let i = 0; i < ids.length; i += 6) {
-      const r = await fetch("/api/yoto/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids.slice(i, i + 6) }) });
+    let n = 0;
+    for (const bt of batches) {
+      const r = await fetch("/api/yoto/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bt) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(d.error || "הייבוא נכשל"); setStep("error"); return; }
       got.push(...(d.done || [])); bad.push(...(d.failed || []));
-      setProgress([Math.min(ids.length, i + 6), ids.length]);
+      n += bt.ids.length; setProgress([n, ids.length]);
     }
     setDone(got); setFailed(bad); setStep("done");
   };
@@ -86,13 +97,33 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                 <p className="small">אלה הכרטיסים שיצרתם באפליקציית Yoto. מה שתבחרו יופיע ב"הכרטיסים שלי", ותוכלו לשנות שם, אייקונים וסדר, למחוק רצועות ולהוסיף חדשות. השינויים נשמרים ישר באותו כרטיס בנגן. <b>שום קובץ לא מועלה מחדש.</b></p>
                 {ready.length > 1 && <p className="small" style={{ margin: "0 0 6px" }}><button type="button" className="linkbtn" onClick={() => setPick(pick.size === ready.length ? new Set() : new Set(ready.map((c) => c.cardId)))}>{pick.size === ready.length ? "לבטל את הבחירה" : "לבחור הכל"}</button></p>}
                 <div className="ylist">
-                  {fresh.map((c) => (
-                    <label key={c.cardId} className={`yrow ${c.ok ? "" : "off"}`}>
-                      <input type="checkbox" disabled={!c.ok} checked={pick.has(c.cardId)} onChange={() => toggle(pick, c.cardId, setPick)} />
-                      <span className="ycover">{c.cover ? <img src={c.cover} alt="" /> : <Ico n="headphones" />}</span>
-                      <span className="ytext"><b>{c.title}</b><span className="muted small">{c.ok ? `${c.tracks} רצועות` : c.reason}</span></span>
-                    </label>
-                  ))}
+                  {fresh.map((c) => {
+                    const o = bigOpt[c.cardId];
+                    const parts = Math.ceil(c.tracks / MAX);
+                    return (
+                      <div key={c.cardId} className="ywrap">
+                        <label className={`yrow ${c.ok || c.big ? "" : "off"}`}>
+                          <input type="checkbox" disabled={!c.ok && !c.big} checked={pick.has(c.cardId)} onChange={() => toggle(pick, c.cardId, setPick)} />
+                          <span className="ycover">{c.cover ? <img src={c.cover} alt="" /> : <Ico n="headphones" />}</span>
+                          <span className="ytext"><b>{c.title}</b><span className="muted small">{c.ok ? `${c.tracks} רצועות` : c.reason}</span></span>
+                        </label>
+                        {c.big && pick.has(c.cardId) && o && (
+                          <div className="ybig small">
+                            <label><input type="radio" checked={o.mode === "split"} onChange={() => setBigOpt({ ...bigOpt, [c.cardId]: { ...o, mode: "split" } })} />{`לפצל ל-${parts} כרטיסים של עד ${MAX} רצועות`}</label>
+                            <label><input type="radio" checked={o.mode === "range"} onChange={() => setBigOpt({ ...bigOpt, [c.cardId]: { ...o, mode: "range" } })} />לייבא רק חלק: רצועות</label>
+                            {o.mode === "range" && (
+                              <span className="yrange">
+                                {"מ-"}<input type="number" min={1} max={c.tracks} value={o.from} onChange={(e) => { const f = Math.max(1, Math.min(c.tracks, Number(e.target.value) || 1)); setBigOpt({ ...bigOpt, [c.cardId]: { ...o, from: f, to: Math.min(Math.max(o.to, f), f + MAX - 1) } }); }} />
+                                {"עד "}<input type="number" min={o.from} max={Math.min(c.tracks, o.from + MAX - 1)} value={o.to} onChange={(e) => { const t = Math.max(o.from, Math.min(c.tracks, o.from + MAX - 1, Number(e.target.value) || o.from)); setBigOpt({ ...bigOpt, [c.cardId]: { ...o, to: t } }); }} />
+                                <span className="muted">{`(${o.to - o.from + 1} רצועות, עד ${MAX})`}</span>
+                              </span>
+                            )}
+                            <span className="muted">{o.mode === "split" ? `ב-Yoto ייווצרו ${parts} כרטיסים חדשים עם אותו שמע.` : "ב-Yoto ייווצר כרטיס חדש עם הרצועות שבחרתם."} הכרטיס המקורי נשאר ב-Yoto כמו שהוא.</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
                 {already > 0 && <p className="muted small">{already === 1 ? "כרטיס אחד כבר נמצא כאן ולא מופיע ברשימה." : `${already} כרטיסים כבר נמצאים כאן ולא מופיעים ברשימה.`}</p>}
                 <button className="btn primary big" style={{ width: "100%", marginTop: 12 }} disabled={!pick.size} onClick={run}>

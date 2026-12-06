@@ -717,3 +717,9 @@ label.chk input { width: auto; }
 .ytext b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yoffer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .yoffer p { flex: 1; min-width: 200px; margin: 0; }
+.ywrap { display: grid; gap: 4px; }
+.ybig { display: grid; gap: 6px; padding: 8px 12px 10px; margin-inline-start: 30px; border: 2px dashed var(--line); border-radius: 12px; background: #fff8e6; }
+.ybig label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; cursor: pointer; }
+.ybig input[type=radio] { width: 18px; height: 18px; accent-color: var(--pink, #ff5c8a); }
+.yrange { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.yrange input { width: 74px; padding: 4px 8px; }
