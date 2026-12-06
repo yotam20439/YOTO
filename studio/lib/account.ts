@@ -8,6 +8,12 @@ import { dropUpload } from "./jobs";
  * Cards in the person's own Yoto account stay there, and cards other people already added stay theirs.
  */
 export async function deleteAccount(userId: string) {
+  // the family account first: a member's family cards stay with the owner; an owner closes the family
+  await (await import("./family")).leaveFamily(userId).catch((e) => console.error("delete: family", e));
+  await q("delete from family_invites where created_by=$1", [userId]);
+  await q("delete from user_msgs where user_id=$1", [userId]);
+  await q("delete from feed_dismiss where user_id=$1", [userId]);
+  await q("delete from library_reports where user_id=$1", [userId]);
   for (const e of await q("select id from library where owner=$1", [userId])) {
     await forget(e.id).catch(() => {});
   }

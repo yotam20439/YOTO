@@ -107,12 +107,21 @@ function sealOld() {
 export async function accessToken(userId: string): Promise<string> {
   await sealOld();
   // a family member's cards go to the family owner's Yoto account
+  const asked = userId;
   userId = await (await import("./family")).yotoUserOf(userId);
+  const familyStuck = async () => {
+    // a family member is waiting on the owner's Yoto login: tell the owner (once a day)
+    if (asked === userId) return;
+    const day = Math.floor(Date.now() / 864e5);
+    if (!(await one(`insert into kv(k,v) values($1,$2) on conflict (k) do update set v=$2 where kv.v < $2 returning v`, [`famexp_${userId}`.slice(0, 80), day]))) return;
+    const { notify } = await import("./push");
+    await notify(userId, { title: "🔌 החיבור שלך ל-Yoto פג", body: "בני המשפחה מנסים ליצור כרטיסים. היכנסו לאתר וחברו מחדש את Yoto.", url: "/home", tag: "family-yoto" }).catch(() => 0);
+  };
   const row = await one("select * from yoto_tokens where user_id=$1", [userId]);
-  if (!row) throw new YotoAuthError("Yoto is not connected");
+  if (!row) { await familyStuck(); throw new YotoAuthError("Yoto is not connected"); }
   const t: any = { ...row, access_token: unseal(row.access_token)!, refresh_token: unseal(row.refresh_token) };
   if (Number(t.expires_at) > Date.now() + 60_000) return t.access_token;
-  if (!t.refresh_token) throw new YotoAuthError("Yoto login expired");
+  if (!t.refresh_token) { await familyStuck(); throw new YotoAuthError("Yoto login expired"); }
   const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -121,6 +130,7 @@ export async function accessToken(userId: string): Promise<string> {
   if (!r.ok) {
     if (r.status === 400 || r.status === 401 || r.status === 403) {
       await q("update yoto_tokens set refresh_token=null where user_id=$1", [userId]);
+      await familyStuck();
       throw new YotoAuthError("Yoto login expired");
     }
     throw new Error(`Yoto token refresh failed (${r.status})`);

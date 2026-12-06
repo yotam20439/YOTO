@@ -171,3 +171,27 @@ export function InstallBanner() {
     </>
   );
 }
+
+/** An app installed from the old address: on iPhone its notifications can't work, so suggest adding it again from the new one. */
+export function OldAppNotice() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(location.search);
+      if (sp.get("oldapp") === "1") {
+        sp.delete("oldapp");
+        history.replaceState(null, "", location.pathname + (sp.toString() ? "?" + sp : "") + location.hash);
+        if (standalone()) localStorage.setItem("ys_oldapp", "1");
+      }
+      if (isIOS() && localStorage.getItem("ys_oldapp") === "1" && !localStorage.getItem("ys_oldapp_hide")) setShow(true);
+    } catch {}
+  }, []);
+  if (!show) return null;
+  return (
+    <div className="note">
+      <b><Ico n="phone" />האפליקציה שלכם הותקנה מהכתובת הישנה של האתר</b>
+      <p className="small" style={{ margin: "4px 0 8px" }}>הכול עובד, אבל באייפון התראות לא יגיעו אליה. כדי לקבל התראות: מוחקים את האייקון ממסך הבית, פותחים בספארי את <b dir="ltr">stud-yo.vercel.app</b> ומוסיפים שוב למסך הבית.</p>
+      <button className="btn ghost small" onClick={() => { try { localStorage.setItem("ys_oldapp_hide", "1"); } catch {} setShow(false); }}>הבנתי</button>
+    </div>
+  );
+}

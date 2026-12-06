@@ -112,3 +112,22 @@ export async function setPassword(userId: string, pw: string) {
   if (u) await q("delete from events where type='login_fail' and path=$1", [u.email]);
 }
 export async function endReset() { (await cookies()).delete(RESET); }
+
+/* ---------- a reset link the admin sends by hand, for someone who has no Yoto connected ---------- */
+const ph = (h: string | null) => String(h || "").slice(-12);
+export async function makeResetLink(userId: string) {
+  const u = await one("select pass_hash from users where id=$1", [userId]);
+  if (!u) throw new Error("המשתמש לא נמצא");
+  // works for 48 hours and only until the password changes (so once)
+  return new SignJWT({ sub: userId, purpose: "reset-link", ph: ph(u.pass_hash) }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("48h").sign(secret());
+}
+export async function openResetLink(token: string): Promise<boolean> {
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    if (payload.purpose !== "reset-link") return false;
+    const u = await one("select pass_hash from users where id=$1 and not blocked", [payload.sub]);
+    if (!u || ph(u.pass_hash) !== payload.ph) return false;
+    await startReset(String(payload.sub));
+    return true;
+  } catch { return false; }
+}

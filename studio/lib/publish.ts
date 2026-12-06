@@ -37,5 +37,7 @@ export async function publishCard(userId: string, card: any, items: Item[]) {
   for (const [i, x] of items.entries()) await q("update items set icon=$2 where id=$1", [x.id, names[i]]);
   await q("update cards set status='done', yoto_card_id=$2, cover_png=coalesce($3, cover_png), icons=$4, updated_at=$5 where id=$1",
     [card.id, cardId, cover ? cover.toString("base64") : null, JSON.stringify(names), Date.now()]);
+  // whose Yoto account the card lives in (a family member's cards live in the owner's)
+  await q("update cards set yoto_user=coalesce(yoto_user,$2) where id=$1", [card.id, await (await import("./family")).yotoUserOf(userId)]);
   return cardId;
 }

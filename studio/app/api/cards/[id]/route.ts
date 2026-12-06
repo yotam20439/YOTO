@@ -40,6 +40,8 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!d) return fail("הכרטיס לא נמצא", 404);
   const { card, tracks } = d;
   if (card.status !== "done") return fail("אפשר לערוך רק כרטיס שכבר נוצר");
+  const wrong = await (await import("@/lib/family")).wrongYoto(u.id, card);
+  if (wrong) return fail(wrong, 409);
   const b = await req.json().catch(() => ({}));
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const list = (Array.isArray(b.tracks) ? b.tracks : []).filter((t: any) => byId.has(t.id));
@@ -75,6 +77,9 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   if (u instanceof NextResponse) return u;
   const card = await one("select * from cards where id=$1 and user_id=$2", [(await ctx.params).id, u.id]);
   if (!card) return fail("הכרטיס לא נמצא", 404);
+  const keepYoto0 = new URL(req.url).searchParams.get("keepYoto") === "1";
+  const wrong = keepYoto0 ? null : await (await import("@/lib/family")).wrongYoto(u.id, card);
+  if (wrong) return fail(wrong, 409);
   const keepYoto = new URL(req.url).searchParams.get("keepYoto") === "1";
   if (card.yoto_card_id && !keepYoto) {
     try { await deleteCard(u.id, card.yoto_card_id); }

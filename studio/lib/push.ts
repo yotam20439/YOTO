@@ -62,7 +62,7 @@ export async function notify(userId: string, n: Note) {
   return sent;
 }
 
-async function pushAdmins(n: Note) {
+export async function pushAdmins(n: Note) {
   const emails = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
   if (!emails.length) return;
   for (const u of await q("select id from users where lower(email) = any($1)", [emails])) await notify(u.id, n);

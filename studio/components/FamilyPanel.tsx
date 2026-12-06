@@ -47,7 +47,7 @@ export default function FamilyPanel() {
           : <p className="note small">קודם צריך לחבר את חשבון ה-Yoto שלכם, ואז אפשר להזמין.</p>}
       </>}
       {f && <>
-        <p className="small">{f.me === "owner" ? "הכרטיסים של כל המשפחה עולים לחשבון ה-Yoto שלך." : <>הכרטיסים שלך עולים לחשבון ה-Yoto של <b translate="no">{f.ownerName}</b>.</>}</p>
+        <p className="small">{f.me === "owner" ? "הכרטיסים של כל המשפחה עולים לחשבון ה-Yoto שלך. כרטיס שבן/בת משפחה יוצר/ת נשאר אצלך גם אם יעזבו." : <>הכרטיסים שלך עולים לחשבון ה-Yoto של <b translate="no">{f.ownerName}</b>.</>}</p>
         <ul className="famlist">
           {f.members.map((m) => (
             <li key={m.id}>
@@ -56,7 +56,7 @@ export default function FamilyPanel() {
             </li>
           ))}
         </ul>
-        {f.me === "owner" && <button className="btn primary" onClick={() => act({ action: "invite" })}><Ico n="plus" />להזמין עוד מישהו</button>}
+        <button className="btn primary" onClick={() => act({ action: "invite" })}><Ico n="plus" />להזמין עוד מישהו</button>
       </>}
       {link && (
         <div className="msgbox">

@@ -13,7 +13,7 @@ export default async function ResetPage() {
       <div className="wrap" style={{ maxWidth: 520 }}>
         <h1><Ico n="key" />סיסמה חדשה</h1>
         {u ? <ResetForm name={u.name} email={u.email} />
-          : <div className="panel"><p>הקישור כבר לא בתוקף (הוא עובד רבע שעה).</p><a className="btn primary" href="/?next=/home">חזרה להתחברות</a></div>}
+          : <div className="panel"><p>הקישור כבר לא בתוקף. קישור לאיפוס עובד פעם אחת ולזמן מוגבל. אפשר לבקש קישור חדש במסך הכניסה, ב"שכחתי סיסמה".</p><a className="btn primary" href="/?next=/home">חזרה להתחברות</a></div>}
       </div>
     </>
   );

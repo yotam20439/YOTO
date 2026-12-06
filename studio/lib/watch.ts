@@ -36,6 +36,19 @@ export async function watch() {
   if (await one(`insert into kv(k,v) values('post_family',$1) on conflict (k) do nothing returning v`, [now]))
     await q("insert into posts(title, body, icon, url) values($1,$2,'grandma','/account#family')", ["חדש: חשבון משפחתי",
       "כמו באפליקציה של Yoto: מזמינים בן/בת זוג, סבא או סבתא, והכרטיסים שהם יוצרים כאן עולים ישר לנגן שלכם, בלי שיחברו Yoto בעצמם. מזמינים מעמוד החשבון."]);
+  // once per deploy: open the main pages and tell the admin if one of them breaks
+  const sha = (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 12);
+  if (sha && process.env.SITE_URL && (await one(`insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v`, [`selfcheck_${sha}`, now]))) {
+    const bad: string[] = [];
+    for (const path of ["/", "/library", "/privacy", "/terms", "/manifest.webmanifest", "/api/img/icon/radio"]) {
+      try { const r = await fetch(process.env.SITE_URL + path, { signal: AbortSignal.timeout(15000) }); if (r.status >= 500) bad.push(`${path} → ${r.status}`); }
+      catch (e: any) { bad.push(`${path} → ${String(e?.message || e).slice(0, 60)}`); }
+    }
+    if (bad.length) {
+      const { pushAdmins } = await import("./push");
+      await pushAdmins({ title: "🐞 עמודים נשברו אחרי העדכון", body: bad.join("\n"), url: "/admin#issues", tag: "selfcheck" }).catch(() => {});
+    }
+  }
   // the admin's summary of alerts, three times a day
   await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now

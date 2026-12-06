@@ -55,6 +55,20 @@ export async function titleOf(url: string): Promise<string> {
   } catch { return ""; }
 }
 
+/** Hebrew in Latin letters, the way people write it in addresses ("שירי חנוכה" ~ "shirei hanuka"): a rough key to compare. */
+const TR: Record<string, string> = { "א": "", "ב": "b", "ג": "g", "ד": "d", "ה": "h", "ו": "v", "ז": "z", "ח": "h", "ט": "t", "י": "i", "כ": "k", "ך": "k", "ל": "l", "מ": "m", "ם": "m", "נ": "n", "ן": "n", "ס": "s", "ע": "", "פ": "p", "ף": "f", "צ": "tz", "ץ": "tz", "ק": "k", "ר": "r", "ש": "sh", "ת": "t" };
+/** Skeleton of a word: consonants only, sounds that are written many ways folded together. */
+export function skel(w: string) {
+  let lat: string;
+  if (/[\u05d0-\u05ea]/.test(w)) {
+    // ו and י are mostly vowels, a final ה is silent, ג׳ is j and צ׳ is ch
+    const h = w.replace(/[\u05f3']/g, "'").replace(/ג'/g, "j").replace(/צ'/g, "ch").replace(/ז'/g, "zh").replace(/ה$/, "");
+    lat = [...h].map((c, i) => (c === "ו" || c === "י" ? (i === 0 ? (c === "ו" ? "v" : "y") : "") : TR[c] ?? c)).join("").replace(/'/g, "");
+  } else lat = w.toLowerCase().replace(/h$/, "");
+  return lat.replace(/ch|kh/g, "h").replace(/ph|f/g, "p").replace(/ck|c|q/g, "k").replace(/w/g, "v").replace(/tz|ts|z/g, "z").replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
+}
+const sameSkel = (a: string, b: string) => { const x = skel(a), y = skel(b); return x.length >= 3 && y.length >= 3 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))); };
+
 /** Words from the address itself (podcasts.apple.com/il/podcast/bedtime-stories/…), when the page gives nothing. */
 const slugWords = (url: string) => { try { return words(decodeURIComponent(new URL(url).pathname).replace(/id\d+/g, "")); } catch { return []; } };
 
@@ -87,7 +101,8 @@ export async function findSimilar(o: { userId: string; links?: string[]; titles?
     // 3. the name of what they linked to sounds like this card
     if (nameWords.length) {
       const tw = new Set(words(r.title));
-      const shared = nameWords.filter((w) => tw.has(w)).length;
+      // the same word, or the same word written in the other alphabet
+      const shared = nameWords.filter((w) => tw.has(w) || [...tw].some((t) => sameSkel(w, t))).length;
       const share = shared / Math.max(1, Math.min(tw.size, nameWords.length));
       if ((shared >= 2 && share >= 0.6) || (shared === 1 && tw.size === 1 && [...tw][0].length >= 5)) out.push({ id: r.id, title: r.title, tracks: n, reason: "name", score: 0.3 * share });
     }

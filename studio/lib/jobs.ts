@@ -281,7 +281,7 @@ async function buildCards(userId: string, jobId: string) {
     if (j?.share) {
       // the user ticked "share with the community": the finished card goes straight to the library
       try { const lib = await import("./library"); const id = await lib.publishCard(userId, c.id); await track("library_share", { userId, meta: { entry: id, auto: true } }); }
-      catch (e) { console.error("auto share", e); }
+      catch (e: any) { console.warn("auto share skipped:", e?.message || e); }
     }
   }
 }

@@ -1,5 +1,5 @@
 "use client";
-import { InstallBanner, NotifyButton, NotifyPrompt } from "./AppBits";
+import { InstallBanner, NotifyButton, NotifyPrompt, OldAppNotice } from "./AppBits";
 import Loader from "./Loader";
 import { Px } from "./Doodles";
 import { useEffect, useRef, useState } from "react";
@@ -72,6 +72,7 @@ export default function HomeView() {
         </div>
       )}
 
+      <OldAppNotice />
       {me.yoto && <FeedStack />}
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}

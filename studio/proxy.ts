@@ -11,6 +11,8 @@ export function proxy(req: NextRequest) {
   // so its calls are answered right here instead of being sent on (it signs in with its key, not a cookie).
   if (req.nextUrl.pathname.startsWith("/api/helper")) return NextResponse.next();
   const url = new URL(req.nextUrl.pathname + req.nextUrl.search, `https://${NEW}`);
+  // pages (not API calls) get a mark, so an app installed from the old address can suggest reinstalling (for notifications on iPhone)
+  if (!req.nextUrl.pathname.startsWith("/api/") && req.method === "GET") url.searchParams.set("oldapp", "1");
   return NextResponse.redirect(url, 308);
 }
 

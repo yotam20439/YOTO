@@ -17,6 +17,7 @@ function providers(lang: "he" | "en"): Sec {
     p: ["אנחנו נעזרים בספקים שמעבדים מידע בשבילנו, רק כמה שצריך כדי שהשירות יעבוד. המידע נשמר מחוץ לישראל."],
     li: [
       ["Vercel Inc. (חברה מדלאוור, ארה\"ב)", `אירוח האתר ואחסון קבצים: שמע, כריכות ועותקי הספרייה. השרתים והאחסון: ${host}.`],
+      ["Cloudflare, Inc. (ארה\"ב)", "Cloudflare R2: עותקי השמע של כרטיסי הספרייה, כדי שכרטיס ששותף ימשיך לעבוד גם אם מי שיצר אותו מחק אותו. נשמר רק השמע של כרטיסים ששותפו לספרייה, בלי פרטים עליכם."],
       ["Neon, LLC (חברה בקבוצת Databricks, Inc., ארה\"ב)", `מסד הנתונים: החשבונות, הכרטיסים, נתוני השימוש וכל השאר. השרתים: ${db}.`],
       ["Yoto Limited (חברה רשומה באנגליה ובוויילס, מס' 09542062, 124 City Road, לונדון)", "מה שנחוץ כדי ליצור ולערוך כרטיסים בחשבון ה-Yoto שלכם. המידע אצל Yoto Limited כפוף למדיניות הפרטיות שלה."],
       ["Google LLC, Apple Inc. או Mozilla Corporation (ארה\"ב)", "שירות ההתראות של הדפדפן שלכם מעביר את ההתראות, לפי הדפדפן. תוכן ההתראה מוצפן."],
@@ -29,6 +30,7 @@ function providers(lang: "he" | "en"): Sec {
     p: ["We use providers that process data for us, only as needed to run the service. The data is kept outside Israel."],
     li: [
       ["Vercel Inc. (a Delaware corporation, USA)", `hosting and file storage: audio, covers and library copies. Servers and storage: ${host}.`],
+      ["Cloudflare, Inc. (USA)", "Cloudflare R2: audio copies of library cards, so a shared card keeps working even if its creator deletes it. Only the audio of cards shared to the library is kept there, nothing about you."],
       ["Neon, LLC (part of the Databricks, Inc. group, USA)", `the database: accounts, cards, usage data and the rest. Servers: ${db}.`],
       ["Yoto Limited (registered in England and Wales, no. 09542062, 124 City Road, London)", "what's needed to create and edit cards in your Yoto account; data at Yoto Limited is subject to its privacy policy."],
       ["Google LLC, Apple Inc. or Mozilla Corporation (USA)", "your browser's push service delivers notifications, depending on the browser; their content is encrypted."],
@@ -59,7 +61,7 @@ const HE = (PROVIDERS_HE: Sec): Sec[] => [
     ["אחסון מקומי", "אם הסתרתם את הצעת ההתקנה של האפליקציה, ואילו הודעות כבר ראיתם."],
   ], p: ["אין באתר עוגיות של פרסום או של מעקב מצד שלישי."] },
   PROVIDERS_HE,
-  { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד האדמין שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
+  { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד האדמין שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "בחשבון משפחתי: כל בני המשפחה רואים את השמות של כולם ואת כל הכרטיסים של המשפחה, ומי יצר כל כרטיס. הכרטיסים של בני המשפחה נוצרים בחשבון ה-Yoto של מי שפתח את החשבון המשפחתי, ונשארים שם גם אם מישהו יוצא מהמשפחה או מוחק את החשבון שלו.", "מנהלי האתר יכולים לשלוח התראות ועדכונים לכולם או לקבוצה מסוימת, לפי מדינה, שפה, כמות כרטיסים, דרגה ופעילות באתר. ההתראות נשלחות רק אם הפעלתם אותן, ואפשר לכבות אותן בכל רגע. מנהלי ספרייה שמונו על ידי מפעיל האתר יכולים להסתיר כרטיסים בספרייה ולטפל בדיווחים.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
   { h: "כמה זמן המידע נשמר", li: [
     ["החשבון והתוכן שלו", "כל עוד החשבון קיים."], ["קבצים שהעליתם", "עד שהם עולים ל-Yoto, או עד שמבטלים."],
     ["הקלטות שנשלחו אליכם", "עד שהן עולות ל-Yoto בכרטיס, או 30 יום אם לא השתמשתם בהן."], ["גיבויים של מסד הנתונים", "7 ימים. כל יום נוצר גיבוי מוצפן (AES-256), ונשמרים 7 האחרונים."], ["ניסיונות כניסה שגויים", "30 יום."], ["מי באתר עכשיו", "7 ימים."], ["נתוני שימוש", "עד 24 חודשים."],
@@ -90,7 +92,7 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
     ["Local storage", "whether you hid the install suggestion, and which notes you've already seen."],
   ], p: ["There are no advertising or third-party tracking cookies."] },
   PROVIDERS_EN,
-  { h: "Who sees what", p: ["Whoever runs the site sees, on the admin page, names, emails, activity, failed links and who is online, for running the site and support only.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "We'll disclose data to authorities only when the law requires it."] },
+  { h: "Who sees what", p: ["Whoever runs the site sees, on the admin page, names, emails, activity, failed links and who is online, for running the site and support only.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "In a family account, every family member sees everyone's names and all the family's cards, and who made each one. Family members' cards are created in the Yoto account of whoever opened the family account, and stay there even if someone leaves the family or deletes their account.", "The site's admins can send notifications and updates to everyone or to a group, by country, language, number of cards, level and activity on the site. Notifications are sent only if you turned them on, and you can turn them off at any time. Library managers appointed by the site's operator can hide library cards and handle reports.", "We'll disclose data to authorities only when the law requires it."] },
   { h: "How long data is kept", li: [
     ["Your account and its content", "as long as the account exists."], ["Files you upload", "until they're in Yoto, or until you cancel."],
     ["Recordings sent to you", "until they're in Yoto on a card, or 30 days if you don't use them."], ["Database backups", "7 days. An encrypted backup (AES-256) is made every day, and the last 7 are kept."], ["Wrong sign-in attempts", "30 days."], ["Who's online now", "7 days."], ["Usage data", "up to 24 months."],
@@ -104,6 +106,6 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
 export default async function Privacy() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 3 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
-    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 3 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
+    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 6 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
+    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 6 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
 }

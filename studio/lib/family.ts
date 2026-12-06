@@ -36,7 +36,7 @@ export async function familyIds(userId: string): Promise<string[]> {
 /** The owner's invite link (a family is opened with the first invite). */
 export async function createInvite(userId: string): Promise<string> {
   const m = await one("select family_id, role from family_members where user_id=$1", [userId]);
-  if (m && m.role !== "owner") throw new Error("רק מי שפתח/ה את החשבון המשפחתי יכול/ה להזמין");
+  // a member can invite too: the new person joins the same family (the owner's Yoto)
   let fid = m?.family_id;
   if (!fid) {
     fid = "f_" + randomBytes(9).toString("base64url");
@@ -75,19 +75,36 @@ export async function joinFamily(userId: string, token: string) {
   return i;
 }
 
+/** Cards a member made in the family live in the owner's Yoto: when the member goes, they stay with the owner (and stay editable). */
+async function handOver(memberId: string, familyId: string) {
+  const f = await one("select owner_id from families where id=$1", [familyId]);
+  if (!f || f.owner_id === memberId) return;
+  await q("update jobs set user_id=$2 where id in (select job_id from cards where user_id=$1 and yoto_user=$2)", [memberId, f.owner_id]);
+  await q("update cards set user_id=$2 where user_id=$1 and yoto_user=$2", [memberId, f.owner_id]);
+}
+
 export async function leaveFamily(userId: string) {
   const m = await one("select family_id, role from family_members where user_id=$1", [userId]);
   if (!m) return;
   if (m.role === "owner") {
-    // the owner closes the family: everyone goes back to their own account
+    // the owner closes the family: everyone goes back to their own account; the cards they made here stay with the owner
+    for (const x of await q("select user_id from family_members where family_id=$1 and role='member'", [m.family_id])) await handOver(x.user_id, m.family_id);
     await q("delete from family_members where family_id=$1", [m.family_id]);
     await q("delete from family_invites where family_id=$1", [m.family_id]);
     await q("delete from families where id=$1", [m.family_id]);
-  } else await q("delete from family_members where user_id=$1", [userId]);
+  } else { await handOver(userId, m.family_id); await q("delete from family_members where user_id=$1", [userId]); }
 }
 
 export async function removeMember(ownerId: string, memberId: string) {
   const f = await one("select id from families where owner_id=$1", [ownerId]);
   if (!f) throw new Error("אין חשבון משפחתי");
+  await handOver(memberId, f.id);
   await q("delete from family_members where family_id=$1 and user_id=$2 and role='member'", [f.id, memberId]);
+}
+
+/** A card can be changed on Yoto only through the account it lives in. Null when this user's account is the right one. */
+export async function wrongYoto(userId: string, card: any) {
+  const lives = card.yoto_user || card.user_id;
+  if (lives === (await yotoUserOf(userId))) return null;
+  return "הכרטיס הזה נוצר לפני שהצטרפת לחשבון המשפחתי, והוא נמצא בחשבון ה-Yoto שלך. כדי לערוך אותו צריך לצאת מהחשבון המשפחתי.";
 }

@@ -11,8 +11,12 @@ const MAX_TRACKS = 100;
 export type Found = { title: string; url: string; duration: number; bytes: number; from: string };
 
 async function ownCard(userId: string, cardId: string) {
-  const c = await one("select * from cards where id=$1 and user_id=$2 and status='done'", [cardId, userId]);
-  if (!c) throw new Error("אפשר להוסיף רצועות רק לכרטיס מוכן שלך");
+  // in a family account any family member can add to the family's cards (they all live in the same Yoto)
+  const { familyIds, wrongYoto } = await import("./family");
+  const c = await one("select * from cards where id=$1 and user_id = any($2) and status='done'", [cardId, await familyIds(userId)]);
+  if (!c) throw new Error("אפשר להוסיף רצועות רק לכרטיס מוכן שלך או של המשפחה");
+  const wrong = await wrongYoto(userId, c);
+  if (wrong) throw new Error(wrong);
   return c;
 }
 
