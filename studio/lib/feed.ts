@@ -24,7 +24,7 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
 
   // 1. posts from the admin
   for (const p of await q(`select id, title, body, icon, url, created_at from posts where created_at > now() - interval '30 days' order by created_at desc limit 5`))
-    add({ key: `post:${p.id}`, dismiss: [`post:${p.id}`], kind: "post", tag: "הודעה מיותם", title: p.title, body: p.body || "", href: p.url || undefined, cta: p.url ? "לפרטים" : undefined, icon: p.icon || "bell", at: p.created_at });
+    add({ key: `post:${p.id}`, dismiss: [`post:${p.id}`], kind: "post", tag: "עדכון מערכת", title: p.title, body: p.body || "", href: p.url || undefined, cta: p.url ? "לפרטים" : undefined, icon: p.icon || "bell", at: p.created_at });
 
   // 2. new episodes on my cards
   const eps = await q(`select meta->>'card' as card, max(meta->>'title') as title, count(*)::int as rounds, max(ts) as at from events
