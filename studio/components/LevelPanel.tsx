@@ -1,9 +1,11 @@
 import Ico from "./Ico";
-import { LEVELS, levelOf } from "@/lib/levels";
+import { LEVELS, levelOf, starsOf } from "@/lib/levels";
+import Stars from "./Stars";
 
 /** Account page: your studio creature, how far to the next one, and the whole ladder. */
-export default function LevelPanel({ score }: { score: number }) {
+export default function LevelPanel({ score, shares }: { score: number; shares: number }) {
   const l = levelOf(score);
+  const s = starsOf(shares);
   return (
     <div className="panel" id="level">
       <h3><Ico n="star" />הדרגה שלי בסטודיו</h3>
@@ -14,6 +16,12 @@ export default function LevelPanel({ score }: { score: number }) {
           <i className="lvbar big"><i style={{ width: `${l.pct}%` }} /></i>
           <p className="small muted" style={{ margin: "6px 0 0" }}>{l.next ? `עוד ${l.next.left} ${l.next.left === 1 ? "כרטיס" : "כרטיסים"} עד ${l.next.name}` : "הגעת לדרגה הגבוהה ביותר. אגדה!"}</p>
         </div>
+      </div>
+      <div className="lvstarbox">
+        <Stars n={s.stars} size={30} all />
+        <div><b>כוכבי שיתוף</b>
+          <p className="small muted" style={{ margin: 0 }}>{s.stars === 0 ? "שתפו כרטיס לספרייה וקבלו את הכוכב הראשון." : s.nextAt ? `שיתפת ${s.shares} ${s.shares === 1 ? "כרטיס" : "כרטיסים"} לספרייה. עוד ${s.left} לכוכב הבא.` : `שיתפת ${s.shares} כרטיסים לספרייה. כל הכוכבים שלך!`}</p>
+          <p className="small muted" style={{ margin: 0 }}>כוכב אחד על שיתוף ראשון, שניים מ-5 שיתופים, שלושה מ-10.</p></div>
       </div>
       <ol className="lvladder">
         {LEVELS.map((x, i) => (

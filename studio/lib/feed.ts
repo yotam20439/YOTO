@@ -34,6 +34,7 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
   const { userLevel } = await import("./levels");
   const lv = await userLevel(userId);
   if (lv.index >= 1) add({ key: `level:${lv.index}`, dismiss: [`level:${lv.index}`], kind: "level", tag: "עלית דרגה!", title: lv.name, body: lv.next ? `עוד ${lv.next.left} כרטיסים, והיצור שלך יגדל ל${lv.next.name}.` : "הגעת לדרגה הגבוהה ביותר בסטודיו. אגדה!", href: "/account#level", cta: "לדרגה שלי", icon: lv.icon });
+  if (lv.stars >= 1) add({ key: `star:${lv.stars}`, dismiss: [`star:${lv.stars}`], kind: "level", tag: "כוכב חדש!", title: lv.stars === 1 ? "כוכב השיתוף הראשון" : lv.stars === 2 ? "שני כוכבי שיתוף" : "שלושה כוכבי שיתוף", body: lv.nextAt ? `תודה ששיתפת כרטיסים לספרייה. עוד ${lv.left} שיתופים לכוכב הבא.` : "שיתפת 10 כרטיסים לספרייה ואספת את כל הכוכבים. תודה!", href: "/account#level", cta: "לדרגה שלי", icon: "star" });
   // 2. new episodes on my cards
   const eps = await q(`select meta->>'card' as card, max(meta->>'title') as title, count(*)::int as rounds, max(ts) as at from events
     where user_id=$1 and type='card_done' and meta->>'follow'='true' and ts > now() - interval '${DAYS} days' group by 1`, [userId]);

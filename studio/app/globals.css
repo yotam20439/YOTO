@@ -680,3 +680,10 @@ label.chk input { width: auto; }
 .lvladder li span { display: grid; }
 .lvladder li.now { background: #fff3c4; border: 2px solid #2b2140; }
 .lvladder li.future { opacity: .45; filter: grayscale(.7); }
+.lvstars { display: inline-flex; gap: 2px; margin-inline-start: 6px; vertical-align: middle; }
+.lvstars .pxi { margin: 0; }
+.lvstars .off { filter: grayscale(1); opacity: .3; }
+.lvstarbox { display: flex; gap: 12px; align-items: center; margin-top: 16px; padding: 10px 12px; border-radius: 14px; background: #fff3c4; border: 2px dashed #e0c25a; }
+.lvstarbox .lvstars { margin: 0; }
+.menulevel b { display: flex; align-items: center; flex-wrap: nowrap; }
+.menulevel .lvstars { flex-direction: row; }

@@ -26,7 +26,16 @@ export function levelOf(score: number) {
     pct: next ? Math.max(6, Math.round(((score - from) / (to - from)) * 100)) : 100 };
 }
 
+/** Sharing bonus: stars for cards shared to the library (1 share ★, 5 ★★, 10+ ★★★). */
+export const STAR_AT = [1, 5, 10];
+export const SHARES_SQL = `(select count(*) from library l where l.owner=u.id and not l.hidden)`;
+export function starsOf(shares: number) {
+  const stars = STAR_AT.filter((n) => shares >= n).length;
+  const next = STAR_AT[stars];
+  return { shares, stars, nextAt: next ?? null, left: next ? next - shares : 0 };
+}
+
 export async function userLevel(userId: string) {
-  const r = await one(`select ${SCORE_SQL} as s from users u where u.id=$1`, [userId]);
-  return levelOf(Number(r?.s || 0));
+  const r = await one(`select ${SCORE_SQL} as s, ${SHARES_SQL} as sh from users u where u.id=$1`, [userId]);
+  return { ...levelOf(Number(r?.s || 0)), ...starsOf(Number(r?.sh || 0)) };
 }
