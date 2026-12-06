@@ -621,3 +621,35 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .a2hs.other .a2hsarrow { left: auto; right: 14px; bottom: auto; top: 6px; transform: none; animation-name: a2hsbobup; }
 @keyframes a2hsbob { 50% { bottom: 26px; } }
 @keyframes a2hsbobup { 50% { top: 22px; } }
+
+/* home: "what's new" stack */
+.feed { margin: 6px 0 26px; }
+.feedhead { display: flex; align-items: baseline; justify-content: space-between; }
+.feedhead h2 { margin: 0; font-size: 30px; }
+.feedhead h2::after { content: ""; display: block; width: 110px; height: 9px; margin-top: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--brand) 0 22px, var(--sun) 22px 44px, var(--sky) 44px 66px, var(--mint) 66px 88px, var(--grape) 88px 110px); }
+.fstack { position: relative; height: 300px; margin: 16px 4px 22px; touch-action: pan-y; }
+.fcard { position: absolute; inset: 0; border: 3px solid #2b2140; border-radius: 26px; box-shadow: 6px 6px 0 #2b2140; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; user-select: none; transition: transform .34s cubic-bezier(.2,.8,.2,1), opacity .34s; }
+.fcard.pink { background: #ffe1ea; } .fcard.mint { background: #d6f7e8; } .fcard.grape { background: #ece2fc; } .fcard.sun { background: #fff0bd; } .fcard.sky { background: #dcf3fd; }
+.fstripe { display: block; height: 12px; flex: none; background: repeating-linear-gradient(90deg, var(--brand) 0 24px, var(--sun) 24px 48px, var(--sky) 48px 72px, var(--mint) 72px 96px, var(--grape) 96px 120px); border-bottom: 3px solid #2b2140; }
+.fbody { flex: 1; display: flex; gap: 14px; padding: 16px 18px 6px; min-height: 0; }
+.ftext { flex: 1; min-width: 0; }
+.ftag { display: inline-block; font-weight: 700; font-size: 14px; padding: 4px 12px; border-radius: 99px; background: #fff; border: 2px solid #2b2140; }
+.fcard h3 { font-family: "Secular One", "Rubik", sans-serif; font-size: 26px; line-height: 1.15; margin: 10px 0 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fcard p { font-size: 17px; line-height: 1.45; margin: 0; color: #4a3f60; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.fpic { flex: none; width: 118px; display: flex; align-items: center; justify-content: center; }
+.fpic > img { width: 118px; height: 118px; border-radius: 18px; border: 3px solid #2b2140; object-fit: cover; box-shadow: 4px 4px 0 #2b2140; background: #fff; }
+.ficon { width: 110px; height: 110px; border-radius: 26px; border: 3px solid #2b2140; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 4px 4px 0 #2b2140; }
+.ficon .pxi { margin: 0; }
+.ffan { position: relative; width: 118px; height: 118px; }
+.ffan img { position: absolute; inset: 8px; width: 96px; height: 96px; border-radius: 14px; border: 3px solid #2b2140; object-fit: cover; background: #fff; }
+.factions { display: flex; gap: 10px; padding: 10px 18px 16px; }
+.factions .btn { font-size: 17px; padding: 10px 20px; }
+.fdots { display: flex; gap: 7px; justify-content: center; }
+.fdots i { width: 9px; height: 9px; border-radius: 3px; background: #d9cdb8; transition: width .3s; }
+.fdots i.past { background: #2b2140; opacity: .35; }
+.fdots i.on { width: 26px; background: var(--brand); }
+.feedend { display: flex; align-items: center; gap: 8px; margin: 14px 0; padding: 14px 18px; border: 3px dashed #c9bda8; border-radius: 20px; font-size: 17px; }
+@media (max-width: 520px) { .fstack { height: 330px; } .fpic, .fpic > img, .ffan { width: 96px; } .fpic > img, .ffan { height: 96px; } .ffan img { width: 78px; height: 78px; } .ficon { width: 92px; height: 92px; } .fcard h3 { font-size: 23px; } }
+.a2hs.safari.left .a2hsarrow { left: 18%; }
+.a2hs.safari.right .a2hsarrow { left: 82%; }
+.a2hs.other.left .a2hsarrow { right: auto; left: 14px; }

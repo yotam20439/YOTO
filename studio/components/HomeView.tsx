@@ -5,6 +5,7 @@ import { Px } from "./Doodles";
 import { useEffect, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
 import Ico from "./Ico";
+import FeedStack from "./FeedStack";
 
 type Me = { name: string; yoto: boolean; helperOnline: boolean };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
@@ -64,6 +65,7 @@ export default function HomeView() {
         </div>
       )}
 
+      {me.yoto && <FeedStack />}
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (

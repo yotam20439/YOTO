@@ -124,11 +124,14 @@ export function InstallBanner() {
   const [ios, setIos] = useState<false | "safari" | "other">(false);
   const [hide, setHide] = useState(true);
   const [guide, setGuide] = useState(false);
+  // Safari's bar follows the phone's language: in Hebrew (and other right-to-left languages) its buttons sit mirrored, on the left
+  const [side, setSide] = useState<"left" | "right">("right");
   useEffect(() => {
     if (standalone()) return;
     try { if (localStorage.getItem("ys_install_hide")) return; } catch {}
     setHide(false);
     if (isIOS()) setIos(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? "other" : "safari");
+    setSide(/^(he|iw|ar|fa|ur)\b/i.test(navigator.language || "") ? "left" : "right");
     const h = (e: any) => { e.preventDefault(); setEvt(e); };
     window.addEventListener("beforeinstallprompt", h);
     return () => window.removeEventListener("beforeinstallprompt", h);
@@ -151,11 +154,11 @@ export function InstallBanner() {
         <button className="x" onClick={(e) => { e.stopPropagation(); close(); }} aria-label="סגירה"><Ico n="x" /></button>
       </div>
       {guide && (
-        <div className={`a2hs ${ios}`} onClick={() => setGuide(false)} role="dialog" aria-modal="true">
+        <div className={`a2hs ${ios} ${side}`} onClick={() => setGuide(false)} role="dialog" aria-modal="true">
           <div className="a2hsbox">
             <img src="/icon-192.png" alt="" />
             <ol>
-              <li>לוחצים על כפתור השיתוף <b><Ico n="up" /></b> {ios === "safari" ? "בפס שלמטה" : "למעלה, ליד הכתובת"}</li>
+              <li>לוחצים על כפתור השיתוף <b><Ico n="up" /></b> {ios === "safari" ? (side === "left" ? "בפס שלמטה, בצד שמאל (ואם לא רואים אותו: על ··· ואז \"שיתוף\")" : "בפס שלמטה, בצד ימין (ואם לא רואים אותו: על ··· ואז \"שיתוף\")") : "למעלה, ליד הכתובת"}</li>
               <li>גוללים ובוחרים <b>"הוספה למסך הבית"</b></li>
               <li>לוחצים <b>"הוסף"</b>, וזהו</li>
             </ol>

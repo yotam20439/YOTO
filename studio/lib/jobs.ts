@@ -271,7 +271,7 @@ async function buildCards(userId: string, jobId: string) {
     if (!ready.length) { await q("update cards set status='error', error='אף רצועה לא עלתה' where id=$1", [c.id]); await alertTrouble(jobId, "אף רצועה לא עלתה"); continue; }
     await q("update cards set status='building' where id=$1", [c.id]);
     await publishCard(userId, c, ready);
-    await track("card_done", { userId, meta: { title: c.title, tracks: ready.length } });
+    await track("card_done", { userId, meta: { title: c.title, tracks: ready.length, card: c.id, follow: c.follow ? true : undefined } });
     const bad = items.filter((x) => x.status === "error");
     if (bad.length) await alertTrouble(jobId, `${bad.length} רצועות נכשלו: ${bad[0].error || ""}`);
     await notify(userId, c.follow

@@ -15,6 +15,7 @@ import { EV_LABEL } from "@/lib/ev-labels";
 import Ico, { IcoText } from "@/components/Ico";
 import AdminTabs from "@/components/AdminTabs";
 import ReportQueue from "@/components/ReportQueue";
+import PostsAdmin from "@/components/PostsAdmin";
 import { reportQueue } from "@/lib/moderation";
 import { q } from "@/lib/db";
 import { SUMMARY_HOURS } from "@/lib/push";
@@ -49,6 +50,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
   const waiting = notes.filter((r: any) => !r.sent).length;
   const reported = await reportQueue();
+  const posts = await q("select id, title, body, icon, url, created_at from posts order by created_at desc limit 20");
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
 
   const maxD = Math.max(1, ...days.map((d) => Math.max(n(d.v), n(d.c))));
@@ -121,6 +123,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </div>
 </div>
           </> },
+          { id: "posts", label: "פרסומים", icon: "bell", pane: <div className="panel">
+            <h3><Ico n="bell" />הודעה לכל המשתמשים<Tip text="פרסום שמופיע ראשון בערמת &quot;מה חדש&quot; בעמוד הבית של כולם, 30 יום או עד שכל אחד מעיף אותו. אפשר לשלוח אותו גם כהתראה לטלפון." /></h3>
+            <PostsAdmin posts={JSON.parse(JSON.stringify(posts))} />
+          </div> },
           { id: "review", label: "דיווחים", icon: "flag", badge: reported.length || undefined, pane: <div className="panel">
             <h3><Ico n="flag" />כרטיסים שדווחו<Tip text="כרטיסים מהספרייה שמישהו דיווח עליהם. אחרי 3 דיווחים מאנשים שונים הכרטיס מוסתר מעצמו עד שתחליט. אפשר להחזיר אותו, להוריד אותו, להוריד ולשלוח ליוצר אזהרה (התראה לטלפון והודעה באתר עד שלוחץ &quot;הבנתי&quot;), או לחסום." /></h3>
             <ReportQueue rows={JSON.parse(JSON.stringify(reported))} />
