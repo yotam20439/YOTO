@@ -3,7 +3,7 @@ export default function StagingBar() {
   if (process.env.VERCEL_ENV !== "preview") return null;
   return (
     <div className="stagingbar" translate="no">
-      <span><b>🧪 סביבת בדיקות</b> · אותם נתונים כמו באתר החי, בלי התראות ובלי פרסומים · <a href="https://stud-yo.vercel.app" target="_blank" rel="noreferrer">לאתר החי</a></span>
+      <span><b>🧪 סביבת בדיקות</b> · עותק נפרד של הנתונים: מה שתשנה כאן לא יגיע לאתר החי · בלי התראות · <a href="https://stud-yo.vercel.app" target="_blank" rel="noreferrer">לאתר החי</a></span>
     </div>
   );
 }
