@@ -2,7 +2,7 @@
 import { InstallBanner, NotifyButton, NotifyPrompt } from "./AppBits";
 import Loader from "./Loader";
 import { Px } from "./Doodles";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FlipCard, { type CardData } from "./FlipCard";
 import Ico from "./Ico";
 import FeedStack from "./FeedStack";
@@ -30,6 +30,13 @@ export default function HomeView() {
     const t = setInterval(load, 8000);
     return () => clearInterval(t);
   }, []);
+  // "my cards" in the menu: the list loads late, so scroll once it's there
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (jumped.current || !me || location.hash !== "#mycards") return;
+    const el = document.getElementById("mycards");
+    if (el) { jumped.current = true; for (const t of [80, 900, 1800]) setTimeout(() => el.scrollIntoView({ behavior: t < 500 ? "smooth" : "auto", block: "start" }), t); }
+  });
   if (!me) return <Loader />;
   const active = jobs.filter((j) => !["done", "empty"].includes(j.status));
   const firstDone = cards.length > 0;
@@ -69,7 +76,7 @@ export default function HomeView() {
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (
-        <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
+        <div className="row between" id="mycards"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
 
       {active.length > 0 && (

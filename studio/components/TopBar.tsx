@@ -54,7 +54,8 @@ export default function TopBar({ name, seed, admin, level }: { name?: string; se
               {level && <a className="menulevel" href="/account#level" title={level.next ? `עוד ${level.next.left} ל${level.next.name}` : "הדרגה הגבוהה ביותר"}>
                 <Ico n={level.icon} size={30} /><span><b>{level.name}</b><i className="lvbar"><i style={{ width: `${level.pct}%` }} /></i></span>
               </a>}
-              {item("/home", "🧰 הכרטיסים שלי")}
+              {item("/home", "🏠 בית")}
+              {item("/home#mycards", "🧰 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}
               {item("/library", "📚 ספרייה")}
               {admin && item("/admin", "🔒 אדמין")}
