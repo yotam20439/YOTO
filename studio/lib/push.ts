@@ -1,3 +1,4 @@
+import { EMOJI_ICON } from "@/components/Ico";
 import { q, one } from "./db";
 
 /**
@@ -27,6 +28,15 @@ export async function dropSub(endpoint: string) { await q("delete from push_subs
 export async function hasSub(userId: string) { return !!(await one("select 1 from push_subs where user_id=$1 limit 1", [userId])); }
 
 /** Sends to every device of a user. Never throws; devices that unsubscribed are forgotten. */
+const EMOJI = /(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}\u{1F170}-\u{1F19A}])(?:\uFE0F|\u200D(?:\p{Extended_Pictographic})\uFE0F?)*/gu;
+/** Notifications use the site's pixel-art icons, not emoji: the first emoji picks the picture next to the text, and all emoji come out of the text. */
+export function pixelize(title: string, body: string) {
+  const first = (title.match(EMOJI) || body.match(EMOJI) || [])[0];
+  const name = first ? EMOJI_ICON[first] || EMOJI_ICON[first.replace(/\uFE0F/g, "")] : null;
+  const clean = (s: string) => s.replace(EMOJI, "").split("\n").map((l) => l.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([.,!?:)])/g, "$1").trim()).filter(Boolean).join("\n");
+  return { title: clean(title) || "Yoto Studio", body: clean(body), icon: name ? `/push/${name}.png` : "/icon-192.png" };
+}
+
 export async function notify(userId: string, n: Note) {
   if (!pushReady()) return 0;
   let sent = 0;
@@ -37,7 +47,8 @@ export async function notify(userId: string, n: Note) {
     // English users get the push in English
     const en = (await q("select lang from users where id=$1", [userId]))[0]?.lang === "en";
     const { tr } = en ? await import("./tr") : { tr: (x: string) => x };
-    const payload = JSON.stringify({ ...n, title: tr(n.title), body: n.body ? tr(n.body) : n.body, url: n.url || "/home" });
+    const p = pixelize(tr(n.title), n.body ? tr(n.body) : "");
+    const payload = JSON.stringify({ ...n, title: p.title, body: p.body, icon: p.icon, url: n.url || "/home" });
     await Promise.all(subs.map(async (s) => {
       try {
         await wp.sendNotification({ endpoint: s.endpoint, keys: typeof s.keys === "string" ? JSON.parse(s.keys) : s.keys }, payload, { TTL: 24 * 3600, urgency: "normal" });
