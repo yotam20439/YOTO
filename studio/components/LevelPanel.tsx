@@ -1,5 +1,5 @@
 import Ico from "./Ico";
-import { LEVELS, levelOf, starsOf, founderLevel, FOUNDER } from "@/lib/levels";
+import { LEVELS, levelOf, starsOf, founderLevel } from "@/lib/levels";
 import Stars from "./Stars";
 
 /** Account page: your studio creature, how far to the next one, and the whole ladder. */
@@ -29,7 +29,6 @@ export default function LevelPanel({ score, shares, founder }: { score: number; 
             <Ico n={x.icon} size={34} /><span><b>{x.name}</b><small className="muted">{x.min === 0 ? "בהתחלה" : x.min === 1 ? "מהכרטיס הראשון" : `מ-${x.min} כרטיסים`}</small></span>
           </li>
         ))}
-        {founder && <li className="now"><Ico n={FOUNDER.icon} size={34} /><span><b>{FOUNDER.name}</b><small className="muted">רק למנהלי האתר</small></span></li>}
       </ol>
       <p className="small muted">כל כרטיס שבונים כאן שווה נקודה, וכרטיס שמוסיפים מהספרייה חצי נקודה.</p>
     </div>
