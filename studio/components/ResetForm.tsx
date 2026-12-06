@@ -17,6 +17,7 @@ export default function ResetForm({ name, email }: { name: string; email: string
   return (
     <form className="panel" onSubmit={save}>
       <p>{`היי ${name}, נכנסת דרך Yoto. בוחרים סיסמה חדשה למשתמש ${email}:`}</p>
+      <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
       <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
       <PasswordInput required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
       <label>שוב, לאימות</label>

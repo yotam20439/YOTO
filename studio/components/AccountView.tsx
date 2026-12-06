@@ -55,12 +55,16 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
       <FamilyPanel />
       <div className="panel">
         <h3><Ico n="key" />החלפת סיסמה</h3>
+        {/* A real form with the email as username, so the browser offers to update the saved password */}
+        <form onSubmit={async (ev) => { ev.preventDefault(); if (!cur || pw.length < 6) return; const e = await call("PATCH", { password: cur, newPassword: pw }); setPwMsg(e ? [e, false] : ["✅ הסיסמה הוחלפה. אם הדפדפן שואל אם לעדכן את הסיסמה השמורה, כדאי לאשר.", true]); if (!e) { setCur(""); setPw(""); } }}>
+        <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
         <label>הסיסמה הנוכחית</label>
-        <PasswordInput value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
+        <PasswordInput name="current-password" value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
         <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
-        <PasswordInput value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
+        <PasswordInput name="new-password" value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
         {pwMsg && <div className={pwMsg[1] ? "okbox small" : "err"}>{pwMsg[0]}</div>}
-        <button className="btn primary" style={{ marginTop: 14 }} disabled={!cur || pw.length < 6} onClick={async () => { const e = await call("PATCH", { password: cur, newPassword: pw }); setPwMsg(e ? [e, false] : ["✅ הסיסמה הוחלפה", true]); if (!e) { setCur(""); setPw(""); } }}>החלפת סיסמה</button>
+        <button type="submit" className="btn primary" style={{ marginTop: 14 }} disabled={!cur || pw.length < 6}>החלפת סיסמה</button>
+        </form>
       </div>
 
       <div className="panel danger">

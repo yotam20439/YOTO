@@ -40,9 +40,9 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
       </div>
       {mode === "signup" && (<><label>איך לקרוא לך?</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" /></>)}
       <label>מייל</label>
-      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+      <input type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
       <label>סיסמה {mode === "signup" && <span className="muted small">(לפחות 6 תווים)</span>}</label>
-      <PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
+      <PasswordInput required name="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
       {err && <div className="err">{err}</div>}
       <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy}>
         {busy ? <span className="spin" /> : mode === "signup" ? "יוצרים משתמש ומתחילים" : "התחברות"}
