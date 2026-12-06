@@ -69,7 +69,7 @@ export default function HomeView() {
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (
-        <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
+        <div className="row between"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
 
       {active.length > 0 && (

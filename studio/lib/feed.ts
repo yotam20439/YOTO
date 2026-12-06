@@ -7,7 +7,7 @@ import { hideHebrew, isHebrewContent } from "./region";
  * A card the user swiped away never comes back (feed_dismiss).
  */
 export type FeedItem = {
-  key: string; dismiss: string[]; kind: "post" | "episode" | "library" | "libraries" | "activity" | "request" | "rec" | "welcome";
+  key: string; dismiss: string[]; kind: "post" | "episode" | "library" | "libraries" | "activity" | "request" | "rec" | "welcome" | "family";
   tag: string; title: string; body: string; href?: string; cta?: string;
   img?: string; imgs?: string[]; icon?: string; at?: string;
 };
@@ -52,10 +52,21 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
     add({ key: k, dismiss: [k], kind: "activity", tag: "הכרטיס ששיתפת", title: a.title, body: `השבוע: ${parts.join(" ו-")}.`, href: `/c/${a.id}`, cta: "לכרטיס", icon: "heart" });
   }
 
+  const ownIds = new Set((await q("select id from library where owner=$1", [userId])).map((r) => r.id as string));
+  // invite the family: for someone with their own Yoto and no family yet
+  if (!gone.has("family") && !out.some((x) => x.href === "/account#family")) {
+    const { familyOf, yotoUserOf } = await import("./family");
+    const own = (await yotoUserOf(userId)) === userId && !!(await one("select 1 from yoto_tokens where user_id=$1 and refresh_token is not null", [userId]));
+    if (own && !(await familyOf(userId))) out.push({ key: "family", dismiss: ["family"], kind: "family", tag: "חשבון משפחתי", title: "מזמינים את המשפחה", body: "בן/בת זוג, סבא וסבתא יכולים ליצור כרטיסים שעולים ישר לנגן שלכם, בלי לחבר Yoto בעצמם.", href: "/account#family", cta: "להזמין", icon: "grandma" });
+  }
   // 5. new in the library (not mine, not added yet, the user's language)
   const mine = new Set((await q(`select distinct meta->>'entry' as e from events where user_id=$1 and type='library_add'`, [userId])).map((r) => r.e));
-  const lib = (await q(`select id, title, about, tracks, preview, created_at from library where not hidden and owner<>$1 and created_at > now() - interval '${DAYS} days' order by created_at desc limit 30`, [userId]))
-    .filter((e) => !mine.has(e.id) && !gone.has(`lib:${e.id}`) && !(abroad && isHebrewContent({ title: e.title, tracks: parse(e.tracks), preview: parse(e.preview) })));
+  // same rule as the "new" badge in the library: the 5 newest, for a week from when they were added (or from sign-up, for someone new)
+  const joined = +new Date((await one("select created_at from users where id=$1", [userId]))?.created_at || 0);
+  const lib = (await q(`select id, title, about, tracks, preview, created_at from library where not hidden order by created_at desc limit 40`))
+    .filter((e) => !(abroad && isHebrewContent({ title: e.title, tracks: parse(e.tracks), preview: parse(e.preview) }))).slice(0, 5)
+    .filter((e) => Date.now() - Math.max(+new Date(e.created_at), joined) < 7 * 864e5)
+    .filter((e) => !mine.has(e.id) && !gone.has(`lib:${e.id}`) && !ownIds.has(e.id));
   const count = (e: any) => (parse(e.tracks).length || parse(e.preview).length);
   if (lib.length >= 3) {
     out.push({ key: `libs:${lib[0].id}`, dismiss: lib.map((e) => `lib:${e.id}`), kind: "libraries", tag: "חדש בספרייה", title: `${lib.length} כרטיסים חדשים בספרייה`, body: lib.slice(0, 3).map((e) => e.title).join(" · ") + (lib.length > 3 ? " ועוד" : ""), href: "/library", cta: "לראות את כולם", imgs: lib.slice(0, 4).map((e) => `/api/img/library/${e.id}`), at: lib[0].created_at });
@@ -65,14 +76,14 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
   }
 
   // nothing new: a few picks from the library (and a hello for someone who has no card yet)
-  if (!out.length) {
+  if (!out.filter((x) => x.kind !== "family").length) {
     const hasCard = await one("select 1 from cards where user_id=$1 and status='done' limit 1", [userId]);
     if (!hasCard && !gone.has("welcome")) out.push({ key: "welcome", dismiss: ["welcome"], kind: "welcome", tag: "ברוכים הבאים", title: "הכרטיס הראשון שלכם", body: "מדביקים קישור לפודקאסט, לסיפורים או לשירים, ואנחנו מורידים, מעלים ל-Yoto ומציירים אייקונים וכריכה.", href: "/new", cta: "ליצור כרטיס", icon: "sparkle" });
     const picks = (await q(`select id, title, about, tracks, preview from library where not hidden and owner<>$1 order by pick desc, likes desc, adds desc limit 40`, [userId]))
       .filter((e) => !mine.has(e.id) && !gone.has(`rec:${e.id}`) && !(abroad && isHebrewContent({ title: e.title, tracks: parse(e.tracks), preview: parse(e.preview) }))).slice(0, 3);
     for (const e of picks) out.push({ key: `rec:${e.id}`, dismiss: [`rec:${e.id}`], kind: "rec", tag: "אולי תאהבו", title: e.title, body: e.about || `${count(e)} רצועות, מוכן להוספה בלחיצה.`, href: `/c/${e.id}`, cta: "להוסיף ל-Yoto", img: `/api/img/library/${e.id}` });
   }
-  const order = { post: 0, episode: 1, request: 2, activity: 3, libraries: 4, library: 4, welcome: 5, rec: 6 } as const;
+  const order = { post: 0, episode: 1, request: 2, activity: 3, libraries: 4, library: 4, family: 5, welcome: 5, rec: 6 } as const;
   return out.sort((a, b) => order[a.kind] - order[b.kind]).slice(0, 8);
 }
 

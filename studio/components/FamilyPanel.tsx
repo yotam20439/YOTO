@@ -49,7 +49,7 @@ export default function FamilyPanel() {
           <p className="small" style={{ margin: 0 }}>שלחו את הקישור למי שרוצים להזמין. הוא עובד פעם אחת, ל-14 יום:</p>
           <input type="text" readOnly dir="ltr" value={link} onFocus={(e) => e.target.select()} />
           <div className="row" style={{ gap: 8 }}>
-            <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Ico n="chat" />לשלוח בוואטסאפ</a>
+            <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Ico n="whatsapp" />לשלוח בוואטסאפ</a>
             <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(link).then(() => setMsg("הקישור הועתק"))}><Ico n="link" />להעתיק</button>
           </div>
         </div>

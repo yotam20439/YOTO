@@ -31,7 +31,11 @@ export async function GET(req: Request) {
   const foreign = asAbroad || (!admin && (await hideHebrew()));
   const list = foreign ? all.filter((e) => !isHebrewContent(e as any)) : all;
   // the five newest cards on the shelf get a "new" badge
-  const fresh = new Set([...list].filter((e) => !e.hidden).sort((a, b) => +new Date(b.created_at || 0) - +new Date(a.created_at || 0)).slice(0, 5).map((e) => e.id));
+  // "new" badge: the 5 newest cards, for a week from when they were added. Someone who just signed up gets the same week
+  // from their sign-up, so a new user sees the latest five as new even if they were added a while ago.
+  const joined = u ? +new Date((await one("select created_at from users where id=$1", [u.id]))?.created_at || 0) : Date.now();
+  const fresh = new Set([...list].filter((e) => !e.hidden).sort((a, b) => +new Date(b.created_at || 0) - +new Date(a.created_at || 0)).slice(0, 5)
+    .filter((e) => Date.now() - Math.max(+new Date(e.created_at || 0), joined) < 7 * 864e5).map((e) => e.id));
   const liked = await myLikes(u.id);
   kickStore(originOf(req));
   const kid = (await one("select kid_age from users where id=$1", [u.id]))?.kid_age;
