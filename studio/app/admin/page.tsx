@@ -69,6 +69,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
       <Top name={u.name} />
       <div className="wrap admin">
         <h1>אדמין 🔒</h1>
+        <p className="row" style={{ gap: 8, flexWrap: "wrap", margin: "6px 0 10px" }}>
+          <a className="btn ghost small" href="https://myoto-git-staging-vizfluence.vercel.app" target="_blank" rel="noreferrer"><Ico n="flask" />סביבת הבדיקות</a>
+          <a className="btn ghost small" href="https://vercel.com/vizfluence/myoto/deployments" target="_blank" rel="noreferrer"><Ico n="up" />פרסום לאתר החי (Vercel)</a>
+        </p>
         <p className="muted small">רק את/ה רואה את העמוד הזה. לכל מי שאינו מנהל הכתובת מחזירה "העמוד לא נמצא".</p>
         <p className="small scope">
           {all ? <><Ico n="eyes" />כולל את הכניסות והכרטיסים שלך. <a href={link({ all: false })}>להוציא אותי מהספירה</a></>
