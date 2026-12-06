@@ -7,7 +7,7 @@ import { hideHebrew, isHebrewContent } from "./region";
  * A card the user swiped away never comes back (feed_dismiss).
  */
 export type FeedItem = {
-  key: string; dismiss: string[]; kind: "post" | "episode" | "library" | "libraries" | "activity" | "request" | "rec" | "welcome" | "family";
+  key: string; dismiss: string[]; kind: "post" | "episode" | "library" | "libraries" | "activity" | "request" | "rec" | "welcome" | "family" | "level";
   tag: string; title: string; body: string; href?: string; cta?: string;
   img?: string; imgs?: string[]; icon?: string; at?: string;
 };
@@ -30,6 +30,10 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
     add({ key: `post:${p.id}`, dismiss: [`post:${p.id}`], kind: "post", tag: "עדכון מערכת", title: p.title, body: p.body || "", href: p.url || undefined, cta: p.url ? "לפרטים" : undefined, icon: p.icon || "bell", at: p.created_at });
   }
 
+  // a new studio level (each level once)
+  const { userLevel } = await import("./levels");
+  const lv = await userLevel(userId);
+  if (lv.index >= 1) add({ key: `level:${lv.index}`, dismiss: [`level:${lv.index}`], kind: "level", tag: "עלית דרגה!", title: lv.name, body: lv.next ? `עוד ${lv.next.left} כרטיסים, והיצור שלך יגדל ל${lv.next.name}.` : "הגעת לדרגה הגבוהה ביותר בסטודיו. אגדה!", href: "/account#level", cta: "לדרגה שלי", icon: lv.icon });
   // 2. new episodes on my cards
   const eps = await q(`select meta->>'card' as card, max(meta->>'title') as title, count(*)::int as rounds, max(ts) as at from events
     where user_id=$1 and type='card_done' and meta->>'follow'='true' and ts > now() - interval '${DAYS} days' group by 1`, [userId]);
@@ -80,14 +84,14 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
   }
 
   // nothing new: a few picks from the library (and a hello for someone who has no card yet)
-  if (!out.filter((x) => x.kind !== "family").length) {
+  if (!out.filter((x) => x.kind !== "family" && x.kind !== "level").length) {
     const hasCard = await one("select 1 from cards where user_id=$1 and status='done' limit 1", [userId]);
     if (!hasCard && !gone.has("welcome")) out.push({ key: "welcome", dismiss: ["welcome"], kind: "welcome", tag: "ברוכים הבאים", title: "הכרטיס הראשון שלכם", body: "מדביקים קישור לפודקאסט, לסיפורים או לשירים, ואנחנו מורידים, מעלים ל-Yoto ומציירים אייקונים וכריכה.", href: "/new", cta: "ליצור כרטיס", icon: "sparkle" });
     const picks = (await q(`select id, title, about, tracks, preview from library where not hidden and owner<>$1 order by pick desc, likes desc, adds desc limit 40`, [userId]))
       .filter((e) => !mine.has(e.id) && !gone.has(`rec:${e.id}`) && !(abroad && isHebrewContent({ title: e.title, tracks: parse(e.tracks), preview: parse(e.preview) }))).slice(0, 3);
     for (const e of picks) out.push({ key: `rec:${e.id}`, dismiss: [`rec:${e.id}`], kind: "rec", tag: "אולי תאהבו", title: e.title, body: e.about || `${count(e)} רצועות, מוכן להוספה בלחיצה.`, href: `/c/${e.id}`, cta: "להוסיף ל-Yoto", img: `/api/img/library/${e.id}` });
   }
-  const order = { post: 0, episode: 1, request: 2, activity: 3, libraries: 4, library: 4, family: 5, welcome: 5, rec: 6 } as const;
+  const order = { post: 0, episode: 1, request: 2, activity: 3, libraries: 4, library: 4, family: 5, welcome: 5, rec: 6, level: 1 } as const;
   return out.sort((a, b) => order[a.kind] - order[b.kind]).slice(0, 8);
 }
 

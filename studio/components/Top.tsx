@@ -7,5 +7,6 @@ import UserNotice from "./UserNotice";
 export default async function Top(_props: { name?: string; admin?: boolean } = {}) {
   const u = await currentUser().catch(() => null);
   const msgs = u ? await (await import("@/lib/moderation")).unreadMessages(u.id).catch(() => []) : [];
-  return <><TopBar name={u?.name} seed={u?.id} admin={u ? isAdmin(u.email) : false} />{msgs.length > 0 && <UserNotice msgs={msgs.map((m: any) => ({ id: Number(m.id), kind: m.kind, text: m.text, entry_title: m.entry_title }))} />}</>;
+  const level = u ? await (await import("@/lib/levels")).userLevel(u.id).catch(() => null) : null;
+  return <><TopBar name={u?.name} seed={u?.id} admin={u ? isAdmin(u.email) : false} level={level} />{msgs.length > 0 && <UserNotice msgs={msgs.map((m: any) => ({ id: Number(m.id), kind: m.kind, text: m.text, entry_title: m.entry_title }))} />}</>;
 }

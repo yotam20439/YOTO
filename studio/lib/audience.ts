@@ -7,7 +7,7 @@ import { q } from "./db";
  */
 export type Audience = {
   countries?: string[]; lang?: "he" | "en"; minCards?: number; maxCards?: number;
-  joinedWithinDays?: number; joinedBeforeDays?: number; inactiveDays?: number; activeWithinDays?: number; yoto?: boolean; users?: string[];
+  joinedWithinDays?: number; joinedBeforeDays?: number; minLevel?: number; maxLevel?: number; inactiveDays?: number; activeWithinDays?: number; yoto?: boolean; users?: string[];
 };
 
 export function cleanAudience(a: any): Audience | null {
@@ -17,7 +17,7 @@ export function cleanAudience(a: any): Audience | null {
     countries: Array.isArray(a.countries) ? a.countries.map((c: any) => String(c).toUpperCase().slice(0, 2)).filter((c: string) => /^[A-Z]{2}$/.test(c)) : undefined,
     lang: a.lang === "he" || a.lang === "en" ? a.lang : undefined,
     minCards: num(a.minCards), maxCards: num(a.maxCards), joinedWithinDays: num(a.joinedWithinDays), joinedBeforeDays: num(a.joinedBeforeDays),
-    inactiveDays: num(a.inactiveDays), activeWithinDays: num(a.activeWithinDays), yoto: a.yoto === true ? true : undefined,
+    minLevel: num(a.minLevel), maxLevel: num(a.maxLevel), inactiveDays: num(a.inactiveDays), activeWithinDays: num(a.activeWithinDays), yoto: a.yoto === true ? true : undefined,
     users: Array.isArray(a.users) ? a.users.map(String).filter(Boolean).slice(0, 500) : undefined,
   };
   if (!out.countries?.length) delete out.countries;
@@ -37,6 +37,11 @@ export async function audienceIds(a: Audience | null, only?: string): Promise<st
   const cards = "(select count(*) from cards c where c.user_id=u.id and c.status='done')";
   if (a?.minCards !== undefined) add(`${cards} >= $?`, a.minCards);
   if (a?.maxCards !== undefined) add(`${cards} <= $?`, a.maxCards);
+  if (a?.minLevel !== undefined || a?.maxLevel !== undefined) {
+    const { LEVELS, SCORE_SQL } = await import("./levels");
+    if (a.minLevel !== undefined) add(`${SCORE_SQL} >= $?`, LEVELS[Math.min(a.minLevel, LEVELS.length - 1)].min);
+    if (a.maxLevel !== undefined && a.maxLevel < LEVELS.length - 1) add(`${SCORE_SQL} < $?`, LEVELS[a.maxLevel + 1].min);
+  }
   if (a?.joinedWithinDays !== undefined) add("u.created_at > now() - ($? || ' days')::interval", String(a.joinedWithinDays));
   if (a?.joinedBeforeDays !== undefined) add("u.created_at < now() - ($? || ' days')::interval", String(a.joinedBeforeDays));
   const seen = "(select max(e.ts) from events e where e.user_id=u.id)";
@@ -61,6 +66,7 @@ export function describeAudience(a: Audience | null): string {
   if (a.minCards !== undefined && a.maxCards !== undefined) parts.push(`${a.minCards}–${a.maxCards} כרטיסים`);
   else if (a.minCards !== undefined) parts.push(`${a.minCards}+ כרטיסים`);
   else if (a.maxCards !== undefined) parts.push(`עד ${a.maxCards} כרטיסים`);
+  if (a.minLevel !== undefined || a.maxLevel !== undefined) parts.push(`דרגות ${(a.minLevel ?? 0) + 1}–${(a.maxLevel ?? 6) + 1}`);
   if (a.joinedWithinDays !== undefined) parts.push(`נרשמו ב-${a.joinedWithinDays} ימים האחרונים`);
   if (a.joinedBeforeDays !== undefined) parts.push(`נרשמו לפני יותר מ-${a.joinedBeforeDays} ימים`);
   if (a.inactiveDays !== undefined) parts.push(`לא נכנסו ${a.inactiveDays}+ ימים`);

@@ -6,7 +6,8 @@ import { switchLang } from "./LangSwitch";
 import Ico, { IcoText } from "./Ico";
 import { NotifyMenuItem } from "./AppBits";
 
-export default function TopBar({ name, seed, admin }: { name?: string; seed?: string; admin?: boolean }) {
+type Lvl = { name: string; icon: string; pct: number; next: { name: string; left: number } | null };
+export default function TopBar({ name, seed, admin, level }: { name?: string; seed?: string; admin?: boolean; level?: Lvl | null }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -49,6 +50,9 @@ export default function TopBar({ name, seed, admin }: { name?: string; seed?: st
           {open && (
             <div className="menu" role="menu">
               <div className="menuhead"><Avatar seed={seed || name} size={44} /><b translate="no">{name}</b></div>
+              {level && <a className="menulevel" href="/account#level" title={level.next ? `עוד ${level.next.left} ל${level.next.name}` : "הדרגה הגבוהה ביותר"}>
+                <Ico n={level.icon} size={30} /><span><b>{level.name}</b><i className="lvbar"><i style={{ width: `${level.pct}%` }} /></i></span>
+              </a>}
               {item("/home", "🧰 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}
               {item("/library", "📚 ספרייה")}

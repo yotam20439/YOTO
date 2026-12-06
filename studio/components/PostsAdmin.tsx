@@ -6,7 +6,8 @@ type Post = { id: number; title: string; body: string | null; icon: string | nul
 type Country = { cc: string; flag: string; name: string; n: number };
 const ICONS = ["bell", "sparkle", "party", "mic", "books", "headphones", "gift", "heart", "star", "moon", "bulb", "calendar", "menorah", "note", "grandma", "warn"];
 const when = (d: string) => new Date(d).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-const EMPTY = { countries: [] as string[], lang: "", minCards: "", maxCards: "", joinedWithinDays: "", inactiveDays: "", activeWithinDays: "", yoto: false, emails: "" };
+const LV = ["ביצת פיקסל", "אפרוח מצייץ", "ציפור שרה", "תוכי פטפטן", "ינשוף סיפורים", "עוף החול המוזיקלי", "דרקון האגדות"];
+const EMPTY = { minLevel: "", maxLevel: "", countries: [] as string[], lang: "", minCards: "", maxCards: "", joinedWithinDays: "", inactiveDays: "", activeWithinDays: "", yoto: false, emails: "" };
 
 /** Admin: a post for the home-page stack and/or a push, to everyone or to a slice of users. */
 export default function PostsAdmin({ posts, countries }: { posts: Post[]; countries: Country[] }) {
@@ -74,6 +75,11 @@ export default function PostsAdmin({ posts, countries }: { posts: Post[]; countr
           <select value={aud.lang} onChange={(e) => A("lang", e.target.value)}><option value="">כל השפות</option><option value="he">עברית</option><option value="en">אנגלית</option></select>
           <label className="small">כמה כרטיסים יצרו</label>
           <div className="row" style={{ gap: 8 }}><input type="number" min={0} placeholder="מ-" value={aud.minCards} onChange={(e) => A("minCards", e.target.value)} /><input type="number" min={0} placeholder="עד" value={aud.maxCards} onChange={(e) => A("maxCards", e.target.value)} /></div>
+          <label className="small">דרגה בסטודיו</label>
+          <div className="row" style={{ gap: 8 }}>
+            <select value={aud.minLevel} onChange={(e) => A("minLevel", e.target.value)}><option value="">מכל דרגה</option>{LV.map((n, i) => <option key={i} value={i}>{`מ${n}`}</option>)}</select>
+            <select value={aud.maxLevel} onChange={(e) => A("maxLevel", e.target.value)}><option value="">עד הכי גבוהה</option>{LV.map((n, i) => <option key={i} value={i}>{`עד ${n}`}</option>)}</select>
+          </div>
           <label className="small">פעילות (ימים)</label>
           <div className="row" style={{ gap: 8 }}>
             <input type="number" min={0} placeholder="נרשמו ב-X הימים האחרונים" value={aud.joinedWithinDays} onChange={(e) => A("joinedWithinDays", e.target.value)} />

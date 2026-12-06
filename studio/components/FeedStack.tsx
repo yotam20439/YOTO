@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Ico from "./Ico";
 
 type Item = { key: string; dismiss: string[]; kind: string; tag: string; title: string; body: string; href?: string; cta?: string; img?: string; imgs?: string[]; icon?: string };
-const TONE: Record<string, string> = { post: "grape", episode: "mint", request: "sky", activity: "sun", libraries: "pink", library: "pink", rec: "sky", welcome: "sun", family: "mint" };
+const TONE: Record<string, string> = { post: "grape", episode: "mint", request: "sky", activity: "sun", libraries: "pink", library: "pink", rec: "sky", welcome: "sun", family: "mint", level: "sun" };
 
 /** "What's new": a stack of big cards. Swipe (or "next") sends the top one away for good; tapping it opens what it's about. */
 export default function FeedStack() {
