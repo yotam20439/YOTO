@@ -697,3 +697,7 @@ label.chk input { width: auto; }
 .pwfield input { width: 100%; padding-right: 52px; }
 .pweye { position: absolute; top: 50%; transform: translateY(-50%); right: 8px; border: 0; background: transparent; padding: 6px; cursor: pointer; line-height: 0; }
 .pweye .pxi { margin: 0; }
+.addtracks { margin-top: 14px; padding: 14px; border-radius: 16px; border: 2px dashed #d9cdb8; background: #fffaf0; display: grid; gap: 8px; }
+.addtracks .btn { justify-self: start; }
+.tracks.pickable li { cursor: pointer; }
+.tracks.pickable li.on { background: #fff3c4; }

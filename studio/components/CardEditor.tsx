@@ -4,6 +4,7 @@ import Loader from "./Loader";
 import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
 import Ico from "./Ico";
+import AddTracks from "./AddTracks";
 
 type T = { id: string; title: string; icon: string | null; duration: number; included: boolean };
 const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} שעות` : `${Math.max(1, Math.round(s / 60))} דק׳`);
@@ -25,6 +26,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [shareMsg, setShareMsg] = useState("");
   const [follow, setFollow] = useState<{ on: boolean; can: boolean; added: number; checked: number } | null>(null);
   const [followMsg, setFollowMsg] = useState("");
+  const [adding, setAdding] = useState<{ job: string; n: number } | null>(null);
   async function toggleFollow() {
     if (!follow) return;
     const on = !follow.on;
@@ -122,6 +124,8 @@ export default function CardEditor({ id }: { id: string }) {
             ))}</ul>
           </details>
         )}
+        {adding ? <div className="okbox" style={{ marginTop: 12 }}><Ico n="hourglass" />{`מוסיפים ${adding.n} ${adding.n === 1 ? "רצועה" : "רצועות"} לכרטיס. זה לוקח כמה דקות, ואפשר לסגור את הדף.`} <a href={`/jobs/${adding.job}`}><b>לראות את ההתקדמות ←</b></a></div>
+          : <AddTracks cardId={id} onAdded={(job, n) => setAdding({ job, n })} />}
       </div>
       {err && <div className="err">{err}</div>}
       {saved && <div className="okbox"><Ico n="check" />נשמר! הכרטיס עודכן ב-Yoto.</div>}
