@@ -117,31 +117,54 @@ export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס 
   return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" /> : <IcoText t={label} />}</button>;
 }
 
-/** 📲 Install as an app: the browser's own prompt where there is one, a short how-to on iPhone. */
+/** 📲 Install as an app: a tap on the banner opens the browser's own install prompt where there is one (Android, desktop Chrome).
+ *  Safari on iPhone lets no page do that, so there a tap shows where to press, with an arrow pointing at the share button. */
 export function InstallBanner() {
   const [evt, setEvt] = useState<any>(null);
-  const [ios, setIos] = useState(false);
+  const [ios, setIos] = useState<false | "safari" | "other">(false);
   const [hide, setHide] = useState(true);
+  const [guide, setGuide] = useState(false);
   useEffect(() => {
     if (standalone()) return;
     try { if (localStorage.getItem("ys_install_hide")) return; } catch {}
     setHide(false);
-    setIos(isIOS());
+    if (isIOS()) setIos(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? "other" : "safari");
     const h = (e: any) => { e.preventDefault(); setEvt(e); };
     window.addEventListener("beforeinstallprompt", h);
     return () => window.removeEventListener("beforeinstallprompt", h);
   }, []);
   const close = () => { setHide(true); try { localStorage.setItem("ys_install_hide", "1"); } catch {} };
+  async function go() {
+    if (evt) { evt.prompt(); const r = await evt.userChoice.catch(() => null); setEvt(null); if (r?.outcome === "accepted") close(); return; }
+    if (ios) setGuide(true);
+  }
   if (hide || (!evt && !ios)) return null;
   return (
-    <div className="install">
-      <img src="/icon-192.png" alt="" />
-      <div>
-        <b><Ico n="phone" />Yoto Studio כאפליקציה</b>
-        <span className="small muted">{ios ? <>בספארי: לוחצים על כפתור השיתוף <b><Ico n="up" /></b> ← <b>"הוספה למסך הבית"</b>. ככה גם מקבלים התראות.</> : "אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
+    <>
+      <div className="install" role="button" tabIndex={0} onClick={go} onKeyDown={(e) => e.key === "Enter" && go()} style={{ cursor: "pointer" }}>
+        <img src="/icon-192.png" alt="" />
+        <div>
+          <b><Ico n="phone" />Yoto Studio כאפליקציה</b>
+          <span className="small muted">{ios ? "לחצו כאן ונראה לכם איך מוסיפים למסך הבית. ככה גם מקבלים התראות." : "לחצו כאן להתקנה: אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
+        </div>
+        <span className="btn primary sm">{ios ? "איך?" : "להתקין"}</span>
+        <button className="x" onClick={(e) => { e.stopPropagation(); close(); }} aria-label="סגירה"><Ico n="x" /></button>
       </div>
-      {evt && <button className="btn primary sm" onClick={async () => { evt.prompt(); await evt.userChoice.catch(() => null); setEvt(null); close(); }}>להתקין</button>}
-      <button className="x" onClick={close} aria-label="סגירה"><Ico n="x" /></button>
-    </div>
+      {guide && (
+        <div className={`a2hs ${ios}`} onClick={() => setGuide(false)} role="dialog" aria-modal="true">
+          <div className="a2hsbox">
+            <img src="/icon-192.png" alt="" />
+            <ol>
+              <li>לוחצים על כפתור השיתוף <b><Ico n="up" /></b> {ios === "safari" ? "בפס שלמטה" : "למעלה, ליד הכתובת"}</li>
+              <li>גוללים ובוחרים <b>"הוספה למסך הבית"</b></li>
+              <li>לוחצים <b>"הוסף"</b>, וזהו</li>
+            </ol>
+            <p className="small muted">אחר כך פותחים את Yoto Studio מהאייקון במסך הבית.</p>
+            <button className="btn ghost sm">הבנתי</button>
+          </div>
+          <div className="a2hsarrow" aria-hidden="true"><Ico n="up" size={56} /></div>
+        </div>
+      )}
+    </>
   );
 }

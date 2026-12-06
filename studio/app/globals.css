@@ -611,3 +611,13 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .msgbox { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 12px; background: #fff7d6; }
 .msgbox textarea { min-height: 120px; }
 .modalbox.notice.warning { border-color: #e63c3c; box-shadow: 6px 6px 0 #e63c3c; }
+
+/* add-to-home-screen guide (iPhone) */
+.a2hs { position: fixed; inset: 0; z-index: 100; background: rgba(29, 26, 51, .72); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.a2hsbox { background: #fff; border: 3px solid #2b2140; border-radius: 22px; box-shadow: 6px 6px 0 #ff5c8a; padding: 18px; max-width: 360px; text-align: center; }
+.a2hsbox img { width: 64px; height: 64px; }
+.a2hsbox ol { text-align: start; margin: 10px 0; padding-inline-start: 22px; line-height: 1.7; }
+.a2hsarrow { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%) rotate(180deg); animation: a2hsbob 1s ease-in-out infinite; }
+.a2hs.other .a2hsarrow { left: auto; right: 14px; bottom: auto; top: 6px; transform: none; animation-name: a2hsbobup; }
+@keyframes a2hsbob { 50% { bottom: 26px; } }
+@keyframes a2hsbobup { 50% { top: 22px; } }
