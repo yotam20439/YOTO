@@ -50,7 +50,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
   const waiting = notes.filter((r: any) => !r.sent).length;
   const reported = await reportQueue();
-  const posts = await q("select id, title, body, icon, url, created_at from posts order by created_at desc limit 20");
+  const { describeAudience } = await import("@/lib/audience");
+  const posts = (await q("select id, title, body, icon, url, created_at, audience, in_feed from posts order by created_at desc limit 20"))
+    .map((p: any) => ({ ...p, audience: undefined, audience_text: describeAudience(typeof p.audience === "string" ? JSON.parse(p.audience) : p.audience) }));
+  const countries = (await q("select country as cc, count(*)::int as n from users where country is not null group by 1 order by 2 desc limit 30")).map((c: any) => ({ ...c, flag: flag(c.cc), name: countryName(c.cc) }));
   const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
 
   const maxD = Math.max(1, ...days.map((d) => Math.max(n(d.v), n(d.c))));
@@ -125,7 +128,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </> },
           { id: "posts", label: "פרסומים", icon: "bell", pane: <div className="panel">
             <h3><Ico n="bell" />הודעה לכל המשתמשים<Tip text="פרסום שמופיע ראשון בערמת &quot;מה חדש&quot; בעמוד הבית של כולם, 30 יום או עד שכל אחד מעיף אותו. אפשר לשלוח אותו גם כהתראה לטלפון." /></h3>
-            <PostsAdmin posts={JSON.parse(JSON.stringify(posts))} />
+            <PostsAdmin posts={JSON.parse(JSON.stringify(posts))} countries={countries} />
           </div> },
           { id: "review", label: "דיווחים", icon: "flag", badge: reported.length || undefined, pane: <div className="panel">
             <h3><Ico n="flag" />כרטיסים שדווחו<Tip text="כרטיסים מהספרייה שמישהו דיווח עליהם. אחרי 3 דיווחים מאנשים שונים הכרטיס מוסתר מעצמו עד שתחליט. אפשר להחזיר אותו, להוריד אותו, להוריד ולשלוח ליוצר אזהרה (התראה לטלפון והודעה באתר עד שלוחץ &quot;הבנתי&quot;), או לחסום." /></h3>

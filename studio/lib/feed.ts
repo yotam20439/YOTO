@@ -23,8 +23,12 @@ export async function feedFor(userId: string): Promise<FeedItem[]> {
   const add = (it: FeedItem) => { if (!it.dismiss.every((k) => gone.has(k))) out.push(it); };
 
   // 1. posts from the admin
-  for (const p of await q(`select id, title, body, icon, url, created_at from posts where created_at > now() - interval '30 days' order by created_at desc limit 5`))
+  const { audienceIds } = await import("./audience");
+  for (const p of await q(`select id, title, body, icon, url, created_at, audience from posts where in_feed and created_at > now() - interval '30 days' order by created_at desc limit 10`)) {
+    const aud = typeof p.audience === "string" ? JSON.parse(p.audience) : p.audience;
+    if (aud && !(await audienceIds(aud, userId)).length) continue; // a post for some users only
     add({ key: `post:${p.id}`, dismiss: [`post:${p.id}`], kind: "post", tag: "עדכון מערכת", title: p.title, body: p.body || "", href: p.url || undefined, cta: p.url ? "לפרטים" : undefined, icon: p.icon || "bell", at: p.created_at });
+  }
 
   // 2. new episodes on my cards
   const eps = await q(`select meta->>'card' as card, max(meta->>'title') as title, count(*)::int as rounds, max(ts) as at from events

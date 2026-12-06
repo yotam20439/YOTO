@@ -112,6 +112,8 @@ const SCHEMA = [
   `create table if not exists family_members (family_id text not null, user_id text not null unique, role text not null default 'member', joined_at timestamptz not null default now(), primary key (family_id, user_id))`,
   `create table if not exists family_invites (token text primary key, family_id text not null, created_by text not null, created_at timestamptz not null default now(), used_by text, used_at timestamptz)`,
   `create table if not exists posts (id bigserial primary key, title text not null, body text, icon text, url text, created_at timestamptz not null default now())`,
+  `alter table posts add column if not exists audience jsonb`,
+  `alter table posts add column if not exists in_feed boolean not null default true`,
   `create table if not exists feed_dismiss (user_id text not null, key text not null, at timestamptz not null default now(), primary key (user_id, key))`,
   `create table if not exists user_msgs (id bigserial primary key, user_id text not null, kind text not null default 'note', text text not null, entry_id text, entry_title text, created_at timestamptz not null default now(), read_at timestamptz)`,
   `create table if not exists admin_notes (id bigserial primary key, title text not null, body text, url text, sent boolean not null default false, at timestamptz not null default now())`,

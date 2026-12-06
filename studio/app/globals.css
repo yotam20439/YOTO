@@ -657,3 +657,8 @@ html[dir=ltr] .backbtn .arr { transform: scaleX(-1); }
 .famlist li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px dashed #e6dccb; }
 .panel.flash { animation: flashpanel 1.2s ease-in-out 2; }
 @keyframes flashpanel { 0%, 100% { box-shadow: var(--shadow); } 50% { box-shadow: 0 0 0 6px var(--sun), 6px 6px 0 #2b2140; } }
+.audbox { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: #fff; border: 2px dashed #d9cdb8; }
+.audbox input[type=number] { flex: 1; min-width: 0; }
+label.chk { display: flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
+label.chk input { width: auto; }
+.audbox input[type=number], .audbox select { padding: 10px 12px; border: 2px solid #2b2140; border-radius: 12px; font: inherit; }
