@@ -56,8 +56,8 @@ export async function watch() {
       "בעמוד העריכה של כל כרטיס אפשר עכשיו להוסיף רצועות מקישור או מהטלפון, והכרטיס מתעדכן בנגן. ועוד חדש: לכל אחד יש יצור בסטודיו שגדל עם הכרטיסים, וכוכבים על שיתוף לספרייה."]);
   // once: cards made in the Yoto app can come in and be edited here (a card in the stack, no push: Yotam's call)
   if (await one(`insert into kv(k,v) values('post_yoto_import',$1) on conflict (k) do nothing returning v`, [now]))
-    await q("insert into posts(title, body, icon, url) values($1,$2,'refresh','/home?yimport=1')", ["חדש: עורכים כאן כרטיסים שיצרתם ב-Yoto",
-      "כרטיסים שיצרתם באפליקציית Yoto נכנסים עכשיו ל\"הכרטיסים שלי\" בלחיצה על \"סנכרון מ-Yoto\". משנים שמות, אייקונים וסדר, מוסיפים ומוחקים רצועות, והכרטיס מתעדכן בנגן."]);
+    await q("insert into posts(title, body, icon, url) values($1,$2,'refresh','/home?yimport=1')", ["חדש: סנכרון כרטיסים מ-Yoto",
+      "מייבאים בלחיצה את הכרטיסים שיצרתם באפליקציית Yoto, ועורכים אותם כאן."]);
   // the admin's summary of alerts, three times a day
   await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now
