@@ -94,19 +94,19 @@ async function starterMail(u: any) {
   const he = lang === "he";
   const first = String(u.name || "").split(/\s+/)[0];
   const m: Mail = he ? {
-    hello: `היי ${first}, ברוכים הבאים לאפליקציית Yoto Studio!\u200F 🎉`,
+    hello: `🎉 היי ${first}, ברוכים הבאים לאפליקציית Yoto Studio`,
     intro: "נרשמתם וחיברתם את ה-Yoto, ועכשיו אתם במרחק קליק אחד מכרטיס שיצרתם בעצמכם. בלי להוריד קבצים ובלי לעצב: מדביקים קישור לפודקאסט, לשיר או לסיפור שהילדים אוהבים, ואנחנו דואגים לכל השאר: אייקון לכל רצועה, כריכה צבעונית, ופרקים חדשים שנכנסים לכרטיס לבד. הכל בחינם, והכרטיס בנגן תוך כמה דקות.",
     cta: ["ליצור את הכרטיס הראשון שלי", `${base()}/new?from=mail`],
     cardsIntro: "רוצים להתחיל עוד יותר מהר? הנה כרטיסים מוכנים שהורים אחרים כבר הכינו. לוחצים, והם בנגן תוך דקה:",
     cards: await picksFor(lang),
-    unsub: "קיבלתם את המייל כי הסכמתם לשמוע מאיתנו מדי פעם.",
+    unsub: "קיבלתם את המייל כי הסכמתם לשמוע מאיתנו מדי פעם. אנחנו מבטיחים לא לשלוח מיילים סתם: רוב העדכונים שלנו נמצאים באתר עצמו.",
   } : {
     hello: `Hi ${first}, welcome to Yoto Studio! 🎉`,
     intro: "You signed up and connected your Yoto, and now you're one click away from a card you made yourself. No downloading and no designing: paste a link to a podcast, song or story your kids love, and we do the rest: an icon for every track, a colorful cover, and new episodes added to the card by themselves. All free, and the card is on the player in minutes.",
     cta: ["Make my first card", `${base()}/new?from=mail`],
     cardsIntro: "Want to start even faster? Here are ready cards other parents already made. Tap one, and it's on the player in a minute:",
     cards: await picksFor(lang),
-    unsub: "You got this email because you agreed to hear from us now and then.",
+    unsub: "You got this email because you agreed to hear from us now and then. We promise not to send emails for nothing: most of our updates are on the site itself.",
   };
   return { lang, m, subject: he ? "ברוכים הבאים ל-Yoto Studio: הכרטיס הראשון שלכם במרחק קליק 🎧" : "Welcome to Yoto Studio: your first card is one click away 🎧" };
 }
