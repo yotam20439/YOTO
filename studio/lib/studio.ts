@@ -148,8 +148,11 @@ export async function publishSeries(seriesId: string, owner: string) {
   return entry;
 }
 
-export const feedUrl = (seriesId: string) => `${base()}/api/series/${seriesId}/feed.xml`;
-export const episodeUrl = (seriesId: string, ep: number) => `${base()}/api/series/${seriesId}/ep/${ep}.mp3`;
+export const feedSig = (seriesId: string) => require("crypto").createHmac("sha256", `feed:${process.env.SESSION_SECRET || "dev-secret"}`).update(seriesId).digest("base64url").slice(0, 22) as string;
+export const feedUrl = (seriesId: string) => `${base()}/api/series/${seriesId}/feed.xml?k=${feedSig(seriesId)}`;
+/** An episode's audio is fetched by our own server only (when it builds a card), so its link carries a signature: no download from outside. */
+export const episodeSig = (seriesId: string, ep: number) => require("crypto").createHmac("sha256", `ep:${process.env.SESSION_SECRET || "dev-secret"}`).update(`${seriesId}:${ep}`).digest("base64url").slice(0, 22) as string;
+export const episodeUrl = (seriesId: string, ep: number) => `${base()}/api/series/${seriesId}/ep/${ep}.mp3?k=${episodeSig(seriesId, ep)}`;
 
 const xml = (s: string) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const hms = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;

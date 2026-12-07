@@ -62,6 +62,14 @@ export async function watch() {
   if (await one(`insert into kv(k,v) values('post_email_optin',$1) on conflict (k) do nothing returning v`, [now]))
     await q("insert into posts(title, body, icon, url) values($1,$2,'letters','/account#mail')", ["רוצים תזכורת במייל?",
       "אפשר לבחור לקבל מדי פעם מייל קצר: תזכורת או עדכון חשוב. בלי ניוזלטר, ומסירים בלחיצה."]);
+  // once: links to our own series feeds now carry a signature (no download from outside); cards that follow one get the new link
+  if (await one(`insert into kv(k,v) values('feeds_signed',$1) on conflict (k) do nothing returning v`, [now])) {
+    const { feedUrl } = await import("./studio");
+    for (const s of await q("select id, url from sources where url like '%/api/series/%/feed.xml'")) {
+      const m = String(s.url).match(/\/api\/series\/([^/]+)\/feed\.xml$/);
+      if (m) await q("update sources set url=$2 where id=$1", [s.id, feedUrl(m[1])]);
+    }
+  }
   // the admin's summary of alerts, three times a day
   await (await import("./push")).adminSummary().catch((e) => console.error("admin summary", e));
   // 0. episodes scheduled for now
