@@ -37,32 +37,36 @@ async function smtp() {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 type Card = { id: string; title: string; tracks: number };
-type Mail = { hello: string; intro: string; cards?: Card[]; cta?: [string, string]; ask?: string; unsub: string };
+type Mail = { hello: string; intro: string; cta?: [string, string]; cardsIntro?: string; cards?: Card[]; ask?: string; unsub: string };
 
 /** A short, plain email in the site's colors, right-to-left for Hebrew. */
 function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string) {
   const he = lang === "he";
   const dir = he ? "rtl" : "ltr", align = he ? "right" : "left";
   const cards = (m.cards || []).map((c) => `
-    <tr><td style="padding:6px 0"><a href="${base()}/c/${c.id}?from=mail" style="display:block;text-decoration:none;color:#2a2140;border:3px solid #2a2140;border-radius:16px;background:#fff;padding:10px 12px">
+    <tr><td style="padding:6px 0"><a href="${base()}/c/${c.id}?from=mail" style="display:block;text-decoration:none;color:#2a2140;border:2px solid #e9dcbc;border-radius:16px;background:#fff;padding:10px 12px">
       <table role="presentation" style="width:100%;border-collapse:collapse" dir="${dir}"><tr>
         <td style="width:64px"><img src="${base()}/api/img/library/${c.id}" width="46" height="73" alt="" style="border-radius:8px;display:block"></td>
         <td style="text-align:${align};font:600 16px Arial,sans-serif">${esc(c.title)}<br><span style="font-weight:400;font-size:13px;color:#6b6080">${c.tracks ? (he ? (c.tracks === 1 ? "רצועה אחת · " : `${c.tracks} רצועות · `) : (c.tracks === 1 ? "1 track · " : `${c.tracks} tracks · `)) : ""}${he ? "הוספה בלחיצה" : "add in one tap"}</span></td>
       </tr></table></a></td></tr>`).join("");
   const btn = (href: string, label: string, pink = true) => `<a href="${href}" style="display:inline-block;background:${pink ? "#ff5c8a" : "#fff"};color:${pink ? "#fff" : "#2a2140"};border:3px solid #2a2140;border-radius:99px;padding:10px 22px;font:700 16px Arial,sans-serif;text-decoration:none">${esc(label)}</a>`;
-  const html = `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><body style="margin:0;background:#fff8e6;padding:24px 12px">
-  <table role="presentation" dir="${dir}" style="max-width:520px;margin:0 auto;border-collapse:collapse;background:#fff3d6;border:3px solid #2a2140;border-radius:22px">
-    <tr><td style="height:10px;background:linear-gradient(90deg,#ee6a8d 20%,#f6d35b 20% 40%,#7cc7e8 40% 60%,#7ddba0 60% 80%,#9a6ee0 80%);border-radius:19px 19px 0 0"></td></tr>
-    <tr><td style="padding:20px 22px;text-align:${align};font:16px/1.55 Arial,sans-serif;color:#2a2140">
-      <div style="font:800 20px Arial,sans-serif;margin-bottom:12px">Yoto <span style="color:#ff5c8a">Studio</span></div>
-      <p style="margin:0 0 10px">${esc(m.hello)}</p>
-      <p style="margin:0 0 14px">${esc(m.intro)}</p>
+  const html = `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"></head><body style="margin:0;background:#fff8e6;padding:18px 10px">
+  <table role="presentation" dir="${dir}" style="max-width:540px;margin:0 auto;border-collapse:collapse;background:#fff3d6;border-radius:22px;overflow:hidden">
+    <tr><td style="height:10px;line-height:10px;font-size:0;background:linear-gradient(90deg,#ee6a8d 20%,#f6d35b 20% 40%,#7cc7e8 40% 60%,#7ddba0 60% 80%,#9a6ee0 80%)">&nbsp;</td></tr>
+    <tr><td style="padding:22px 22px 24px;text-align:${align};font:16px/1.6 Arial,sans-serif;color:#2a2140">
+      <table role="presentation" dir="ltr" style="border-collapse:collapse;margin:0 0 16px ${he ? "auto" : "0"}"><tr>
+        <td style="padding-right:10px"><img src="${base()}/icon-192.png" width="44" height="44" alt="" style="display:block;border-radius:12px"></td>
+        <td style="font:800 22px Arial,sans-serif;color:#2a2140;white-space:nowrap">Yoto <span style="color:#ff5c8a">Studio</span></td>
+      </tr></table>
+      <p style="margin:0 0 10px;font-weight:700;font-size:18px">${esc(m.hello)}</p>
+      <p style="margin:0 0 16px">${esc(m.intro)}</p>
+      ${m.cta ? `<p style="margin:0 0 20px;text-align:center">${btn(m.cta[1], m.cta[0])}</p>` : ""}
+      ${m.cardsIntro ? `<p style="margin:0 0 8px">${esc(m.cardsIntro)}</p>` : ""}
       ${cards ? `<table role="presentation" style="width:100%;border-collapse:collapse">${cards}</table>` : ""}
-      ${m.cta ? `<p style="margin:16px 0 4px;text-align:center">${btn(m.cta[1], m.cta[0])}</p>` : ""}
       ${m.ask && optinUrl ? `<div style="margin:18px 0 0;padding:12px 14px;background:#fff;border:2px dashed #2a2140;border-radius:14px">${esc(m.ask)}<p style="margin:10px 0 0">${btn(optinUrl, he ? "כן, אפשר" : "Yes, that's fine", false)}</p></div>` : ""}
-      <p style="margin:20px 0 0;font-size:12px;color:#6b6080">${esc(m.unsub)} <a href="${unsubUrl}" style="color:#6b6080">${he ? "להסרה מקבלת מיילים" : "Stop these emails"}</a></p>
+      <p style="margin:22px 0 0;font-size:12px;line-height:1.5;color:#6b6080">${esc(m.unsub)} ${he ? "זהו מייל אוטומטי, אין צורך להשיב עליו." : "This is an automatic email, no need to reply."} <a href="${unsubUrl}" style="color:#6b6080">${he ? "להסרה מקבלת מיילים" : "Stop these emails"}</a></p>
     </td></tr></table></body></html>`;
-  const text = [m.hello, m.intro, ...(m.cards || []).map((c) => `• ${c.title}: ${base()}/c/${c.id}?from=mail`), m.cta ? `${m.cta[0]}: ${m.cta[1]}` : "",
+  const text = [m.hello, m.intro, m.cta ? `${m.cta[0]}: ${m.cta[1]}` : "", m.cardsIntro || "", ...(m.cards || []).map((c) => `• ${c.title}: ${base()}/c/${c.id}?from=mail`),
     m.ask && optinUrl ? `${m.ask} ${optinUrl}` : "", `${m.unsub} ${unsubUrl}`].filter(Boolean).join("\n\n");
   return { html, text };
 }
@@ -84,24 +88,39 @@ async function picksFor(lang: "he" | "en", n = 3): Promise<Card[]> {
   return rows.filter((r) => (lang === "he") === heb(r.title)).slice(0, n).map((r) => ({ id: r.id, title: r.title, tracks: len(r.tracks) || len(r.preview) }));
 }
 
-/** Someone who agreed to emails, connected Yoto a day ago or more and hasn't made a card yet: a few ready cards to start from. */
+/** The "first card" email: a welcome, one clear next step, and a few ready cards. */
+async function starterMail(u: any) {
+  const lang: "he" | "en" = u.lang === "en" ? "en" : "he";
+  const he = lang === "he";
+  const first = String(u.name || "").split(/\s+/)[0];
+  const m: Mail = he ? {
+    hello: `היי ${first}, ברוכים הבאים לאפליקציית Yoto Studio!\u200F 🎉`,
+    intro: "נרשמתם וחיברתם את ה-Yoto, ועכשיו אתם במרחק קליק אחד מכרטיס שיצרתם בעצמכם. בלי להוריד קבצים ובלי לעצב: מדביקים קישור לפודקאסט, לשיר או לסיפור שהילדים אוהבים, ואנחנו דואגים לכל השאר: אייקון לכל רצועה, כריכה צבעונית, ופרקים חדשים שנכנסים לכרטיס לבד. הכל בחינם, והכרטיס בנגן תוך כמה דקות.",
+    cta: ["ליצור את הכרטיס הראשון שלי", `${base()}/new?from=mail`],
+    cardsIntro: "רוצים להתחיל עוד יותר מהר? הנה כרטיסים מוכנים שהורים אחרים כבר הכינו. לוחצים, והם בנגן תוך דקה:",
+    cards: await picksFor(lang),
+    unsub: "קיבלתם את המייל כי הסכמתם לשמוע מאיתנו מדי פעם.",
+  } : {
+    hello: `Hi ${first}, welcome to Yoto Studio! 🎉`,
+    intro: "You signed up and connected your Yoto, and now you're one click away from a card you made yourself. No downloading and no designing: paste a link to a podcast, song or story your kids love, and we do the rest: an icon for every track, a colorful cover, and new episodes added to the card by themselves. All free, and the card is on the player in minutes.",
+    cta: ["Make my first card", `${base()}/new?from=mail`],
+    cardsIntro: "Want to start even faster? Here are ready cards other parents already made. Tap one, and it's on the player in a minute:",
+    cards: await picksFor(lang),
+    unsub: "You got this email because you agreed to hear from us now and then.",
+  };
+  return { lang, m, subject: he ? "ברוכים הבאים ל-Yoto Studio: הכרטיס הראשון שלכם במרחק קליק 🎧" : "Welcome to Yoto Studio: your first card is one click away 🎧" };
+}
+
+/** Someone who agreed to emails, connected Yoto a day ago or more and hasn't made a card yet. */
 export async function sendStarter(userId: string) {
   const u = await one("select id, name, email, lang, email_ok, email_unsub, blocked from users where id=$1", [userId]);
   if (!u || u.blocked || u.email_unsub || !u.email_ok) return false;
   if (!(await one("insert into email_log(user_id, kind, ts) values($1,'starter',$2) on conflict do nothing returning ts", [u.id, Date.now()]))) return false;
-  const lang: "he" | "en" = u.lang === "en" ? "en" : "he";
-  const first = String(u.name || "").split(/\s+/)[0];
-  const he = lang === "he";
-  const m: Mail = {
-    hello: he ? `היי ${first},` : `Hi ${first},`,
-    intro: he ? "ראינו שחיברתם את ה-Yoto ל-Yoto Studio, אבל עוד לא נוצר כרטיס. הכי קל להתחיל מכרטיס מוכן מהספרייה: לוחצים, והוא בנגן תוך דקה." : "You connected your Yoto to Yoto Studio, but no card was made yet. The easiest start is a ready card from the library: tap it, and it's on the player in a minute.",
-    cards: await picksFor(lang), cta: [he ? "או יוצרים כרטיס מפודקאסט שאתם אוהבים" : "Or make a card from a podcast you love", `${base()}/new?from=mail`],
-    unsub: he ? "קיבלתם את המייל כי הסכמתם לקבל מאיתנו מדי פעם מייל קצר." : "You got this because you agreed to an occasional short email from us.",
-  };
+  const { lang, m, subject } = await starterMail(u);
   const unsubUrl = await mailLink(u.id, "unsub");
   const { html, text } = render(lang, m, unsubUrl);
   try {
-    await send(u, he ? "הכרטיס הראשון שלכם מחכה 🎧" : "Your first Yoto card is waiting 🎧", html, text, unsubUrl);
+    await send(u, subject, html, text, unsubUrl);
     await (await import("./track")).track("email_sent", { userId: u.id, meta: { kind: "starter" } });
     return true;
   } catch (e) {
@@ -147,15 +166,12 @@ export async function shouldAsk(userId: string) {
   return !!(await one("select 1 from users where id=$1 and email_asked is null and not email_ok and not email_unsub and email_ok_at is null", [userId]));
 }
 
-/** A test email to oneself, to see how it looks. */
+/** A test email to oneself: exactly the "first card" email, marked as a test in the subject. */
 export async function sendTest(userId: string) {
   if (!mailReady()) throw new Error("שליחת מיילים עוד לא מוגדרת (SMTP_URL)");
   const u: any = await one("select id, name, email, lang from users where id=$1", [userId]);
-  const lang: "he" | "en" = u.lang === "en" ? "en" : "he";
+  const { lang, m, subject } = await starterMail(u);
   const unsubUrl = await mailLink(u.id, "unsub");
-  const { html, text } = render(lang, {
-    hello: `היי ${String(u.name || "").split(/\s+/)[0]},`, intro: "זה מייל בדיקה: כך ייראה מייל \"הכרטיס הראשון\".",
-    cards: await picksFor(lang), cta: ["או יוצרים כרטיס מפודקאסט שאתם אוהבים", `${base()}/new?from=mail`], unsub: "מייל בדיקה.",
-  }, unsubUrl);
-  await send(u, "בדיקה: הכרטיס הראשון שלכם מחכה 🎧", html, text, unsubUrl);
+  const { html, text } = render(lang, m, unsubUrl);
+  await send(u, `[בדיקה] ${subject}`, html, text, unsubUrl);
 }
