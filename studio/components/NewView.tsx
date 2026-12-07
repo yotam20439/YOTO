@@ -13,7 +13,7 @@ const MB = (n: number) => (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0
 
 const SP_MUSIC = /(open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist|artist)\/)/i;
 
-export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
+export default function NewView({ yoto, uid, local = false }: { yoto: boolean; uid: string; local?: boolean }) {
   const [links, setLinks] = useState("");
   // a link handed in from outside (a creator's "add to Yoto" link, or an email): already filled in
   useEffect(() => { const u = new URLSearchParams(location.search).get("url"); if (u && /^https?:\/\//i.test(u)) setLinks(u); }, []);
@@ -125,19 +125,19 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
             <button className="x" onClick={() => setYtPop(null)} aria-label="סגירה"><Ico n="x" /></button>
             {ytPop === "ask" && <>
               <h3><Ico n="play" />את התוכן מיוטיוב אי אפשר להוריד דרך האתר</h3>
-              <p className="muted small">יוטיוב חוסמת הורדות משרתים, והתנאים שלה לא מאפשרים להוריד את התוכן. {ytLinks.length > 1 ? `יש כאן ${ytLinks.length} קישורים מיוטיוב.` : ""} יש שתי דרכים להמשיך:</p>
+              <p className="muted small">התנאים של יוטיוב לא מאפשרים להוריד את התוכן. {ytLinks.length > 1 ? `יש כאן ${ytLinks.length} קישורים מיוטיוב.` : ""} {local ? "יש שתי דרכים להמשיך:" : "אפשר לחפש את אותו תוכן במקורות שמאפשרים הורדה:"}</p>
               <div className="choices">
                 <button className="choice" onClick={searchAlts}>
                   <b><Ico n="search" />לחפש במקורות אחרים</b>
                   <span>נחפש את אותו תוכן בפודקאסטים ובספרייה, במקורות שמאפשרים הורדה. עובד גם מהטלפון.</span>
                 </button>
-                <button className="choice" onClick={() => setYtPop("local")}>
+                {local && <button className="choice" onClick={() => setYtPop("local")}>
                   <b><Ico n="laptop" />להוריד מקומית</b>
                   <span>תוכנה קטנה שרצה על המחשב שלכם ומורידה משם. צריך מחשב Windows. התוכן נשאר רק אצלכם.</span>
-                </button>
+                </button>}
               </div>
             </>}
-            {ytPop === "local" && <>
+            {ytPop === "local" && local && <>
               <h3><Ico n="laptop" />הורדה מקומית</h3>
               <ol className="howto">
                 <li>ממשיכים ליצירת הכרטיס. בעמוד הבא יופיע כפתור <b>"⬇️ הורדת העוזר"</b>.</li>
@@ -190,7 +190,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
         <div className="chips">
           <span><Ico n="mic" />פודקאסט: RSS, Spotify או Apple Podcasts</span><span><Ico n="book" />עמוד עם סיפורים להאזנה</span><span><Ico n="note" />קישור לקובץ MP3</span><span><Ico n="mic" />הקלטה שלכם</span>
         </div>
-        {yt && <div className="note small"><Ico n="play" /><b>יוטיוב:</b> את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים, או להוריד אותו מקומית מהמחשב. <button className="linkbtn" onClick={searchAlts}>לחפש עכשיו</button></div>}
+        {yt && <div className="note small"><Ico n="play" /><b>יוטיוב:</b> את התוכן אי אפשר להוריד דרך האתר. כשתמשיכו נציע לחפש אותו במקורות אחרים{local ? ", או להוריד אותו מקומית מהמחשב" : ""}. <button className="linkbtn" onClick={searchAlts}>לחפש עכשיו</button></div>}
         {sp && <div className="note small"><Ico n="headphones" />שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
 
         <label><Ico n="folder" />קבצים מהמכשיר</label>

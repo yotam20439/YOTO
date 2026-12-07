@@ -72,6 +72,13 @@ export async function watch() {
   await (await import("./studio")).publishDue().catch((e) => console.error("publish due", e));
   // 1. the daily job (new episodes, cleanup, backup) should run every morning at 6:30
   // content whose owners asked us to remove it stays off the shelf
+  // once: the YouTube helper was taken off the site for everyone but the owner; their waiting YouTube work stops
+  if (await one(`insert into kv(k,v) values('yt_off',$1) on conflict (k) do nothing returning v`, [now])) {
+    const owners = admins();
+    const notMine = "job_id in (select j.id from jobs j join users u on u.id=j.user_id where not (lower(u.email) = any($1)))";
+    await q(`update items set status='error', error='האתר לא מוריד יותר מיוטיוב' where kind='youtube' and status in ('waiting_helper','downloading','uploading_local','pending') and ${notMine}`, [owners]).catch((e) => console.error("yt off", e));
+    await q(`update sources set status='error', error='האתר לא מוריד יותר מיוטיוב' where status in ('needs_helper','listing') and ${notMine}`, [owners]).catch((e) => console.error("yt off", e));
+  }
   await (await import("./blocked")).purgeBlocked().catch((e) => console.error("purge blocked", e));
   await (await import("./blocked")).purgeBlockedCards().catch((e) => console.error("purge blocked cards", e));
   const cron = await one("select v from kv where k='cron_ok'");

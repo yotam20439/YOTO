@@ -29,6 +29,10 @@ export async function POST(req: Request) {
     await track("blocked_link", { userId: u.id, meta: { n: blockedLinks(urls).length } });
     return NextResponse.json({ error: BLOCKED_MSG, blocked: true }, { status: 451 });
   }
+  // YouTube can't be downloaded through the site (only the owner's own helper still can)
+  const { isYouTube } = await import("@/lib/sources");
+  if (urls.some(isYouTube) && !(await import("@/lib/track")).isOwner(u.email))
+    return fail("אי אפשר להוסיף תוכן מיוטיוב: האתר לא מוריד מיוטיוב. אפשר לחפש את אותו תוכן במקורות אחרים, או להעלות קבצים שלכם.");
   const id = await createJob(u.id, [...new Set(urls)], String(title || (ups.length && !urls.length ? "הקבצים שלי" : "")));
   if (mineRec.size) await q("update invite_recs set status='used' where user_id=$1 and pathname = any($2::text[])", [u.id, ups.map((f: any) => f.pathname).filter((p: string) => mineRec.has(p))]);
   if (ups.length) await addUploads(id, ups.map((f: any) => ({ pathname: f.pathname, name: String(f.name || "רצועה").slice(0, 120), size: Number(f.size) || 0 })));

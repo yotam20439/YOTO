@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/site";
 export async function GET(req: Request) {
   const u = await currentUser();
   if (!u) return new Response("Please log in first", { status: 401 });
+  if (!(await import("@/lib/track")).isOwner(u.email)) return new Response("Not available", { status: 410 });
   await track("helper_download", { userId: u.id });
   const server = siteUrl(originOf(req));
   return new Response(helperCmd(server, u.helper_key), {
