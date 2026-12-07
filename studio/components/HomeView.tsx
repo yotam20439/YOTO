@@ -10,6 +10,7 @@ import YotoImport from "./YotoImport";
 import MailAsk from "./MailAsk";
 import OwnShareAsk from "./OwnShareAsk";
 import PersonalSoon from "./PersonalSoon";
+import SupportAsk from "./SupportAsk";
 
 type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
@@ -22,6 +23,7 @@ export default function HomeView() {
   const [recs, setRecs] = useState(0);
   const [imp, setImp] = useState(false);
   const [ownDone, setOwnDone] = useState(false);
+  const [soonDone, setSoonDone] = useState(false);
   const qs = typeof window !== "undefined" ? new URLSearchParams(location.search) : null;
   const flash = qs?.get("yoto");
   const deleted = qs?.get("deleted") === "1";
@@ -59,7 +61,8 @@ export default function HomeView() {
       {importBox}
       <MailAsk show={!!me.askEmail && !imp} />
       <OwnShareAsk show={!me.askEmail && !imp && !!me.yoto} onSettled={() => setOwnDone(true)} />
-      <PersonalSoon show={!me.askEmail && !imp && !!me.yoto && ownDone} />
+      <PersonalSoon show={!me.askEmail && !imp && !!me.yoto && ownDone} onSettled={() => setSoonDone(true)} />
+      <SupportAsk show={!me.askEmail && !imp && !!me.yoto && ownDone && soonDone} />
       {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
       {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
       {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}

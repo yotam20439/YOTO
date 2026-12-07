@@ -8,7 +8,7 @@ import Ico, { IcoText } from "./Ico";
 import { NotifyMenuItem } from "./AppBits";
 
 type Lvl = { name: string; icon: string; pct: number; next: { name: string; left: number } | null; stars?: number };
-export default function TopBar({ name, seed, admin, level }: { name?: string; seed?: string; admin?: boolean; level?: Lvl | null }) {
+export default function TopBar({ name, seed, admin, level, support }: { name?: string; seed?: string; admin?: boolean; level?: Lvl | null; support?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -60,6 +60,7 @@ export default function TopBar({ name, seed, admin, level }: { name?: string; se
               {item("/library", "📚 ספרייה")}
               {admin && item("/admin", "🔒 אדמין")}
               {item("/account", "👤 החשבון שלי")}
+              {support && <a className="menuitem" role="menuitem" href="/support"><Ico n="heart" />תמיכה באתר</a>}
               <NotifyMenuItem />
               <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}><Ico n="globe" />{other === "en" ? "English" : "עברית"}</button>
               <button className="menuitem" role="menuitem" onClick={logout}><Ico n="door" />יציאה</button>

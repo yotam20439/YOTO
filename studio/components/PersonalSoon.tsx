@@ -3,19 +3,19 @@ import { useEffect, useState } from "react";
 import Ico from "./Ico";
 
 /** Once per family: personal cards are coming, first as a thank-you to families who give to the community. */
-export default function PersonalSoon({ show }: { show: boolean }) {
+export default function PersonalSoon({ show, onSettled }: { show: boolean; onSettled?: () => void }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!show) return;
     if (/[?&](yimport|yoto)=/.test(location.search)) return;
     let gone = false;
     const t = setTimeout(() => {
-      fetch("/api/personal?soon=1").then((r) => (r.ok ? r.json() : null)).then((d) => { if (!gone && d?.show) setOpen(true); }).catch(() => {});
+      fetch("/api/personal?soon=1").then((r) => (r.ok ? r.json() : null)).then((d) => { if (gone) return; if (d?.show) setOpen(true); else onSettled?.(); }).catch(() => onSettled?.());
     }, 3000);
     return () => { gone = true; clearTimeout(t); };
   }, [show]);
   if (!open) return null;
-  const seen = () => { setOpen(false); fetch("/api/personal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ soonSeen: true }) }).catch(() => {}); };
+  const seen = () => { setOpen(false); onSettled?.(); fetch("/api/personal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ soonSeen: true }) }).catch(() => {}); };
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="psoon-t">
       <div className="modalbox" style={{ width: "min(460px, 100%)", textAlign: "center" }}>

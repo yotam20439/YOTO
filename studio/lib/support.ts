@@ -17,3 +17,16 @@ export async function setDonateUrl(url: string) {
   await q("insert into settings(k,v,updated_at) values('donate_url',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [u.toString(), Date.now()]);
   return u.toString();
 }
+
+const ASK_AFTER = 3;
+/** The thank-you nudge, once: a family who already made a few cards of their own, while a payment link is set. */
+export async function supportAskShow(userId: string) {
+  if (!(await donateUrl())) return { show: false, n: 0 };
+  if (await one("select 1 from kv where k=$1", [`sask_${userId}`])) return { show: false, n: 0 };
+  const n = Number((await one(`select count(*)::int as n from cards c join jobs j on j.id=c.job_id
+                               where c.user_id=$1 and c.status='done' and not j.imported and not j.mix`, [userId]))?.n || 0);
+  return { show: n >= ASK_AFTER, n };
+}
+export async function supportAskSeen(userId: string) {
+  await q("insert into kv(k,v) values($1,$2) on conflict (k) do nothing", [`sask_${userId}`, Date.now()]);
+}
