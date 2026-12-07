@@ -5,7 +5,7 @@ import Ico from "./Ico";
 type C = { id: string; title: string; own: number };
 
 /** Families who made a card of their own and didn't share it: would they like to share it with the community? */
-export default function OwnShareAsk({ show }: { show: boolean }) {
+export default function OwnShareAsk({ show, onSettled }: { show: boolean; onSettled?: () => void }) {
   const [cards, setCards] = useState<C[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -14,14 +14,15 @@ export default function OwnShareAsk({ show }: { show: boolean }) {
     let gone = false;
     const t = setTimeout(() => {
       fetch("/api/library/own-ask").then((r) => (r.ok ? r.json() : null)).then((d) => {
-        if (gone || !d?.cards?.length) return;
+        if (gone) return;
+        if (!d?.cards?.length) { onSettled?.(); return; }
         setCards(d.cards); setOpen(true);
-      }).catch(() => {});
+      }).catch(() => onSettled?.());
     }, 5000);
     return () => { gone = true; clearTimeout(t); };
   }, [show]);
   if (!open) return null;
-  const answer = (act: "later" | "no") => { setOpen(false); fetch("/api/library/own-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act }) }).catch(() => {}); };
+  const answer = (act: "later" | "no") => { setOpen(false); onSettled?.(); fetch("/api/library/own-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act }) }).catch(() => {}); };
   // opening a card to share it counts as "later": if they don't share, we won't ask again for two weeks
   const go = (id: string) => { answer("later"); location.href = `/cards/${id}#share`; };
   return (

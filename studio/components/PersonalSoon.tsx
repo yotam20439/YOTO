@@ -1,0 +1,32 @@
+"use client";
+import { useEffect, useState } from "react";
+import Ico from "./Ico";
+
+/** Once per family: personal cards are coming, first as a thank-you to families who give to the community. */
+export default function PersonalSoon({ show }: { show: boolean }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!show) return;
+    if (/[?&](yimport|yoto)=/.test(location.search)) return;
+    let gone = false;
+    const t = setTimeout(() => {
+      fetch("/api/personal?soon=1").then((r) => (r.ok ? r.json() : null)).then((d) => { if (!gone && d?.show) setOpen(true); }).catch(() => {});
+    }, 3000);
+    return () => { gone = true; clearTimeout(t); };
+  }, [show]);
+  if (!open) return null;
+  const seen = () => { setOpen(false); fetch("/api/personal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ soonSeen: true }) }).catch(() => {}); };
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="psoon-t">
+      <div className="modalbox" style={{ width: "min(460px, 100%)", textAlign: "center" }}>
+        <h3 id="psoon-t" style={{ justifyContent: "center" }}><Ico n="sparkle" size={30} />בקרוב: כרטיס אישי</h3>
+        <p style={{ margin: "6px 0 10px" }}>סיפור שנכתב במיוחד על הילד/ה שלכם, עם השם שלו/ה ועם הדברים שהוא/היא אוהב/ת, מוקרא ומוכן ישר בנגן.</p>
+        <p style={{ margin: "0 0 12px" }}><b>בקרוב נשלח אותו למשתמשים נבחרים</b>, כתודה למי שתורם לקהילה: משתף כרטיסים בספרייה ועוזר למשפחות אחרות למצוא תוכן טוב.</p>
+        <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+          <a className="btn primary" href="/home#mycards" onClick={seen}><Ico n="globe" />לשתף כרטיס בספרייה</a>
+          <button className="btn ghost" onClick={seen}>הבנתי</button>
+        </div>
+      </div>
+    </div>
+  );
+}
