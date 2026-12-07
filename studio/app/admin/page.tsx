@@ -15,6 +15,7 @@ import { EV_LABEL } from "@/lib/ev-labels";
 import Ico, { IcoText } from "@/components/Ico";
 import MailAdmin from "@/components/MailAdmin";
 import DonateAdmin from "@/components/DonateAdmin";
+import MaintenanceAdmin from "@/components/MaintenanceAdmin";
 import PersonalAdmin from "@/components/PersonalAdmin";
 import AdminTabs from "@/components/AdminTabs";
 import ReportQueue from "@/components/ReportQueue";
@@ -233,6 +234,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         </div>
           </> },
           { id: "growth", label: "צמיחה", icon: "flag", pane: <>
+            <MaintenanceAdmin />
             <PersonalAdmin />
             <MailAdmin />
             <DonateAdmin />

@@ -85,6 +85,16 @@ export async function currentUser(): Promise<User | null> {
   }
 }
 
+/** The signed-in user's email from a session token (for the proxy, which has no next/headers). */
+export async function emailFromSession(token?: string | null): Promise<string | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    return ((await one("select email from users where id=$1 and not blocked", [payload.sub]))?.email as string) || null;
+  } catch { return null; }
+}
+export const SESSION_COOKIE = COOKIE;
+
 export async function userByHelperKey(key: string | null): Promise<User | null> {
   if (!key) return null;
   return ((await one("select id,email,name,helper_key from users where helper_key=$1", [key])) as User) || null;

@@ -4,9 +4,31 @@ import { NextResponse, type NextRequest } from "next/server";
 const OLD = new Set(["yoto-studio.vercel.app", "myoto-five.vercel.app"]);
 const NEW = "stud-yo.vercel.app";
 
-export function proxy(req: NextRequest) {
+// what keeps working while the site is in maintenance: signing in, files, calls the site makes to itself and scheduled jobs
+// (those check their own secret), the visit beacon (it runs the background work), audio of personal cards, podcast feeds
+const OPEN = /^\/(_next\/|api\/(auth\/|t$|cron\/|feed|personal\/[^/]+\/a\/|yoto\/callback)|favicon|icon|apple-icon|manifest|robots\.txt|sw\.js|[\w-]+\.(png|svg|ico|webmanifest|js|css|woff2?)$)/;
+
+async function closedFor(req: NextRequest): Promise<boolean> {
+  const p = req.nextUrl.pathname;
+  if (OPEN.test(p) || req.headers.get("x-internal")) return false;
+  if (p === "/" && req.nextUrl.searchParams.has("login")) return false;
+  const { maintenanceOn } = await import("./lib/maintenance");
+  if (!(await maintenanceOn())) return false;
+  const { emailFromSession, SESSION_COOKIE } = await import("./lib/auth");
+  const email = await emailFromSession(req.cookies.get(SESSION_COOKIE)?.value);
+  return !(await import("./lib/track")).isOwner(email);
+}
+
+export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase();
-  if (!OLD.has(host)) return NextResponse.next();
+  if (!OLD.has(host)) {
+    if (await closedFor(req)) {
+      const { MAINTENANCE_HTML } = await import("./lib/maintenance");
+      if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "האתר בתחזוקה. נחזור בקרוב." }, { status: 503 });
+      return new NextResponse(MAINTENANCE_HTML, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "retry-after": "3600", "cache-control": "no-store" } });
+    }
+    return NextResponse.next();
+  }
   // The PC helper has the address it was downloaded from baked in. A redirect can make it resend a POST without its body,
   // so its calls are answered right here instead of being sent on (it signs in with its key, not a cookie).
   if (req.nextUrl.pathname.startsWith("/api/helper")) return NextResponse.next();
