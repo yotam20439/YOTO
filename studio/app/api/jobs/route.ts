@@ -24,8 +24,8 @@ export async function POST(req: Request) {
   if (!urls.length && !ups.length) return fail("לא מצאתי קישורים. הדביקו כתובת שמתחילה ב-https://, או בחרו קבצים מהמכשיר");
   if (urls.length > 40) return fail("עד 40 קישורים בכל פעם");
   // content whose owners asked not to be used here
-  const { blockedLinks, BLOCKED_MSG } = await import("@/lib/blocked");
-  if (blockedLinks(urls).length) {
+  const { blockedLinks, isBlockedTrack, BLOCKED_MSG } = await import("@/lib/blocked");
+  if (blockedLinks(urls).length || (ups.length && !urls.length && ups.every((f: any) => isBlockedTrack(String(f.name || ""))))) {
     await track("blocked_link", { userId: u.id, meta: { n: blockedLinks(urls).length } });
     return NextResponse.json({ error: BLOCKED_MSG, blocked: true }, { status: 451 });
   }

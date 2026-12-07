@@ -183,9 +183,15 @@ export function dropUpload(ref: string) {
 
 /** Adds files uploaded from the user's device as a ready source. */
 export async function addUploads(jobId: string, files: { pathname: string; name: string; size: number }[]) {
+  // files named as content we may not use are left out (and deleted from storage)
+  const { isBlockedTrack } = await import("./blocked");
+  for (const f of files.filter((f) => isBlockedTrack(f.name))) dropUpload(`blob:${f.pathname}`);
+  files = files.filter((f) => !isBlockedTrack(f.name));
+  if (!files.length) return 0;
   const sid = newId("s_");
   await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, "upload:", "קבצים מהמכשיר"]);
   await addItems(jobId, sid, "online", files.map((f) => ({ title: f.name.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim() || "רצועה", url: `blob:${f.pathname}`, duration: 0, bytes: f.size || 0 })));
+  return files.length;
 }
 
 const ownerCache = new Map<string, { at: number; list: { url: string }[] }>();

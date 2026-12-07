@@ -7,7 +7,14 @@
 export const BLOCKED_MSG = "לא ניתן לעשות שימוש בתוכן הזה מפאת זכויות יוצרים.";
 
 const HOSTS = /(^|\.)(pjisrael\.org|pjlibrary\.org|sifriyatpijama\.org(\.il)?)$/i;
-const NAMES = /ספריית\s*פיג['׳`"]?מה|sifriyat\s*pijama|pj\s*library/i;
+// their name, in the spellings people use (also with one yod, and in English)
+const NAMES = /ספרי?ית\s*ה?פיג['׳`"]?מה|sifriyat\s*pijama|pj\s*library|\bpijama\b/i;
+// how they label each story by age group: "(גנים)", "(קטנטנים בוגרים)", "(כיתות א׳-ב׳)" and so on
+const AGES = /\((גנים|מעונות|פעוטות|קטנטנים(\s*(בוגרים|ופעוטות))?|כיתות\s*א['׳`]?\s*[-–]\s*ב['׳`]?)\)/;
+
+// the same rules for SQL (Postgres regular expressions)
+const NAMES_SQL = "ספרי?ית[[:space:]]*ה?פיג[''׳`\"]?מה|sifriyat[[:space:]]*pijama|pj[[:space:]]*library|\\mpijama\\M";
+const AGES_SQL = "\\((גנים|מעונות|פעוטות|קטנטנים([[:space:]]*(בוגרים|ופעוטות))?|כיתות[[:space:]]*א[''׳`]?[[:space:]]*[-–][[:space:]]*ב[''׳`]?)\\)";
 
 export class BlockedError extends Error {
   constructor() { super(BLOCKED_MSG); this.name = "BlockedError"; }
@@ -18,6 +25,9 @@ export function isBlockedUrl(url: string) {
 }
 
 export const isBlockedName = (s: string) => NAMES.test(String(s || ""));
+
+/** A single story of theirs, by its name (a YouTube video, an uploaded file): their name, or their age-group label. */
+export const isBlockedTrack = (s: string) => NAMES.test(String(s || "")) || AGES.test(String(s || ""));
 
 /** The links in a list that point at blocked content. */
 export const blockedLinks = (urls: string[]) => urls.filter(isBlockedUrl);
@@ -33,7 +43,7 @@ export async function purgeBlocked() {
   const arr = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
   for (const r of rows) {
     const tracks = arr(r.tracks), links = arr(r.links), stored = arr(r.stored);
-    const bad = tracks.map((t) => isBlockedUrl(t.url) || isBlockedName(t.title));
+    const bad = tracks.map((t) => isBlockedUrl(t.url) || isBlockedTrack(t.title));
     const whole = isBlockedName(r.title) || links.some((l) => isBlockedUrl(l)) || (tracks.length > 0 && bad.every(Boolean));
     if (whole) {
       if (!r.hidden || stored.length) {
@@ -64,13 +74,17 @@ export async function purgeBlocked() {
 export async function purgeBlockedCards(limit = 12) {
   const { q, one } = await import("./db");
   const yoto = await import("./yoto");
-  const BLOCK_SQL = "(i.url ~* 'pjisrael|pjlibrary|sifriyatpijama')";
-  const cards = await q(`select c.* from cards c where exists (select 1 from items i where i.job_id=c.job_id and i.card_idx=c.idx and ${BLOCK_SQL}) order by c.created_at limit $1`, [limit]);
+  // their links; copies of library entries removed for them; and stories named as theirs (YouTube, uploaded files)
+  const gone: string[] = (await q("select id from library where hidden and links_error = 'הוסר לבקשת בעלי הזכויות'")).map((r: any) => r.id);
+  const BLOCK_SQL = `(i.url ~* 'pjisrael|pjlibrary|sifriyatpijama' or coalesce(i.title,'') ~* '${NAMES_SQL}' or coalesce(i.title,'') ~ '${AGES_SQL}'${gone.length ? ` or split_part(i.url, '/', 2) = any(array[${gone.map((g) => `'${g.replace(/'/g, "")}'`).join(",")}]::text[]) and i.url like 'libblob:r2:library/%'` : ""})`;
+  // a card named after them is theirs as a whole, even its tracks with plain names
+  const TITLE_SQL = `coalesce(c.title,'') ~* '${NAMES_SQL}'`;
+  const cards = await q(`select c.*, ${TITLE_SQL} as whole from cards c where ${TITLE_SQL} or exists (select 1 from items i where i.job_id=c.job_id and i.card_idx=c.idx and ${BLOCK_SQL}) order by c.created_at limit $1`, [limit]);
   const removed = new Map<string, string[]>();
   const manual = new Map<string, string[]>(); // cards we couldn't reach in Yoto (the family's connection expired)
   for (const c of cards) {
     const owner = c.yoto_user || c.user_id;
-    const rest = await q(`select id, title, sha, info, icon from items i where job_id=$1 and card_idx=$2 and included and status='ready' and sha is not null and not ${BLOCK_SQL} order by pos`, [c.job_id, c.idx]);
+    const rest = c.whole ? [] : await q(`select id, title, sha, info, icon from items i where job_id=$1 and card_idx=$2 and included and status='ready' and sha is not null and not ${BLOCK_SQL} order by pos`, [c.job_id, c.idx]);
     try {
       if (c.yoto_card_id && c.status === "done" && rest.length) {
         // other tracks on the card: save it again without the blocked ones
