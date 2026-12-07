@@ -104,7 +104,7 @@ export default function HomeView() {
         <div className="row between" id="mycards"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><button className="btn ghost" onClick={() => setImp(true)} title="ייבוא ועדכון של כרטיסים שיצרתם באפליקציית Yoto"><Ico n="refresh" />סנכרון מ-Yoto</button><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn ghost" href="/mix" title="כרטיס חדש מרצועות של כמה כרטיסים"><Ico n="swap" />מיקס</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
 
-      {me.yoto && firstDone && <a className="note small" href="/personal" style={{ display: "flex", gap: 8, alignItems: "center", textDecoration: "none" }}><Ico n="sparkle" /><span><b>בקרוב:</b> כרטיס אישי עם סיפור שנכתב במיוחד על הילד/ה שלכם, למשתמשים נבחרים שתורמים לקהילה ←</span></a>}
+      {me.yoto && firstDone && <a className="note small" href="/personal" style={{ display: "flex", gap: 8, alignItems: "center", textDecoration: "none" }}><Ico n="sparkle" /><span><b>בקרוב: כרטיס אישי.</b> סיפור מקורי שהילד/ה שלכם הגיבור/ה שלו, עם השם שלו/ה, מוקרא ומוכן בנגן. למשתמשים נבחרים שתורמים לקהילה ←</span></a>}
       {active.length > 0 && (
         <>
           <h2>בתהליך</h2>

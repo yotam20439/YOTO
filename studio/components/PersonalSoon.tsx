@@ -20,7 +20,7 @@ export default function PersonalSoon({ show }: { show: boolean }) {
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="psoon-t">
       <div className="modalbox" style={{ width: "min(460px, 100%)", textAlign: "center" }}>
         <h3 id="psoon-t" style={{ justifyContent: "center" }}><Ico n="sparkle" size={30} />בקרוב: כרטיס אישי</h3>
-        <p style={{ margin: "6px 0 10px" }}>סיפור שנכתב במיוחד על הילד/ה שלכם, עם השם שלו/ה ועם הדברים שהוא/היא אוהב/ת, מוקרא ומוכן ישר בנגן.</p>
+        <p style={{ margin: "6px 0 10px" }}><b>מה זה?</b> כרטיס Yoto עם סיפור מקורי שנכתב ומוקרא במיוחד בשביל הילד/ה שלכם: הוא/היא הגיבור/ה, עם השם שלו/ה והדברים שהוא/היא אוהב/ת.</p>
         <p style={{ margin: "0 0 12px" }}><b>בקרוב נשלח אותו למשתמשים נבחרים</b>, כתודה למי שתורם לקהילה: משתף כרטיסים בספרייה ועוזר למשפחות אחרות למצוא תוכן טוב.</p>
         <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <a className="btn primary" href="/home#mycards" onClick={seen}><Ico n="globe" />לשתף כרטיס בספרייה</a>

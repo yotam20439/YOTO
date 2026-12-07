@@ -67,6 +67,7 @@ export default function PersonalView() {
       ) : (
         <div className="panel" style={{ textAlign: "center" }}>
           <h3 style={{ marginTop: 0, justifyContent: "center" }}><Ico n="hourglass" />בקרוב, למשתמשים נבחרים</h3>
+          <p><b>מה זה?</b> כרטיס Yoto עם סיפור מקורי שנכתב ומוקרא במיוחד בשביל הילד/ה שלכם: הוא/היא הגיבור/ה, עם השם שלו/ה והדברים שהוא/היא אוהב/ת.</p>
           <p>את הכרטיסים האישיים הראשונים נשלח כתודה למשפחות שתורמות לקהילה: משתפות כרטיסים בספרייה, ועוזרות למשפחות אחרות למצוא תוכן טוב.</p>
           <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
             <a className="btn primary" href="/home#mycards"><Ico n="globe" />לשתף כרטיס בספרייה</a>
