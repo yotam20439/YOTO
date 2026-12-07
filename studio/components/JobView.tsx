@@ -420,6 +420,8 @@ export default function JobView({ id }: { id: string }) {
 
 /** After a card is made: pass the site on to other parents (WhatsApp, or the phone's share sheet). */
 function TellFriend() {
+  const [support, setSupport] = useState(false);
+  useEffect(() => { fetch("/api/support").then((r) => r.json()).then((d) => setSupport(!!d.on)).catch(() => {}); }, []);
   const url = `${typeof location !== "undefined" ? location.origin : ""}/?from=friend`;
   const text = `גיליתי אתר שהופך פודקאסטים, שירים וסיפורים לכרטיסי Yoto, בחינם 🎧 ${url}`;
   const share = async () => {
@@ -430,6 +432,7 @@ function TellFriend() {
     <div className="note small" style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <span style={{ flex: 1, minWidth: 180 }}><b>מכירים עוד הורים עם Yoto?</b> שלחו להם את האתר, גם להם זה בחינם.</span>
       <button type="button" className="btn ghost small" onClick={share}><Ico n="whatsapp" />לשלוח לחברים</button>
+      {support && <span className="muted" style={{ flexBasis: "100%" }}>האתר עזר לכם? <a href="/support">אפשר גם לתמוך בו ←</a></span>}
     </div>
   );
 }

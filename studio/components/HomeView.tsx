@@ -8,6 +8,7 @@ import Ico from "./Ico";
 import FeedStack from "./FeedStack";
 import YotoImport from "./YotoImport";
 import MailAsk from "./MailAsk";
+import OwnShareAsk from "./OwnShareAsk";
 
 type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
@@ -55,6 +56,7 @@ export default function HomeView() {
     <div className="wrap">
       {importBox}
       <MailAsk show={!!me.askEmail && !imp} />
+      <OwnShareAsk show={!me.askEmail && !imp && !!me.yoto} />
       {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
       {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
       {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
@@ -96,9 +98,10 @@ export default function HomeView() {
       {me.yoto && firstDone && <InstallBanner />}
       {me.yoto && firstDone && <NotifyPrompt />}
       {me.yoto && firstDone && (
-        <div className="row between" id="mycards"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><button className="btn ghost" onClick={() => setImp(true)} title="ייבוא ועדכון של כרטיסים שיצרתם באפליקציית Yoto"><Ico n="refresh" />סנכרון מ-Yoto</button><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
+        <div className="row between" id="mycards"><h1 className="ttl"><Px name="chest" size={40} />הכרטיסים שלי</h1><div className="row"><a className="btn ghost" href="/account#family" title="חשבון משפחתי"><Ico n="grandma" />משפחה</a><button className="btn ghost" onClick={() => setImp(true)} title="ייבוא ועדכון של כרטיסים שיצרתם באפליקציית Yoto"><Ico n="refresh" />סנכרון מ-Yoto</button><a className="btn ghost" href="/library"><Ico n="books" />מהספרייה</a><a className="btn ghost" href="/mix" title="כרטיס חדש מרצועות של כמה כרטיסים"><Ico n="swap" />מיקס</a><a className="btn primary big" href="/new">+ כרטיס חדש</a></div></div>
       )}
 
+      {me.yoto && firstDone && <a className="note small" href="/personal" style={{ display: "flex", gap: 8, alignItems: "center", textDecoration: "none" }}><Ico n="sparkle" /><span><b>חדש, בפיילוט:</b> כרטיס אישי עם סיפור שנכתב במיוחד על הילד/ה שלכם. בחינם בתקופת הפיילוט ←</span></a>}
       {active.length > 0 && (
         <>
           <h2>בתהליך</h2>

@@ -164,6 +164,15 @@ const SCHEMA = [
   `alter table library add column if not exists series_id text`,
   `create table if not exists backups (id text primary key, pathname text not null, bytes bigint not null, rows jsonb not null,
      created_at timestamptz default now(), checked_at timestamptz, check_ok boolean, check_note text)`,
+  // a mix: one card made of tracks picked from the user's other cards (private: never offered to the library)
+  `alter table jobs add column if not exists mix boolean not null default false`,
+  // the personal-card pilot: a family asks for a story made for their child; the admin makes it in the studio and sends it to their Yoto
+  `create table if not exists personal_requests (id text primary key, user_id text not null references users(id) on delete cascade,
+     child_name text not null, age text default '', loves text default '', occasion text default '', details text default '',
+     status text not null default 'new', original_id text, job_id text, note text default '', created_at timestamptz default now(), updated_at bigint default 0)`,
+  // small text settings the admin changes from the site (the donation link)
+  `create table if not exists settings (k text primary key, v text not null, updated_at bigint default 0)`,
+  `create index if not exists personal_requests_user on personal_requests(user_id, created_at)`,
 ];
 
 export async function q(text: string, params: any[] = []): Promise<Row[]> {

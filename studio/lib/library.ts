@@ -37,17 +37,23 @@ export async function shareInfo(userId: string, cardId: string) {
   const private_ = items.filter((i) => String(i.url).startsWith("blob:")).length;
   const youtube = items.filter((i) => i.kind === "youtube" || isYtUrl(i.url)).length;
   const entry = await one("select id, hidden from library where source_card=$1", [cardId]);
-  return { card, items, shareable: card.status === "done" && items.length > 0 && private_ === 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null };
+  // a mix is the family's own collection of tracks from their cards: it stays private
+  const mix = !!(await one("select 1 from jobs where id=$1 and mix", [card.job_id]));
+  // files from the device and recordings can be shared too, but only when the user confirms they're theirs to share (publishCard's own)
+  return { card, items, mix, shareable: !mix && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null };
 }
 
 /** Publishes (or refreshes) a snapshot of one of the user's cards. Uploaded files and personal photos are never shared. */
-export async function publishCard(userId: string, cardId: string, about = "") {
+export async function publishCard(userId: string, cardId: string, about = "", own = false) {
   const info = await shareInfo(userId, cardId);
   if (!info) throw new Error("הכרטיס לא נמצא");
   if (info.youtubeCount) throw new Error(NO_YT);
-  if (!info.shareable) throw new Error(info.privateCount ? "בכרטיס יש קבצים שהעליתם מהמכשיר, ואותם אי אפשר לשתף. אפשר לשתף רק כרטיסים שכל הרצועות שלהם מגיעות ממקור ציבורי." : "אפשר לשתף רק כרטיס שכבר נוצר");
+  if (info.mix) throw new Error("מיקסים נשארים פרטיים ולא נכנסים לספרייה");
+  if (!info.shareable) throw new Error("אפשר לשתף רק כרטיס שכבר נוצר");
+  if (info.privateCount && !own) throw new Error("בכרטיס יש הקלטות או קבצים מהמכשיר: כדי לשתף אותם צריך לאשר שהם שלכם ושאין בהם פרטים אישיים.");
   const { card, items } = info;
-  const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
+  // the audio of uploads is copied for the library from the creator's Yoto card: their storage path is never kept here
+  const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: String(i.url).startsWith("blob:") ? "own:" : i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
   const theme = card.theme || (card.photo ? null : (await autoThemes(userId, [card.title]))[0]);
   const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title));
   const id = (await one("select id from library where source_card=$1", [cardId]))?.id || newId("l_");
@@ -123,7 +129,7 @@ export async function addToUser(entryId: string, userId: string, only?: number[]
   const copied = await copyFromOwner(r, e, userId, keep).catch((err) => { console.error("copy from owner", err); return null; });
   if (copied) return { jobId: copied, review: false };
   // tracks of a card brought in from Yoto live only in its creator's Yoto account: with no copy and no creator connection there's nothing to fetch
-  if (e.tracks?.some((t) => String(t.url).startsWith("yoto:#"))) throw new Error("הכרטיס הזה זמנית לא זמין להוספה. נסו שוב מאוחר יותר.");
+  if (e.tracks?.some((t) => String(t.url).startsWith("yoto:#") || String(t.url) === "own:")) throw new Error("הכרטיס הזה זמנית לא זמין להוספה. נסו שוב מאוחר יותר.");
   if (!e.tracks?.length) {
     const jobId = await createJob(userId, e.links || [], e.title);
     await q("update jobs set lib=$2 where id=$1", [jobId, entryId]);

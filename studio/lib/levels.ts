@@ -15,7 +15,7 @@ export const LEVELS = [
 ] as const;
 
 /** SQL for a user's points (u.id in scope). */
-export const SCORE_SQL = `(select coalesce(sum(case when j.imported then 0 when j.lib is not null then 0.5 else 1 end), 0) from cards c join jobs j on j.id=c.job_id where c.user_id=u.id and c.status='done')`;
+export const SCORE_SQL = `(select coalesce(sum(case when j.imported or j.mix then 0 when j.lib is not null then 0.5 else 1 end), 0) from cards c join jobs j on j.id=c.job_id where c.user_id=u.id and c.status='done')`;
 
 export function levelOf(score: number) {
   let i = 0;

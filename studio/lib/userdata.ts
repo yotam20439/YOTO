@@ -61,6 +61,7 @@ export async function userReport(id: string) {
     messagesFromAdmin: await q("select kind, text, entry_title, created_at, read_at from user_msgs where user_id=$1 order by created_at desc", [id]),
     reportsAboutTheirCards: await q("select l.title, r.reason, r.created_at from library_reports r join library l on l.id=r.entry_id where l.owner=$1 order by r.created_at desc", [id]),
     recordings: { invites, recordings: recs }, notifications: { weekly: u.weekly, devices: push }, presence,
+    personalCards: await q("select child_name, age, loves, occasion, details, status, note, created_at from personal_requests where user_id=$1 order by created_at desc", [id]).catch(() => []),
   };
 }
 export type UserReport = NonNullable<Awaited<ReturnType<typeof userReport>>>;

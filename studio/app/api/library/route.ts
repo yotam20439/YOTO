@@ -72,8 +72,12 @@ export async function POST(req: Request) {
     if (b.cardId) {
       const limit = await overLimit(u, "library_share");
       if (limit) return fail(limit, 429);
-      const id = await publishCard(u.id, String(b.cardId), String(b.about || ""));
-      await track("library_share", { userId: u.id, meta: { entry: id } });
+      const id = await publishCard(u.id, String(b.cardId), String(b.about || ""), b.own === true);
+      await track("library_share", { userId: u.id, meta: { entry: id, own: b.own === true || undefined } });
+      // their own recordings or files: the admin takes a quick listen that nothing personal slipped in
+      if (b.own === true) {
+        await (await import("@/lib/push")).notifyAdmins({ title: "🎙️ תוכן מקורי שותף בספרייה", body: `${u.name} שיתף/ה כרטיס עם הקלטות או קבצים משלו/ה. כדאי להאזין ולוודא שאין בו פרטים אישיים.`, url: `/library#${id}` }).catch(() => {});
+      }
       // cards brought in from the Yoto app: we don't know where their audio came from, so the admin takes a look
       if (await (await import("@/lib/yoto-import")).isImported(String(b.cardId))) {
         await (await import("@/lib/push")).notifyAdmins({ title: "📥 כרטיס מיובא מ-Yoto שותף בספרייה", body: `${u.name} שיתף/ה כרטיס שיובא מאפליקציית Yoto. כדאי לוודא שמותר להפיץ את התוכן.`, url: `/library#${id}` }).catch(() => {});

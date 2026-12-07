@@ -16,6 +16,10 @@ const HE: Sec[] = [
   { h: "שימוש הוגן", p: ["כדי שהשירות יישאר חינמי לכולם יש מגבלות שימוש יומיות (למשל מספר כרטיסים ושיתופים ביום). אסור לנסות לעקוף את המגבלות, לפרוץ, להעמיס על האתר או להשתמש בו באופן אוטומטי."] },
   { h: "דיווחים והסרה", p: ["אפשר לדווח על כרטיס בספרייה. כרטיס שמקבל כמה דיווחים מוסתר עד בדיקה. מי שמפעיל את האתר רשאי להסיר תוכן, להגביל או לחסום משתמש שמפר את התנאים, ולמחוק חשבונות שאינם בשימוש. בעלי זכויות שמצאו תוכן שלהם בספרייה מוזמנים לכתוב ל-" + MAIL + ", והתוכן יוסר."] },
   { h: "האחריות שלכם ושלנו", p: ["אתם אחראים לתוכן שאתם מוסיפים ומשתפים, ולחשבון ה-Yoto שלכם אצל Yoto Limited. אנחנו לא אחראים לתוכן של אתרים אחרים, לנזק שנגרם משימוש בשירות או מהפסקה שלו, או לאובדן כרטיסים ונתונים, ככל שהדין מתיר. כדאי לשמור עותק של קבצים חשובים."] },
+  { h: "כרטיס אישי ותמיכה באתר", li: [
+    ["כרטיס אישי (פיילוט)", "בתקופת הפיילוט הכרטיס האישי ניתן בחינם, למספר מוגבל של משפחות. נשתדל להכין כל בקשה תוך כמה ימים, אבל אין התחייבות לזמן, ואנחנו רשאים לא להכין בקשה. הסיפור נכתב בשבילכם לשימוש אישי ומשפחתי, ולא נכנס לספרייה."],
+    ["תמיכה באתר", "התמיכה היא בהתנדבות מלאה, דרך אפליקציית Bit. היא לא נותנת הטבות, עדיפות או גישה מיוחדת, ואינה תרומה לעמותה (אין עליה קבלה לצורכי מס). העברתם בטעות? כתבו לנו."],
+  ] },
   { h: "פרטיות", p: ["מה נאסף ולמה מוסבר במדיניות הפרטיות."] },
   { h: "שינויים, דין וקשר", p: ["ייתכן שנעדכן את התנאים. נעדכן את התאריך בראש העמוד, ושימוש בשירות אחרי עדכון הוא הסכמה לתנאים החדשים. על התנאים חלים דיני מדינת ישראל. שאלות: " + MAIL + "."] },
 ];
@@ -31,6 +35,10 @@ const EN: Sec[] = [
   { h: "Fair use", p: ["To keep the service free for everyone there are daily limits (for example how many cards and shares a day). Don't try to get around the limits, break in, overload the site or use it automatically."] },
   { h: "Reports and removal", p: [`You can report a library card; a card with several reports is hidden until checked. Whoever runs the site may remove content, limit or block a user who breaks these terms, and delete unused accounts. Rights holders who find their content in the library may write to ${MAIL}, and it will be removed.`] },
   { h: "Responsibility", p: ["You're responsible for the content you add and share, and for your account with Yoto Limited. As far as the law allows, we're not responsible for other sites' content, for damage from using the service or from it stopping, or for lost cards and data. Keep a copy of important files."] },
+  { h: "Personal cards and supporting the site", li: [
+    ["Personal card (pilot)", "while it's a pilot, the personal card is free, for a limited number of families. We try to make each request within a few days, but there's no promised time, and we may decline a request. The story is written for you, for personal and family use, and never goes to the library."],
+    ["Supporting the site", "support is entirely voluntary, through the Bit app. It gives no benefits, priority or special access, and isn't a donation to a charity (no tax receipt). Sent by mistake? Write to us."],
+  ] },
   { h: "Privacy", p: ["What we collect and why is explained in the privacy policy."] },
   { h: "Changes, law and contact", p: [`We may update these terms and will update the date at the top; using the service after an update means you accept the new terms. Israeli law applies. Questions: ${MAIL}.`] },
 ];

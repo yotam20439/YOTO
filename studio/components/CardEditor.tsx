@@ -22,6 +22,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [del, setDel] = useState(false);
   const [alsoYoto, setAlsoYoto] = useState(true);
+  const [ownOk, setOwnOk] = useState(false);
   const [share, setShare] = useState<{ shareable: boolean; privateCount: number; youtubeCount?: number; shared: string | null } | null>(null);
   const [about, setAbout] = useState("");
   const [shareMsg, setShareMsg] = useState("");
@@ -40,7 +41,7 @@ export default function CardEditor({ id }: { id: string }) {
   }
   async function doShare(on: boolean) {
     setShareMsg("");
-    const r = on ? await fetch("/api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cardId: id, about }) })
+    const r = on ? await fetch("/api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cardId: id, about, own: ownOk || !!share?.shared }) })
                  : await fetch(`/api/library/${share!.shared}`, { method: "DELETE" });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return setShareMsg(d.error || "נכשל");
@@ -61,6 +62,7 @@ export default function CardEditor({ id }: { id: string }) {
       const d = await r.json();
       if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
       setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setExact(d.exactCover ? d.updated || 1 : 0); setShare(d.share); setFollow(d.follow || null);
+      if (d.share && location.hash === "#share") setTimeout(() => document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     });
   }, [id]);
   if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
@@ -149,21 +151,27 @@ export default function CardEditor({ id }: { id: string }) {
         </div>
       )}
       {share && (
-        <div className="sharebox">
+        <div className="sharebox" id="share">
           <div style={{ flex: "1 1 260px" }}>
             <b><Ico n="globe" />שיתוף בספרייה</b>
             <p className="muted small" style={{ margin: "2px 0 6px" }}>
               {share.shared ? <>הכרטיס מופיע ב<a href="/library">ספריית הכרטיסים המוכנים</a>. אחרי שמירה של שינויים לוחצים "עדכון בספרייה".</>
                 : share.shareable ? <>הכרטיס עבד לכם? שתפו אותו, וחברים רשומים באתר יוכלו להוסיף אותו ל-Yoto שלהם בלחיצה. תמונה אישית לא משותפת.<br /><b>שתפו רק תוכן שמותר להפיץ:</b> פודקאסטים ציבוריים, תוכן שיצרתם בעצמכם, או תוכן שקיבלתם עליו אישור. לא מוזיקה מסחרית.</>
                 : share.youtubeCount ? "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. הכרטיס נשאר אצלכם כרגיל."
-                : share.privateCount ? `אי אפשר לשתף את הכרטיס הזה: ${share.privateCount} מהרצועות הן קבצים שהעליתם מהמכשיר.` : "אפשר לשתף אחרי שהכרטיס נוצר."}
+                : "אפשר לשתף אחרי שהכרטיס נוצר."}
             </p>
+            {share.shareable && !share.shared && share.privateCount > 0 && (
+              <label className="sharecheck small" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "4px 0 8px" }}>
+                <input type="checkbox" checked={ownOk} onChange={(e) => setOwnOk(e.target.checked)} style={{ marginTop: 3 }} />
+                <span>בכרטיס יש {share.privateCount === 1 ? "הקלטה או קובץ" : `${share.privateCount} הקלטות או קבצים`} שהעליתם בעצמכם. אני מאשר/ת שהם נוצרו על ידי (או שקיבלתי אישור לשתף), ושאין בהם פרטים אישיים כמו שם מלא, כתובת או טלפון, וגם לא הקלטות אישיות של ילדים. אחרי השיתוף הם יהיו גלויים לכל מי שבאתר.</span>
+              </label>
+            )}
             {share.shareable && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}
             {shareMsg && <p className="small" style={{ margin: "6px 0 0" }}><b>{shareMsg}</b></p>}
           </div>
           {share.shareable && (
             <div className="row">
-              <button className="btn primary" onClick={() => doShare(true)}>{share.shared ? <><Ico n="refresh" />{"עדכון בספרייה"}</> : <><Ico n="globe" />{"שיתוף בספרייה"}</>}</button>
+              <button className="btn primary" onClick={() => doShare(true)} disabled={!share.shared && share.privateCount > 0 && !ownOk}>{share.shared ? <><Ico n="refresh" />{"עדכון בספרייה"}</> : <><Ico n="globe" />{"שיתוף בספרייה"}</>}</button>
               {share.shared && <button className="btn ghost" onClick={() => doShare(false)}>הסרה</button>}
             </div>
           )}
