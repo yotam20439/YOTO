@@ -191,7 +191,8 @@ async function copyFromOwner(r: any, e: LibEntry, userId: string, keep: Set<numb
 }
 
 export async function libraryCover(id: string) {
-  return (await one("select cover_png from library where id=$1", [id]))?.cover_png as string | undefined;
+  // a hidden card's cover isn't served either (for example content removed at its owner's request)
+  return (await one("select cover_png from library where id=$1 and not hidden", [id]))?.cover_png as string | undefined;
 }
 
 /**

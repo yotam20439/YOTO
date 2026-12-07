@@ -165,21 +165,11 @@ async function mapLimit<T, R>(arr: T[], n: number, fn: (t: T) => Promise<R>): Pr
 
 /**
  * Links we know a better address for:
- * - Pijama Library's old age-group pages (now empty) → the podcasts page, keeping that age's stories
  * - an Omny playlist page → its RSS feed
  */
-const PJ_AGE: Record<string, string> = { "קטנטנים-בוגרים": "קטנטנים", "קטנטנים-פעוטות": "מעונות|פעוטות|קטנטנים", "גנים-צעירים": "גנים", "גנים-בוגרים": "גנים", "כיתות": "כיתות" };
 export function betterLink(url: string): string {
   try {
     const u = new URL(url);
-    if (/(^|\.)pjisrael\.org$/.test(u.hostname)) {
-      const m = decodeURIComponent(u.pathname).match(/^\/agegroup\/([^/]+)/);
-      if (m) {
-        const slug = m[1];
-        const only = PJ_AGE[slug] || Object.entries(PJ_AGE).find(([k]) => slug.startsWith(k.split("-")[0]))?.[1] || slug.split("-")[0];
-        return `https://www.pjisrael.org/all-podcasts/#only=${only}`;
-      }
-    }
     if (/(^|\.)omnycontent\.com$/.test(u.hostname) && /^\/d\/playlist\/[^/]+\/[^/]+\/[^/]+\/?$/.test(u.pathname)) {
       return `https://www.omnycontent.com${u.pathname.replace(/\/$/, "")}/podcast.rss`;
     }
