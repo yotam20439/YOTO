@@ -58,10 +58,6 @@ export async function watch() {
   if (await one(`insert into kv(k,v) values('post_yoto_import',$1) on conflict (k) do nothing returning v`, [now]))
     await q("insert into posts(title, body, icon, url) values($1,$2,'refresh','/home?yimport=1')", ["חדש: סנכרון כרטיסים מ-Yoto",
       "מייבאים בלחיצה את הכרטיסים שיצרתם באפליקציית Yoto, ועורכים אותם כאן."]);
-  // once: emails are opt-in (a card in the stack, no push), so existing users can say yes from the site
-  if (await one(`insert into kv(k,v) values('post_email_optin',$1) on conflict (k) do nothing returning v`, [now]))
-    await q("insert into posts(title, body, icon, url) values($1,$2,'letters','/account#mail')", ["רוצים תזכורת במייל?",
-      "אפשר לבחור לקבל מדי פעם מייל קצר: תזכורת או עדכון חשוב. בלי ניוזלטר, ומסירים בלחיצה."]);
   // once: links to our own series feeds now carry a signature (no download from outside); cards that follow one get the new link
   if (await one(`insert into kv(k,v) values('feeds_signed',$1) on conflict (k) do nothing returning v`, [now])) {
     const { feedUrl } = await import("./studio");

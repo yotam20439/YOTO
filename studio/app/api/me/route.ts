@@ -10,5 +10,5 @@ export async function GET() {
   const fam = await (await import("@/lib/family")).familyOf(u.id);
   // cards found in Yoto when it was first connected, not brought in yet (the offer on the home page)
   const waiting = Number((await one("select v from kv where k=$1", [`yimpn_${u.id}`]))?.v || 0);
-  return json({ id: u.id, name: u.name, email: u.email, yoto: await isConnected(u.id), familyOwner: fam && fam.me === "member" ? fam.ownerName : null, yotoWaiting: waiting, helperOnline: Date.now() - Number(seen?.helper_seen || 0) < 30_000 });
+  return json({ id: u.id, name: u.name, email: u.email, yoto: await isConnected(u.id), familyOwner: fam && fam.me === "member" ? fam.ownerName : null, yotoWaiting: waiting, askEmail: await (await import("@/lib/mail")).shouldAsk(u.id).catch(() => false), helperOnline: Date.now() - Number(seen?.helper_seen || 0) < 30_000 });
 }

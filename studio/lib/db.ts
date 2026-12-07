@@ -120,6 +120,7 @@ const SCHEMA = [
   `alter table users add column if not exists email_ok boolean not null default false`,
   `alter table users add column if not exists email_ok_at bigint`,
   `alter table users add column if not exists email_unsub boolean not null default false`,
+  `alter table users add column if not exists email_asked bigint`,
   `create table if not exists email_log (user_id text not null, kind text not null, ts bigint not null, primary key (user_id, kind))`,
   `alter table posts add column if not exists in_feed boolean not null default true`,
   `create table if not exists feed_dismiss (user_id text not null, key text not null, at timestamptz not null default now(), primary key (user_id, key))`,

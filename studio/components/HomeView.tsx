@@ -7,8 +7,9 @@ import FlipCard, { type CardData } from "./FlipCard";
 import Ico from "./Ico";
 import FeedStack from "./FeedStack";
 import YotoImport from "./YotoImport";
+import MailAsk from "./MailAsk";
 
-type Me = { name: string; yoto: boolean; yotoWaiting?: number; helperOnline: boolean; familyOwner?: string | null };
+type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
 const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
 
@@ -53,6 +54,7 @@ export default function HomeView() {
   return (
     <div className="wrap">
       {importBox}
+      <MailAsk show={!!me.askEmail && !imp} />
       {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
       {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
       {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}

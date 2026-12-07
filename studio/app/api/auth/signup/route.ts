@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     await track("signup", { userId: u.id });
     // emails only with a yes (an unticked box by default)
     if (emailOk === true) await (await import("@/lib/mail")).setEmailOk(u.id, true, "signup");
+    else await (await import("@/lib/db")).q("update users set email_asked=$2 where id=$1", [u.id, Date.now()]); // answered at sign-up: not asked again
     return json({ ok: true });
   } catch (e: any) {
     return fail(e.message || "ההרשמה נכשלה");

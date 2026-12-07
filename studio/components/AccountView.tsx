@@ -51,9 +51,9 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         <label id="mail"><Ico n="letters" />מיילים</label>
         <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
           <input type="checkbox" checked={mailOk} onChange={(e) => { setMailOk(e.target.checked); call("PATCH", { emailOk: e.target.checked }); }} style={{ width: "auto" }} />
-          <span>אפשר לשלוח לי מדי פעם מייל קצר</span>
+          <span>לשמוע ראשון/ה על דברים גדולים באתר, במייל מדי פעם</span>
         </label>
-        <p className="muted small" style={{ margin: "4px 0 0" }}>רק תזכורת או עדכון חשוב. אין ניוזלטר ואין עדכונים קבועים במייל: כל השאר קורה כאן באתר ובאפליקציה.</p>
+        <p className="muted small" style={{ margin: "4px 0 0" }}>רק כשיש משהו ששווה לשמוע: חידוש גדול באתר, תזכורת שימושית או עדכון חשוב על החשבון. אין ניוזלטר ואין עדכונים קבועים במייל: כל השאר קורה כאן באתר ובאפליקציה.</p>
         <label>חשבון ה-Yoto</label>
         <p style={{ margin: "4px 0 0" }}>{yoto ? <><Ico n="check" />{"מחובר"}</> : <><Ico n="x" />{"לא מחובר"}</>} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}

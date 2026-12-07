@@ -3,8 +3,8 @@ import { q, one } from "./db";
 import { siteUrl } from "./site";
 
 /**
- * Email, kept to a minimum: only to people who agreed (users.email_ok), plus at most one email ever that asks someone
- * who didn't agree yet whether they'd like occasional emails (kind "ask"), sent only when the admin presses the button.
+ * Email, kept to a minimum: only to people who agreed (users.email_ok). Nobody is emailed to ask: people who signed up
+ * before the option existed are asked once on the site (users.email_asked), in a small window.
  * No newsletter and no regular updates: everything happens on the site and in the app.
  * Every email carries a one-click link to stop (users.email_unsub: never write again, not even to ask).
  * Sending goes through SMTP (SMTP_URL, e.g. smtps://user:app-password@smtp.gmail.com:465), from EMAIL_FROM.
@@ -84,37 +84,29 @@ async function picksFor(lang: "he" | "en", n = 3): Promise<Card[]> {
   return rows.filter((r) => (lang === "he") === heb(r.title)).slice(0, n).map((r) => ({ id: r.id, title: r.title, tracks: len(r.tracks) || len(r.preview) }));
 }
 
-/**
- * Someone who connected Yoto a day ago or more and hasn't made a card yet. With ask=true (the one-time question,
- * for someone who didn't agree to emails), the email also asks whether occasional emails are fine.
- */
-export async function sendStarter(userId: string, ask: boolean) {
+/** Someone who agreed to emails, connected Yoto a day ago or more and hasn't made a card yet: a few ready cards to start from. */
+export async function sendStarter(userId: string) {
   const u = await one("select id, name, email, lang, email_ok, email_unsub, blocked from users where id=$1", [userId]);
-  if (!u || u.blocked || u.email_unsub || (!ask && !u.email_ok)) return false;
-  const kind = ask ? "ask" : "starter";
-  if (!(await one("insert into email_log(user_id, kind, ts) values($1,$2,$3) on conflict do nothing returning ts", [u.id, kind, Date.now()]))) return false;
-  if (ask) await q("insert into email_log(user_id, kind, ts) values($1,'starter',$2) on conflict do nothing", [u.id, Date.now()]);
+  if (!u || u.blocked || u.email_unsub || !u.email_ok) return false;
+  if (!(await one("insert into email_log(user_id, kind, ts) values($1,'starter',$2) on conflict do nothing returning ts", [u.id, Date.now()]))) return false;
   const lang: "he" | "en" = u.lang === "en" ? "en" : "he";
   const first = String(u.name || "").split(/\s+/)[0];
-  const cards = await picksFor(lang);
   const he = lang === "he";
   const m: Mail = {
     hello: he ? `היי ${first},` : `Hi ${first},`,
     intro: he ? "ראינו שחיברתם את ה-Yoto ל-Yoto Studio, אבל עוד לא נוצר כרטיס. הכי קל להתחיל מכרטיס מוכן מהספרייה: לוחצים, והוא בנגן תוך דקה." : "You connected your Yoto to Yoto Studio, but no card was made yet. The easiest start is a ready card from the library: tap it, and it's on the player in a minute.",
-    cards, cta: [he ? "או יוצרים כרטיס מפודקאסט שאתם אוהבים" : "Or make a card from a podcast you love", `${base()}/new?from=mail`],
-    ask: ask ? (he ? "אפשר לשלוח לכם מדי פעם מייל קצר כזה? רק תזכורת או עדכון חשוב, בלי ניוזלטר ובלי עדכונים קבועים: כל השאר קורה באתר ובאפליקציה." : "May we send you a short email like this once in a while? Only a reminder or an important update, no newsletter and no regular updates: everything else happens on the site and in the app.") : undefined,
-    unsub: ask ? (he ? "המייל הזה נשלח פעם אחת בלבד, כי נרשמתם ל-Yoto Studio. בלי אישור שלכם לא נשלח עוד." : "This email is sent only once, because you signed up to Yoto Studio. Without your yes we won't send more.")
-      : (he ? "קיבלתם את המייל כי הסכמתם לקבל מאיתנו מדי פעם מייל קצר." : "You got this because you agreed to an occasional short email from us."),
+    cards: await picksFor(lang), cta: [he ? "או יוצרים כרטיס מפודקאסט שאתם אוהבים" : "Or make a card from a podcast you love", `${base()}/new?from=mail`],
+    unsub: he ? "קיבלתם את המייל כי הסכמתם לקבל מאיתנו מדי פעם מייל קצר." : "You got this because you agreed to an occasional short email from us.",
   };
   const unsubUrl = await mailLink(u.id, "unsub");
-  const { html, text } = render(lang, m, unsubUrl, ask ? await mailLink(u.id, "optin") : undefined);
+  const { html, text } = render(lang, m, unsubUrl);
   try {
     await send(u, he ? "הכרטיס הראשון שלכם מחכה 🎧" : "Your first Yoto card is waiting 🎧", html, text, unsubUrl);
-    await (await import("./track")).track("email_sent", { userId: u.id, meta: { kind } });
+    await (await import("./track")).track("email_sent", { userId: u.id, meta: { kind: "starter" } });
     return true;
   } catch (e) {
     console.error("mail send", e);
-    await q("delete from email_log where user_id=$1 and kind=$2", [u.id, kind]);
+    await q("delete from email_log where user_id=$1 and kind='starter'", [u.id]);
     return false;
   }
 }
@@ -125,32 +117,34 @@ const STARTERS = `select u.id from users u
     and exists (select 1 from yoto_tokens t where t.user_id=u.id)
     and u.created_at < now() - interval '1 day'
     and not exists (select 1 from cards c where c.user_id=u.id)
-    and not exists (select 1 from email_log l where l.user_id=u.id and l.kind in ('starter','ask'))`;
+    and not exists (select 1 from email_log l where l.user_id=u.id and l.kind='starter')`;
 
 /** The daily round (from the evening cron): the starter email to those who agreed. */
 export async function starterRound() {
   // the test site's copy of the data holds real people's emails: nothing goes out from there
   if (!mailReady() || (await import("./env")).IS_STAGING) return 0;
   let n = 0;
-  for (const r of await q(`${STARTERS} and u.email_ok limit 40`)) if (await sendStarter(r.id, false)) n++;
+  for (const r of await q(`${STARTERS} and u.email_ok limit 40`)) if (await sendStarter(r.id)) n++;
   return n;
 }
 
-/** For the admin: how many would get what. */
+/** For the admin: how many agreed, and how the "first card" email is doing. */
 export async function mailStats() {
   const s = await one(`select (select count(*)::int from users where email_ok) as optin, (select count(*)::int from users where email_unsub) as unsub,
-    (select count(*)::int from (${STARTERS} and u.email_ok) x) as starters, (select count(*)::int from (${STARTERS} and not u.email_ok) x) as askable,
-    (select count(*)::int from email_log where kind='starter') as sent_starter, (select count(*)::int from email_log where kind='ask') as sent_ask`);
+    (select count(*)::int from users where email_asked is null and not email_ok and not email_unsub) as unasked,
+    (select count(*)::int from (${STARTERS} and u.email_ok) x) as starters, (select count(*)::int from email_log where kind='starter') as sent_starter`);
   return { ready: mailReady(), ...s };
 }
 
-/** The admin's one-time question to people who connected Yoto, made no card and didn't agree to emails yet. */
-export async function askRound(limit = 60) {
-  if (!mailReady()) throw new Error("שליחת מיילים עוד לא מוגדרת (SMTP_URL)");
-  if ((await import("./env")).IS_STAGING) throw new Error("מאתר הבדיקות לא שולחים מיילים למשתמשים (רק מייל בדיקה אליך)");
-  let n = 0;
-  for (const r of await q(`${STARTERS} and not u.email_ok limit $1`, [limit])) if (await sendStarter(r.id, true)) n++;
-  return n;
+/** The on-site question, answered once: yes (agree to emails) or no (never ask again). */
+export async function answerAsk(userId: string, yes: boolean) {
+  await q("update users set email_asked=$2 where id=$1", [userId, Date.now()]);
+  if (yes) await setEmailOk(userId, true, "site-question");
+  else await (await import("./track")).track("email_declined", { userId });
+}
+/** Should this person see the question? Only someone who hasn't chosen anything yet (and isn't brand new: new sign-ups chose at sign-up). */
+export async function shouldAsk(userId: string) {
+  return !!(await one("select 1 from users where id=$1 and email_asked is null and not email_ok and not email_unsub and email_ok_at is null", [userId]));
 }
 
 /** A test email to oneself, to see how it looks. */
@@ -160,9 +154,8 @@ export async function sendTest(userId: string) {
   const lang: "he" | "en" = u.lang === "en" ? "en" : "he";
   const unsubUrl = await mailLink(u.id, "unsub");
   const { html, text } = render(lang, {
-    hello: `היי ${String(u.name || "").split(/\s+/)[0]},`, intro: "זה מייל בדיקה: כך ייראה מייל ה\"כרטיס הראשון\" (כאן עם השאלה החד-פעמית).",
-    cards: await picksFor(lang), cta: ["או יוצרים כרטיס מפודקאסט שאתם אוהבים", `${base()}/new?from=mail`],
-    ask: "אפשר לשלוח לכם מדי פעם מייל קצר כזה? רק תזכורת או עדכון חשוב, בלי ניוזלטר ובלי עדכונים קבועים.", unsub: "מייל בדיקה.",
-  }, unsubUrl, await mailLink(u.id, "optin"));
+    hello: `היי ${String(u.name || "").split(/\s+/)[0]},`, intro: "זה מייל בדיקה: כך ייראה מייל \"הכרטיס הראשון\".",
+    cards: await picksFor(lang), cta: ["או יוצרים כרטיס מפודקאסט שאתם אוהבים", `${base()}/new?from=mail`], unsub: "מייל בדיקה.",
+  }, unsubUrl);
   await send(u, "בדיקה: הכרטיס הראשון שלכם מחכה 🎧", html, text, unsubUrl);
 }

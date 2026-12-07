@@ -48,7 +48,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
       {mode === "signup" && (
         <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400, marginTop: 10, cursor: "pointer" }}>
           <input type="checkbox" checked={mailOk} onChange={(e) => setMailOk(e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
-          <span>אפשר לשלוח לי מדי פעם מייל קצר: תזכורת או עדכון חשוב. בלי ניוזלטר ובלי עדכונים קבועים, ואפשר להסיר בכל רגע.</span>
+          <span>אני רוצה לשמוע ראשון/ה על דברים גדולים באתר: אפשר לשלוח לי מייל מדי פעם, רק כשיש משהו ששווה לשמוע. בלי ניוזלטר, ומסירים בלחיצה.</span>
         </label>
       )}
       <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy}>
