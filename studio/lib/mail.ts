@@ -54,9 +54,9 @@ function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string)
   <table role="presentation" dir="${dir}" style="max-width:540px;margin:0 auto;border-collapse:collapse;background:#fff3d6;border-radius:22px;overflow:hidden">
     <tr><td style="height:10px;line-height:10px;font-size:0;background:linear-gradient(90deg,#ee6a8d 20%,#f6d35b 20% 40%,#7cc7e8 40% 60%,#7ddba0 60% 80%,#9a6ee0 80%)">&nbsp;</td></tr>
     <tr><td style="padding:22px 22px 24px;text-align:${align};font:16px/1.6 Arial,sans-serif;color:#2a2140">
-      <table role="presentation" dir="ltr" style="border-collapse:collapse;margin:0 0 16px ${he ? "auto" : "0"}"><tr>
-        <td style="padding-right:10px"><img src="${base()}/icon-192.png" width="44" height="44" alt="" style="display:block;border-radius:12px"></td>
-        <td style="font:800 22px Arial,sans-serif;color:#2a2140;white-space:nowrap">Yoto <span style="color:#ff5c8a">Studio</span></td>
+      <table role="presentation" dir="${dir}" style="border-collapse:collapse;margin:0 auto 18px"><tr>
+        <td style="padding-${he ? "left" : "right"}:10px"><img src="${base()}/icon-192.png" width="44" height="44" alt="" style="display:block;border-radius:12px"></td>
+        <td dir="ltr" style="font:800 22px Arial,sans-serif;color:#2a2140;white-space:nowrap">Yoto <span style="color:#ff5c8a">Studio</span></td>
       </tr></table>
       <p style="margin:0 0 10px;font-weight:700;font-size:18px">${esc(m.hello)}</p>
       <p style="margin:0 0 16px">${esc(m.intro)}</p>
