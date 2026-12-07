@@ -95,7 +95,8 @@ async function resolvePending(jobId: string, deadline: number) {
         await q("update sources set status=$2,label=$3,error=$4 where id=$1", [s.id, n ? "ready" : "error", r.label, n ? "" : r.note || "לא נמצאו קבצי שמע"]);
       }
     } catch (e: any) {
-      await q("update sources set status='error',error=$2 where id=$1", [s.id, `לא הצלחתי לקרוא את הקישור: ${e.message || e}`]);
+      const blocked = e?.name === "BlockedError";
+      await q("update sources set status='error',error=$2 where id=$1", [s.id, blocked ? e.message : `לא הצלחתי לקרוא את הקישור: ${e.message || e}`]);
     }
   }
 }

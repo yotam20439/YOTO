@@ -278,6 +278,18 @@ async function viaDirectory(url: string): Promise<{ feed: string; name: string; 
  * one page with stories for every age becomes a card per age group.
  */
 export async function resolveSource(input: string): Promise<Resolved> {
+  const { isBlockedUrl, isBlockedName, BlockedError } = await import("./blocked");
+  if (isBlockedUrl(input)) throw new BlockedError();
+  const r = await resolveOnly(input);
+  if (r.kind !== "online") return r;
+  // a podcast or page that is blocked content as a whole, or blocked tracks inside another one
+  if (isBlockedName(r.label)) throw new BlockedError();
+  const items = r.items.filter((x) => !isBlockedUrl(x.url));
+  if (r.items.length && !items.length) throw new BlockedError();
+  return items.length === r.items.length ? r : { ...r, items, note: r.note };
+}
+
+async function resolveOnly(input: string): Promise<Resolved> {
   const m = input.match(/#only=([^#]+)$/);
   if (!m) return resolveAll(input);
   const words = decodeURIComponent(m[1]).split("|").map((w) => norm(w)).filter(Boolean);
@@ -290,7 +302,7 @@ const norm = (x: string) => String(x || "").replace(/[\u0591-\u05C7]/g, "").toLo
 
 async function resolveAll(input: string): Promise<Resolved> {
   const url = betterLink(input.trim());
-  if (url !== input.trim() && url.includes("#only=")) return resolveSource(url);
+  if (url !== input.trim() && url.includes("#only=")) return resolveOnly(url);
   if (isYouTube(url)) {
     const label = /list=RD/.test(url) ? "מיקס רדיו ביוטיוב" : /list=/.test(url) ? "פלייליסט ביוטיוב" : /\/(@|channel\/|c\/|user\/)/.test(url) ? "ערוץ יוטיוב" : "סרטון יוטיוב";
     return { kind: "youtube", label };

@@ -23,6 +23,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   const [over, setOver] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const [ytPop, setYtPop] = useState<null | "ask" | "local" | "search">(null);
+  const [blockPop, setBlockPop] = useState<string | null>(null);
   const [alts, setAlts] = useState<AltRes[] | null>(null);
   const [altErr, setAltErr] = useState("");
   // cards already in the library that look like these links
@@ -88,7 +89,7 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
     const files = done.map((u) => ({ pathname: u.pathname, name: u.name, size: u.size }));
     const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: keep.join("\n"), files }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { setBusy(false); return setErr(d.error || "משהו השתבש"); }
+    if (!r.ok) { setBusy(false); if (d.blocked) return setBlockPop(d.error); return setErr(d.error || "משהו השתבש"); }
     location.href = `/jobs/${d.id}`;
   }
   async function searchAlts() {
@@ -108,6 +109,16 @@ export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
 
   return (
     <div className="wrap">
+      {blockPop && (
+        <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="blk-t" onClick={(e) => { if (e.target === e.currentTarget) setBlockPop(null); }}>
+          <div className="modalbox" style={{ textAlign: "center", width: "min(440px, 100%)" }}>
+            <h3 id="blk-t" style={{ justifyContent: "center" }}><Ico n="warn" size={28} />אי אפשר להשתמש בתוכן הזה</h3>
+            <p>{blockPop}</p>
+            <p className="muted small">אפשר להסיר את הקישור ולנסות עם תוכן אחר.</p>
+            <button className="btn primary" onClick={() => setBlockPop(null)}>הבנתי</button>
+          </div>
+        </div>
+      )}
       {ytPop && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) setYtPop(null); }}>
           <div className="modalbox">

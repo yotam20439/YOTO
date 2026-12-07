@@ -16,7 +16,6 @@ https://youtube.com/watch?v=8lhtngyiwgU
 https://youtube.com/playlist?list=PL6jaO-hu0Ivx7rbttHWEdFnzp9h8uquRz
 https://youtube.com/playlist?list=PLfMgNlXK4WTT4sM3isln-qbxq5ZgB92qs
 https://youtube.com/playlist?list=PL6jaO-hu0IvxT2xruH9hYJRaI8mhH9iPd
-https://www.pjisrael.org/all-podcasts/
 https://youtube.com/@good_night_alpaca
 https://podkids.co.il/podcast/shabbat-baboker/episode/5d0f60dc8631fe1488b37acc
 https://www.kankids.org.il/content/kids/kids-podcasts/p-1010293/1048202/`;

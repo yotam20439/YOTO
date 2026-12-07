@@ -206,7 +206,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <p className="muted">כרטיסים שאנשים כבר הכינו ושעבדו להם. לוחצים על "להוסיף ל-Yoto שלי", והכרטיס נבנה בחשבון שלכם עם אותם אייקונים ואותה כריכה.</p>
       </div>
       <div className="panel" style={{ padding: 14 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, פיג׳מה…" />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, סיפורים…" />
         <div className="sorts" role="group" aria-label="מיון">
           {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
             <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}><IcoText t={l} /></button>

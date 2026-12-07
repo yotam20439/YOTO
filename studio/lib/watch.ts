@@ -71,6 +71,8 @@ export async function watch() {
   // 0. episodes scheduled for now
   await (await import("./studio")).publishDue().catch((e) => console.error("publish due", e));
   // 1. the daily job (new episodes, cleanup, backup) should run every morning at 6:30
+  // content whose owners asked us to remove it stays off the shelf
+  await (await import("./blocked")).purgeBlocked().catch((e) => console.error("purge blocked", e));
   const cron = await one("select v from kv where k='cron_ok'");
   if (!cron) await q("insert into kv(k,v) values('cron_ok',$1) on conflict do nothing", [now]);
   else if (Number(cron.v) < now - 26 * 3600_000)

@@ -23,6 +23,12 @@ export async function POST(req: Request) {
     .filter((s) => /^https?:\/\//i.test(s));
   if (!urls.length && !ups.length) return fail("לא מצאתי קישורים. הדביקו כתובת שמתחילה ב-https://, או בחרו קבצים מהמכשיר");
   if (urls.length > 40) return fail("עד 40 קישורים בכל פעם");
+  // content whose owners asked not to be used here
+  const { blockedLinks, BLOCKED_MSG } = await import("@/lib/blocked");
+  if (blockedLinks(urls).length) {
+    await track("blocked_link", { userId: u.id, meta: { n: blockedLinks(urls).length } });
+    return NextResponse.json({ error: BLOCKED_MSG, blocked: true }, { status: 451 });
+  }
   const id = await createJob(u.id, [...new Set(urls)], String(title || (ups.length && !urls.length ? "הקבצים שלי" : "")));
   if (mineRec.size) await q("update invite_recs set status='used' where user_id=$1 and pathname = any($2::text[])", [u.id, ups.map((f: any) => f.pathname).filter((p: string) => mineRec.has(p))]);
   if (ups.length) await addUploads(id, ups.map((f: any) => ({ pathname: f.pathname, name: String(f.name || "רצועה").slice(0, 120), size: Number(f.size) || 0 })));

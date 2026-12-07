@@ -49,6 +49,8 @@ export async function publishCard(userId: string, cardId: string, about = "", ow
   if (!info) throw new Error("הכרטיס לא נמצא");
   if (info.youtubeCount) throw new Error(NO_YT);
   if (info.mix) throw new Error("מיקסים נשארים פרטיים ולא נכנסים לספרייה");
+  { const { isBlockedUrl, isBlockedName, BlockedError } = await import("./blocked");
+    if (isBlockedName(info.card.title) || info.items.some((i: any) => isBlockedUrl(i.url) || isBlockedName(i.title))) throw new BlockedError(); }
   if (!info.shareable) throw new Error("אפשר לשתף רק כרטיס שכבר נוצר");
   if (info.privateCount && !own) throw new Error("בכרטיס יש הקלטות או קבצים מהמכשיר: כדי לשתף אותם צריך לאשר שהם שלכם ושאין בהם פרטים אישיים.");
   const { card, items } = info;
@@ -119,6 +121,8 @@ export async function addToUser(entryId: string, userId: string, only?: number[]
   const r = await one("select * from library where id=$1 and not hidden", [entryId]);
   if (!r) throw new Error("הכרטיס כבר לא בספרייה");
   const e = row(r);
+  { const { isBlockedUrl, isBlockedName, BlockedError } = await import("./blocked");
+    if (isBlockedName(e.title) || (e.links || []).some(isBlockedUrl) || (e.tracks || []).some((t: any) => isBlockedUrl(t.url))) throw new BlockedError(); }
   await q("update library set adds=adds+1 where id=$1", [entryId]);
   // a series: a card that follows the series' own feed, so each new episode arrives by itself
   if (r.series_id) { const { seriesJob } = await import("./studio"); return { jobId: await seriesJob(r.series_id, userId, keep), review: false }; }
