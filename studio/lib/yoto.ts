@@ -223,6 +223,11 @@ export async function saveCard(userId: string, opts: { cardId?: string; title: s
   return d.card?.cardId as string;
 }
 
+/** Saves a whole card as given (for edits of an existing card's content). */
+export async function postContent(userId: string, card: any) {
+  return api(userId, "/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(card) });
+}
+
 /** Deletes a Make-Your-Own card from the user's Yoto account. A card that is already gone counts as deleted. */
 export async function deleteCard(userId: string, cardId: string) {
   const token = await accessToken(userId);
