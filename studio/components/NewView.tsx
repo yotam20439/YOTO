@@ -15,6 +15,8 @@ const SP_MUSIC = /(open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist|arti
 
 export default function NewView({ yoto, uid }: { yoto: boolean; uid: string }) {
   const [links, setLinks] = useState("");
+  // a link handed in from outside (a creator's "add to Yoto" link, or an email): already filled in
+  useEffect(() => { const u = new URLSearchParams(location.search).get("url"); if (u && /^https?:\/\//i.test(u)) setLinks(u); }, []);
   const [ups, setUps] = useState<Up[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);

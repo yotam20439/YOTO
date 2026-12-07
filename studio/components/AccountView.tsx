@@ -12,8 +12,9 @@ const call = async (method: string, body: any) => {
   return r.ok ? null : d.error || "משהו השתבש";
 };
 
-export default function AccountView({ name, email, yoto, cards, shared, kidAge, weekly }: { name: string; email: string; yoto: boolean; cards: number; shared: number; kidAge: string | null; weekly: boolean }) {
+export default function AccountView({ name, email, yoto, cards, shared, kidAge, weekly, emailOk }: { name: string; email: string; yoto: boolean; cards: number; shared: number; kidAge: string | null; weekly: boolean; emailOk?: boolean }) {
   const [wk, setWk] = useState(weekly);
+  const [mailOk, setMailOk] = useState(!!emailOk);
   const [kid, setKid] = useState(kidAge || "");
   const [nm, setNm] = useState(name), [nameMsg, setNameMsg] = useState("");
   const [cur, setCur] = useState(""), [pw, setPw] = useState(""), [pwMsg, setPwMsg] = useState<[string, boolean] | null>(null);
@@ -47,6 +48,12 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         </label>
         <p className="muted small" style={{ margin: "4px 0 0" }}>לכל היותר פעם ביום, בערב, ורק על כרטיסים שעוד לא ראיתם. צריך להפעיל התראות באתר (באייפון: אחרי ששומרים את האתר כאפליקציה במסך הבית).</p>
         <div style={{ marginTop: 8 }}><NotifyButton label="🔔 להפעיל התראות במכשיר הזה" /></div>
+        <label id="mail"><Ico n="letters" />מיילים</label>
+        <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
+          <input type="checkbox" checked={mailOk} onChange={(e) => { setMailOk(e.target.checked); call("PATCH", { emailOk: e.target.checked }); }} style={{ width: "auto" }} />
+          <span>אפשר לשלוח לי מדי פעם מייל קצר</span>
+        </label>
+        <p className="muted small" style={{ margin: "4px 0 0" }}>רק תזכורת או עדכון חשוב. אין ניוזלטר ואין עדכונים קבועים במייל: כל השאר קורה כאן באתר ובאפליקציה.</p>
         <label>חשבון ה-Yoto</label>
         <p style={{ margin: "4px 0 0" }}>{yoto ? <><Ico n="check" />{"מחובר"}</> : <><Ico n="x" />{"לא מחובר"}</>} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}

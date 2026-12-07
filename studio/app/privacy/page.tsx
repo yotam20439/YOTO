@@ -9,6 +9,17 @@ const MAIL = process.env.CONTACT_EMAIL || "benshalomyotam@gmail.com";
 const DISCLAIM_HE = "לאתר אין כל קשר לחברות הנזכרות בעמוד הזה, לרבות Yoto Limited, ולסימני המסחר שלהן, והוא אינו פועל מטעמן, בשיתוף איתן או לשם רווח. השם Yoto מופיע רק כדי לתאר עם איזה נגן האתר עובד, והוא סימן מסחר של Yoto Limited.";
 const DISCLAIM_EN = "The site has no connection whatsoever with the companies named on this page, including Yoto Limited, or with their trademarks, and it doesn't act on their behalf, with them, or for profit. The name Yoto appears only to describe which player the site works with; it is a trademark of Yoto Limited.";
 
+/** The service that sends the site's emails (only to people who agreed to get them). Named from the setting in use. */
+function mailer(lang: "he" | "en"): [string, string][] {
+  const smtp = process.env.SMTP_URL || "";
+  if (!smtp) return [];
+  const gmail = /gmail|google/i.test(smtp);
+  const name = gmail ? (lang === "he" ? "Google LLC (ארה\"ב), שירות Gmail" : "Google LLC (USA), the Gmail service") : (lang === "he" ? "ספק שליחת המיילים של האתר" : "the site's email-sending provider");
+  return [[name, lang === "he"
+    ? "שליחת המיילים של האתר, רק למי שהסכים לקבל אותם: כתובת המייל, השם ותוכן ההודעה עוברים דרכו."
+    : "sends the site's emails, only to people who agreed to get them: the email address, the name and the message pass through it."]];
+}
+
 /** Who processes data for the site: full company names, where they are, and where the data sits. */
 function providers(lang: "he" | "en"): Sec {
   const host = hostWhere(lang), db = dbWhere(lang);
@@ -23,6 +34,7 @@ function providers(lang: "he" | "en"): Sec {
       ["Google LLC, Apple Inc. או Mozilla Corporation (ארה\"ב)", "שירות ההתראות של הדפדפן שלכם מעביר את ההתראות, לפי הדפדפן. תוכן ההתראה מוצפן."],
       ["Google LLC (ארה\"ב)", "Google Fonts: הדפדפן טוען את הגופנים של האתר משרתי Google, ולכן Google רואה את כתובת ה-IP שלכם."],
       ["ElevenLabs, Inc. (ארה\"ב)", "הקראה בקול של תסריטים שאנחנו כותבים להפקות של האתר עצמו (למשל מדיטציות שינה). נשלח אליהם רק הטקסט של התסריט, בלי שום מידע עליכם."],
+      ...mailer("he"),
       ["Apple Inc. (ארה\"ב), ואתרי התוכן", "השרת שלנו, ולא הדפדפן שלכם, פונה לאתרים שמהם אתם מבקשים תוכן, ולספריית הפודקאסטים של Apple לחיפוש לפי שם פודקאסט או פרק, בלי פרטים שלכם."],
     ],
   } : {
@@ -36,6 +48,7 @@ function providers(lang: "he" | "en"): Sec {
       ["Google LLC, Apple Inc. or Mozilla Corporation (USA)", "your browser's push service delivers notifications, depending on the browser; their content is encrypted."],
       ["Google LLC (USA)", "Google Fonts: your browser loads the site's fonts from Google's servers, so Google sees your IP address."],
       ["ElevenLabs, Inc. (USA)", "reads aloud scripts we write for the site's own productions (such as bedtime meditations). Only the script's text is sent, nothing about you."],
+      ...mailer("en"),
       ["Apple Inc. (USA), and content sites", "our server, not your browser, contacts the sites you ask for content from, and Apple's podcast directory to search by podcast or episode name, without your details."],
     ],
   };
@@ -49,9 +62,11 @@ const HE = (PROVIDERS_HE: Sec): Sec[] => [
     ["החיבור לחשבון ה-Yoto", "כשאתם מחברים את חשבון ה-Yoto, חברת Yoto Limited מנפיקה לנו אסימוני גישה ומזהה של החשבון. אנחנו לא מקבלים ולא רואים את סיסמת ה-Yoto. האסימונים נשמרים מוצפנים (AES-256), ומפתח ההצפנה שמור בנפרד ממסד הנתונים. האסימונים משמשים ליצירת כרטיסים בחשבון שלכם, להעלאת שמע, אייקונים וכריכות, לקריאת כרטיסים שלכם לצורך עריכה או שיתוף בספרייה, ולשחזור סיסמה דרך Yoto."],
     ["תוכן שאתם מוסיפים", "קישורים שהדבקתם, קבצי שמע והקלטות שהעליתם, ושמות הכרטיסים, הרצועות, האייקונים והרקעים שבחרתם. קבצים שהעליתם נשמרים זמנית ונמחקים אחרי שהם עולים ל-Yoto, או כשמבטלים. הקישורים נשמרים כדי לבנות את הכרטיס ולעדכן אותו (למשל כשביקשתם מעקב אחרי פרקים חדשים)."],
     ["כרטיסים שייבאתם מאפליקציית Yoto", "כשאתם לוחצים \"סנכרון מ-Yoto\", או מאשרים את ההצעה אחרי החיבור הראשון, אנחנו קוראים מחשבון ה-Yoto את רשימת הכרטיסים שיצרתם בעצמכם (Make Your Own), ולכל כרטיס: שם, כריכה, שמות הרצועות, אייקונים, אורך וגודל של כל רצועה, ומזהה הקובץ אצל Yoto. בחיבור הראשון אנחנו סופרים כמה כרטיסים כאלה יש לכם, כדי להציע את הייבוא. רק כרטיסים שבחרתם לייבא נשמרים אצלנו (בלי קובצי השמע, שנשארים אצל Yoto), כדי שתוכלו לערוך אותם באתר. לחיצה נוספת על הסנכרון מעדכנת אותם לפי מה שיש ב-Yoto. אנחנו לא נוגעים בכרטיסים שלא ייבאתם, ולא בכרטיסים שקניתם. אם תבחרו לשתף כרטיס מיובא בספרייה, יחולו עליו כללי השיתוף של הספרייה: נשמר עותק של השמע כדי שאחרים יוכלו להוסיף אותו, ומפעיל האתר עשוי לבדוק שמותר להפיץ את התוכן."],
-    ["הספרייה", "כשאתם משתפים כרטיס בספרייה נשמרים שמו, תיאורו, הכריכה, רשימת הרצועות וקישורי המקור, ועותק של קבצי השמע שלו (עד מגבלת נפח), כדי שמשתמשים אחרים יוכלו להוסיף אותו לנגן שלהם. הכרטיס מוצג בלי השם והמייל שלכם. נשמרים גם הלבבות שסימנתם, בקשות והצבעות ללוח הבקשות, ודיווחים על כרטיסים."],
+    ["הספרייה", "כשאתם משתפים כרטיס בספרייה נשמרים שמו, תיאורו, הכריכה, רשימת הרצועות וקישורי המקור, ועותק של קבצי השמע שלו (עד מגבלת נפח), כדי שמשתמשים אחרים יוכלו להוסיף אותו לנגן שלהם. לכל כרטיס בספרייה יש עמוד ציבורי (שם, תיאור, כריכה ושמות הרצועות) שכל אחד יכול לפתוח, ומנועי חיפוש כמו Google עשויים להציג אותו בתוצאות. הכרטיס, בספרייה ובעמוד הציבורי, מוצג בלי השם והמייל שלכם. נשמרים גם הלבבות שסימנתם, בקשות והצבעות ללוח הבקשות, ודיווחים על כרטיסים."],
+    ["כלי ליוצרי תוכן", "בעמוד ליוצרי פודקאסטים ותוכן מדביקים קישור ציבורי לתוכן, ומקבלים קישור מוכן לשיתוף. אנחנו שומרים את הקישור הציבורי שהודבק ואת מספר הכניסות דרך הקישור שנוצר, כדי לדעת כמה זה עוזר. לא נשמר שם מידע אישי."],
     ["קישורי הקלטה", "כשאתם שולחים למישהו קישור להקלטה (למשל לסבא וסבתא), נשמרים הקישור, מתי נוצר ותוקפו (14 יום). מי שמקליט דרכו לא נרשם לאתר: נשמרים ההקלטה, השם שנתן לה והחתימה שכתב (למשל \"סבתא רחל\"), ורק אתם יכולים לשמוע אותה. ההקלטה משמשת רק כדי שתוסיפו אותה לכרטיס."],
     ["התראות", "אם הפעלתם התראות: כתובת המנוי שהדפדפן נותן, מפתחות ההצפנה שלו וסוג הדפדפן. משמשים רק לשליחת התראות על הכרטיסים שלכם (למשל כשכרטיס מוכן או מחכה לאישור, או כשנשלחה אליכם הקלטה), ופעם בשבוע לעדכון על כרטיסים חדשים בספרייה, אם לא כיביתם אותו בעמוד \"החשבון שלי\". אפשר לבטל בכל רגע בהגדרות הדפדפן."],
+    ["מיילים", "אנחנו שולחים מייל רק למי שהסכים לכך: בסימון בהרשמה, בהגדרות החשבון, או בלחיצה על \"כן\" בקישור שבמייל. מה נשלח: מדי פעם מייל קצר, כמו תזכורת עם כרטיסים מוכנים למי שחיבר Yoto ועוד לא יצר כרטיס, או עדכון חשוב על החשבון או על השירות. אין ניוזלטר ואין עדכונים קבועים במייל: כל ההתנהלות היא באתר ובאפליקציה. בכל מייל יש קישור להסרה בלחיצה אחת, ואפשר גם לבטל בהגדרות החשבון. נשמרים: האם הסכמתם ומתי, ואילו מיילים נשלחו אליכם ומתי (כדי לא לשלוח את אותו מייל פעמיים). מי שלא הסכים לא יקבל מאיתנו מיילים, חוץ מאולי מייל חד-פעמי אחד ששואל אם תרצו לקבל אותם, ובו קישור להסרה."],
     ["נתוני שימוש", "העמודים שבהם ביקרתם, מאיזה אתר או קישור הגעתם, אם הגעתם מטלפון, הפעולות שעשיתם באתר (למשל יצירת כרטיס או הוספה מהספרייה) ומזהה דפדפן אקראי. בזמן שהאתר פתוח נשמרים גם העמוד הנוכחי ומתי נראיתם לאחרונה. משמשים לסטטיסטיקה, לאיתור תקלות ולשיפור האתר."],
     ["אבטחה", "ניסיונות כניסה עם סיסמה שגויה (המייל והזמן), כדי לחסום ניחוש סיסמאות."],
     ["פניות", "כשאתם כותבים לנו, נשמר מה שכתבתם, כולל פרטי התקלה שההודעה ממלאת לבד (מזהה הניסיון והקישורים)."],
@@ -81,9 +96,11 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
     ["Your Yoto connection", "When you connect your Yoto account, Yoto Limited issues us access tokens and an id of the account. We never receive or see your Yoto password. The tokens are stored encrypted (AES-256), with the key kept apart from the database. The tokens are used to create cards in your account, upload audio, icons and covers, read your cards to edit them or share them in the library, and recover your password through Yoto."],
     ["Content you add", "Links you paste, audio files and recordings you upload, and the names, icons and backgrounds you choose. Uploaded files are kept temporarily and deleted once they're in Yoto, or when you cancel. Links are kept to build the card and update it (for example when you follow new episodes)."],
     ["Cards you import from the Yoto app", "When you press \"Sync from Yoto\", or accept the offer after you first connect, we read from your Yoto account the list of cards you made yourself (Make Your Own), and for each card: its name, cover, track names, icons, the length and size of each track, and the file's id at Yoto. On the first connection we count how many such cards you have, to offer the import. Only the cards you choose to import are stored with us (without the audio files, which stay at Yoto), so you can edit them on the site. Syncing again updates them from what's in Yoto. We don't touch cards you didn't import, or cards you bought. If you choose to share an imported card in the library, the library's sharing rules apply to it: a copy of the audio is kept so others can add it, and the site's operator may check that the content may be shared."],
-    ["The library", "When you share a card in the library we keep its name, description, cover, track list and source links, and a copy of its audio (within a storage limit), so others can add it to their player. The card is shown without your name or email. We also keep the hearts you give, requests and votes on the request board, and reports about cards."],
+    ["The library", "When you share a card in the library we keep its name, description, cover, track list and source links, and a copy of its audio (within a storage limit), so others can add it to their player. Every library card has a public page (name, description, cover and track names) that anyone can open, and search engines such as Google may show it in their results. The card, in the library and on the public page, is shown without your name or email. We also keep the hearts you give, requests and votes on the request board, and reports about cards."],
+    ["Tool for content creators", "On the page for podcast and content creators you paste a public link to the content and get a ready link to share. We keep the public link that was pasted and how many visits come through the link it made, to know how much it helps. No personal data is kept there."],
     ["Recording links", "When you send someone a recording link (for example to grandparents), we keep the link, when it was made and how long it works (14 days). Whoever records through it doesn't sign up: we keep the recording, the name given to it and the signature they typed (such as \"Grandma Rachel\"), and only you can listen to it. The recording is used only so you can add it to a card."],
     ["Notifications", "If you turn them on: the subscription address your browser gives, its encryption keys and the browser type. Used only to notify you about your cards (for example when a card is ready or waiting for you, or when a recording was sent to you), and once a week about new cards in the library, unless you switched that off on \"My account\". You can turn them off at any time in your browser settings."],
+    ["Emails", "We only email people who agreed to it: by ticking the box at sign-up, in the account settings, or by pressing \"Yes\" in the link in an email. What we send: once in a while a short email, such as a reminder with ready-made cards for someone who connected Yoto and hasn't made a card yet, or an important update about the account or the service. There's no newsletter and no regular updates by email: everything happens on the site and in the app. Every email has a one-click link to stop them, and you can also turn them off in the account settings. We keep whether and when you agreed, and which emails were sent to you and when (so the same email isn't sent twice). Someone who didn't agree won't get emails from us, except perhaps a single one-time email asking whether you'd like to get them, with a link to stop."],
     ["Usage data", "Pages you visit, which site or link you came from, whether you're on a phone, what you do on the site (for example making a card or adding one from the library) and a random browser id. While the site is open we also keep the current page and when you were last seen. Used for statistics, finding problems and improving the site."],
     ["Security", "Sign-in attempts with a wrong password (the email and time), to stop password guessing."],
     ["Messages", "When you write to us we keep what you wrote, including the problem details the message fills in (the attempt's id and links)."],
@@ -108,6 +125,6 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
 export default async function Privacy() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 6 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
-    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 6 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
+    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 7 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
+    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 7 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
 }

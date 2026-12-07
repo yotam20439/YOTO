@@ -11,5 +11,7 @@ export async function GET(req: Request) {
   if (!ok) return new Response("unauthorized", { status: 401 });
   await (await import("@/lib/push")).adminSummary().catch((e) => console.error("admin summary", e));
   const sent = await weeklyDigest().catch((e) => { console.error("newcards", e); return -1; });
-  return Response.json({ sent });
+  // the "first card" email, only to people who agreed to emails
+  const mails = await (await import("@/lib/mail")).starterRound().catch((e) => { console.error("starter mails", e); return -1; });
+  return Response.json({ sent, mails });
 }

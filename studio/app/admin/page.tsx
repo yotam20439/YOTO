@@ -13,6 +13,7 @@ import HealthPanel from "@/components/HealthPanel";
 import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
 import Ico, { IcoText } from "@/components/Ico";
+import MailAdmin from "@/components/MailAdmin";
 import AdminTabs from "@/components/AdminTabs";
 import ReportQueue from "@/components/ReportQueue";
 import PostsAdmin from "@/components/PostsAdmin";
@@ -230,6 +231,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         </div>
           </> },
           { id: "growth", label: "צמיחה", icon: "flag", pane: <>
+            <MailAdmin />
             <div className="grid2">
 <div className="panel">
             <h3>מאיפה מגיעים המבקרים (30 יום)<Tip text="כל מבקר משויך למקום שממנו הגיע בפעם הראשונה. וואטסאפ ואפליקציות רבות לא מעבירות את המקור, ולכן הן נופלות ל&quot;ישיר / לא ידוע&quot;. כדי לדעת בדיוק, שלח קישור מתויג, למשל yoto-studio.vercel.app/?from=linkedin או ?from=whatsapp." /></h3>

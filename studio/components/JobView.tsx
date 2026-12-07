@@ -382,6 +382,7 @@ export default function JobView({ id }: { id: string }) {
               <div className="okbox small" style={{ marginTop: 16 }}>
                 <b>איך שמים אותו על כרטיס פיזי:</b> באפליקציית Yoto בטלפון ← <b>Library</b> ← בוחרים את הכרטיס ← <b>Link to card</b> ומצמידים כרטיס ריק לנגן. אפשר גם לנגן אותו ישר מהאפליקציה, בלי כרטיס.
               </div>
+              <TellFriend />
             </div>
           )}
           {v.cards.map((c) => {
@@ -416,3 +417,20 @@ export default function JobView({ id }: { id: string }) {
     </div>
   );
 }
+
+/** After a card is made: pass the site on to other parents (WhatsApp, or the phone's share sheet). */
+function TellFriend() {
+  const url = `${typeof location !== "undefined" ? location.origin : ""}/?from=friend`;
+  const text = `גיליתי אתר שהופך פודקאסטים, שירים וסיפורים לכרטיסי Yoto, בחינם 🎧 ${url}`;
+  const share = async () => {
+    try { if (navigator.share) { await navigator.share({ title: "Yoto Studio", text: text.replace(` ${url}`, ""), url }); return; } } catch { return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  };
+  return (
+    <div className="note small" style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ flex: 1, minWidth: 180 }}><b>מכירים עוד הורים עם Yoto?</b> שלחו להם את האתר, גם להם זה בחינם.</span>
+      <button type="button" className="btn ghost small" onClick={share}><Ico n="whatsapp" />לשלוח לחברים</button>
+    </div>
+  );
+}
+

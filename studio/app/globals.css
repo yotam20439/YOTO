@@ -723,3 +723,8 @@ label.chk input { width: auto; }
 .ybig input[type=radio] { width: 18px; height: 18px; accent-color: var(--pink, #ff5c8a); }
 .yrange { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .yrange input { width: 74px; padding: 4px 8px; }
+.exitem { display: grid; gap: 6px; text-decoration: none; color: inherit; }
+.exitem img { width: 100%; aspect-ratio: 638 / 1012; object-fit: cover; border: 3px solid var(--ink, #2a2140); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink, #2a2140); background: #fff; }
+.exitem b { font-size: 16px; line-height: 1.25; }
+.guide h2 { margin-top: 26px; }
+.guide li { margin: 6px 0; }

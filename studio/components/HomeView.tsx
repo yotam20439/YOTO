@@ -78,7 +78,7 @@ export default function HomeView() {
           <div className={`check ${firstDone ? "done" : me.yoto ? "now" : ""}`}>
             <div className="n">{firstDone ? <Ico n="check" /> : 3}</div>
             <div className="body"><h3>הכרטיס הראשון</h3><p className="muted small">מדביקים קישור לפודקאסט, לסיפורים או לפלייליסט, ואנחנו עושים את השאר.</p>
-              {me.yoto && <a className="btn primary" href="/new" style={{ marginTop: 8 }}>+ כרטיס חדש</a>}
+              {me.yoto && <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap", justifyContent: "center" }}><a className="btn primary" href="/new">+ כרטיס חדש</a><a className="btn ghost" href="/library"><Ico n="books" />או כרטיס מוכן, בלחיצה</a></div>}
               {me.yoto && (me.yotoWaiting
                 ? <div className="note small" style={{ marginTop: 12 }}><b>{me.yotoWaiting === 1 ? "מצאנו כרטיס אחד שכבר יצרתם באפליקציית Yoto." : `מצאנו ${me.yotoWaiting} כרטיסים שכבר יצרתם באפליקציית Yoto.`}</b> אפשר לייבא אותם לכאן ולערוך: שמות, אייקונים, סדר ורצועות.<br /><button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setImp(true)}><Ico n="refresh" />לייבא מ-Yoto</button></div>
                 : <p className="small" style={{ margin: "10px 0 0" }}>כבר יצרתם כרטיסים באפליקציית Yoto? <button type="button" className="linkbtn" onClick={() => setImp(true)}>לייבא אותם לכאן ולערוך</button></p>)}</div>

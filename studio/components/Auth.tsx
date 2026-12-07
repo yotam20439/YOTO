@@ -15,6 +15,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
   const [helpSent, setHelpSent] = useState(false);
   const [recover, setRecover] = useState("");
   const [deleted, setDeleted] = useState(false);
+  const [mailOk, setMailOk] = useState(false);
   useEffect(() => {
     // back from "forgot password" without a match
     const r = new URLSearchParams(location.search).get("recover");
@@ -24,7 +25,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(""); setBusy(true);
-    const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, password }) });
+    const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, password, emailOk: mode === "signup" && mailOk }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(d.error || "משהו השתבש, נסו שוב");
@@ -44,6 +45,12 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
       <label>סיסמה {mode === "signup" && <span className="muted small">(לפחות 6 תווים)</span>}</label>
       <PasswordInput required name="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
       {err && <div className="err">{err}</div>}
+      {mode === "signup" && (
+        <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400, marginTop: 10, cursor: "pointer" }}>
+          <input type="checkbox" checked={mailOk} onChange={(e) => setMailOk(e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
+          <span>אפשר לשלוח לי מדי פעם מייל קצר: תזכורת או עדכון חשוב. בלי ניוזלטר ובלי עדכונים קבועים, ואפשר להסיר בכל רגע.</span>
+        </label>
+      )}
       <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy}>
         {busy ? <span className="spin" /> : mode === "signup" ? "יוצרים משתמש ומתחילים" : "התחברות"}
       </button>

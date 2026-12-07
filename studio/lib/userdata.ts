@@ -55,6 +55,7 @@ export async function userReport(id: string) {
     cards, jobs, library: { shared, likes, reports, requests },
     family: await (await import("./family")).familyOf(id).then((f) => f && { role: f.me, owner: f.ownerName, members: f.members.map((m) => m.name) }).catch(() => null),
     siteRole: (await import("./track")).roleOf(u.email),
+    emails: await one("select email_ok as \"agreedToEmails\", email_ok_at as \"agreedOrChangedAt\", email_unsub as \"askedToStop\" from users where id=$1", [id]).then(async (e) => ({ ...e, sent: await q("select kind, ts from email_log where user_id=$1", [id]) })),
     studioLevel: await (await import("./levels")).userLevel(id).then((l) => ({ level: l.name, points: l.score, sharedToLibrary: l.shares, stars: l.stars })).catch(() => null),
     homeCardsDismissed: await q("select key, at from feed_dismiss where user_id=$1 order by at desc", [id]),
     messagesFromAdmin: await q("select kind, text, entry_title, created_at, read_at from user_msgs where user_id=$1 order by created_at desc", [id]),

@@ -11,6 +11,7 @@ const HE: Sec[] = [
     ["רק תוכן שמותר לכם", "השתמשו רק בתוכן שיש לכם זכות להשתמש בו: פודקאסטים וסיפורים ציבוריים, תוכן שיצרתם בעצמכם, או קבצים שרכשתם לשימוש אישי."],
     ["בספרייה, רק תוכן חופשי לשיתוף", "בספרייה משתפים רק תוכן ציבורי שמותר להפיץ, או תוכן שלכם. אסור לשתף מוזיקה מסחרית, ספרי שמע בתשלום, תוכן מיוטיוב או הקלטות אישיות של ילדים."],
     ["מתאים לילדים", "תוכן בספרייה צריך להתאים לילדים: בלי אלימות קשה, תוכן מיני, שנאה או פרסום."],
+    ["כרטיס בספרייה הוא ציבורי", "לכל כרטיס בספרייה יש עמוד שכל אחד יכול לפתוח, גם בלי משתמש, ומנועי חיפוש עשויים להציג אותו. השם, התיאור, הכריכה ושמות הרצועות גלויים בו, בלי השם והמייל שלכם."],
   ] },
   { h: "שימוש הוגן", p: ["כדי שהשירות יישאר חינמי לכולם יש מגבלות שימוש יומיות (למשל מספר כרטיסים ושיתופים ביום). אסור לנסות לעקוף את המגבלות, לפרוץ, להעמיס על האתר או להשתמש בו באופן אוטומטי."] },
   { h: "דיווחים והסרה", p: ["אפשר לדווח על כרטיס בספרייה. כרטיס שמקבל כמה דיווחים מוסתר עד בדיקה. מי שמפעיל את האתר רשאי להסיר תוכן, להגביל או לחסום משתמש שמפר את התנאים, ולמחוק חשבונות שאינם בשימוש. בעלי זכויות שמצאו תוכן שלהם בספרייה מוזמנים לכתוב ל-" + MAIL + ", והתוכן יוסר."] },
@@ -25,6 +26,7 @@ const EN: Sec[] = [
     ["Only content you may use", "public podcasts and stories, content you made yourself, or files you bought for personal use."],
     ["In the library, only content free to share", "public content that may be passed on, or your own. Don't share commercial music, paid audiobooks, YouTube content or personal recordings of children."],
     ["Suitable for children", "library content must suit children: no graphic violence, sexual content, hate or advertising."],
+    ["A library card is public", "every library card has a page anyone can open, even without an account, and search engines may show it. Its name, description, cover and track names are visible there, without your name or email."],
   ] },
   { h: "Fair use", p: ["To keep the service free for everyone there are daily limits (for example how many cards and shares a day). Don't try to get around the limits, break in, overload the site or use it automatically."] },
   { h: "Reports and removal", p: [`You can report a library card; a card with several reports is hidden until checked. Whoever runs the site may remove content, limit or block a user who breaks these terms, and delete unused accounts. Rights holders who find their content in the library may write to ${MAIL}, and it will be removed.`] },
@@ -36,6 +38,6 @@ const EN: Sec[] = [
 export default async function Terms() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Terms of use" updated="Last updated: 2 December 2026" intro="The rules for using Yoto Studio, in short and plain words." secs={EN} />
-    : <Legal lang="he" title="תנאי שימוש" updated="עודכן לאחרונה: 2 בדצמבר 2026" intro="הכללים לשימוש ב-Yoto Studio, בקצרה ובמילים פשוטות." secs={HE} />}</>);
+    ? <Legal lang="en" title="Terms of use" updated="Last updated: 7 December 2026" intro="The rules for using Yoto Studio, in short and plain words." secs={EN} />
+    : <Legal lang="he" title="תנאי שימוש" updated="עודכן לאחרונה: 7 בדצמבר 2026" intro="הכללים לשימוש ב-Yoto Studio, בקצרה ובמילים פשוטות." secs={HE} />}</>);
 }
