@@ -1,6 +1,6 @@
 /**
  * One-off work on the owner's own Yoto cards, queued in settings('owner_cards_fix') as JSON:
- * [{ cardId, cover?: base64 PNG, firstTitle?: string, dropFirst?: boolean }]
+ * [{ cardId, cover?: a PNG's path on this site (e.g. /owner-cover-x.png), firstTitle?: string, dropFirst?: boolean }]
  * Run from the background watch; the result goes to settings('owner_cards_fix_result'). Touches no one else's account.
  */
 import { one, q } from "./db";
@@ -27,7 +27,11 @@ export async function runOwnerFix() {
       chapters.forEach((c, i) => { const key = String(i + 1).padStart(2, "0"); c.key = key; c.overlayLabel = String(i + 1);
         (c.tracks || []).forEach((t: any) => { t.key = key; t.overlayLabel = String(i + 1); }); });
       const metadata = { ...(card.metadata || {}) };
-      if (f.cover) metadata.cover = { imageL: await yoto.uploadCover(owner.id, Buffer.from(f.cover, "base64")) };
+      if (f.cover) {
+        const r = await fetch(new URL(f.cover, process.env.APP_URL || "https://stud-yo.vercel.app"));
+        if (!r.ok) throw new Error(`cover ${f.cover} → ${r.status}`);
+        metadata.cover = { imageL: await yoto.uploadCover(owner.id, Buffer.from(await r.arrayBuffer())) };
+      }
       await yoto.postContent(owner.id, { cardId: card.cardId, title: card.title, content: { ...(card.content || {}), chapters }, metadata });
       log.push(`${f.cardId} (${card.title}): ok, ${chapters.length} tracks`);
     } catch (e: any) { log.push(`${f.cardId}: ${String(e?.message || e).slice(0, 200)}`); }
