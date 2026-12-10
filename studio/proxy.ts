@@ -6,7 +6,7 @@ const NEW = "stud-yo.vercel.app";
 
 // what keeps working while the site is in maintenance: signing in, files, calls the site makes to itself and scheduled jobs
 // (those check their own secret), the visit beacon (it runs the background work), audio of personal cards, podcast feeds
-const OPEN = /^\/(_next\/|api\/(auth\/|t$|cron\/|feed|personal\/[^/]+\/a\/|yoto\/callback)|favicon|icon|apple-icon|manifest|robots\.txt|sw\.js|[\w-]+\.(png|svg|ico|webmanifest|js|css|woff2?)$)/;
+const OPEN = /^\/(\.well-known\/|_next\/|api\/(auth\/|t$|cron\/|feed|personal\/[^/]+\/a\/|yoto\/callback)|favicon|icon|apple-icon|manifest|robots\.txt|sw\.js|[\w-]+\.(png|svg|ico|webmanifest|js|css|woff2?)$)/;
 
 async function closedFor(req: NextRequest): Promise<boolean> {
   const p = req.nextUrl.pathname;
@@ -29,6 +29,8 @@ async function closedFor(req: NextRequest): Promise<boolean> {
 
 export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase();
+  // the Android app's proof that this site owns it (Digital Asset Links), answered by /api/assetlinks
+  if (req.nextUrl.pathname === "/.well-known/assetlinks.json") return NextResponse.rewrite(new URL("/api/assetlinks", req.url));
   if (!OLD.has(host)) {
     if (await closedFor(req)) {
       const { MAINTENANCE_HTML } = await import("./lib/maintenance");
