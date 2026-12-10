@@ -75,6 +75,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         <h1>אדמין 🔒</h1>
         <p className="row" style={{ gap: 8, flexWrap: "wrap", margin: "6px 0 10px" }}>
           <a className="btn ghost small" href="/admin/cards"><Ico n="chest" />כל הכרטיסים של המשתמשים</a>
+          <a className="btn ghost small" href="/admin/poll"><Ico n="chat" />תוצאות הסקר</a>
           <a className="btn ghost small" href="https://myoto-git-staging-vizfluence.vercel.app" target="_blank" rel="noreferrer"><Ico n="flask" />סביבת הבדיקות</a>
           <a className="btn ghost small" href="https://vercel.com/vizfluence/myoto/deployments" target="_blank" rel="noreferrer"><Ico n="up" />פרסום לאתר החי (Vercel)</a>
         </p>

@@ -12,6 +12,7 @@ import OwnShareAsk from "./OwnShareAsk";
 import PersonalSoon from "./PersonalSoon";
 import SupportAsk from "./SupportAsk";
 import { ask } from "./Dialog";
+import PollCard from "./PollCard";
 
 type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
@@ -98,6 +99,7 @@ export default function HomeView() {
       )}
 
       <OldAppNotice />
+      <PollCard />
       {me.yoto && firstDone && !!me.yotoWaiting && (
         <div className="panel yoffer"><Ico n="refresh" size={34} /><p><b>{me.yotoWaiting === 1 ? "יש לכם כרטיס אחד באפליקציית Yoto שעוד לא כאן." : `יש לכם ${me.yotoWaiting} כרטיסים באפליקציית Yoto שעוד לא כאן.`}</b> מייבאים אותם ועורכים מכאן: שמות, אייקונים, סדר ורצועות.</p><button className="btn primary" onClick={() => setImp(true)}>לייבא</button></div>
       )}

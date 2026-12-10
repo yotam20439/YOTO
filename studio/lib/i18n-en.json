@@ -1096,5 +1096,12 @@
 "לא הצלחנו להחזיר את הכרטיס": "We couldn't put the card back",
 "הכרטיס מוסתר מהספרייה. רק אתה רואה אותו, והוא עובד כרגיל.": "This card is hidden from the library. Only you can see it, and it works as usual.",
 "מוסתר": "Hidden",
-"רק אתה רואה אותו. לכל השאר הוא לא בספרייה.": "Only you can see it. For everyone else it's not in the library."
+"רק אתה רואה אותו. לכל השאר הוא לא בספרייה.": "Only you can see it. For everyone else it's not in the library.",
+"אנחנו חושבים לייצר אפליקציה. באיזו צורה אתם משתמשים היום באתר?": "We're thinking of making an app. How do you use the site today?",
+"אייפון": "iPhone",
+"אנדרואיד": "Android",
+"דסקטופ": "Desktop",
+"שאלה קצרה": "A quick question",
+"תודה! זה עוזר לנו להחליט איך לבנות את האפליקציה.": "Thanks! This helps us decide how to build the app.",
+"לשנות": "Change"
 }

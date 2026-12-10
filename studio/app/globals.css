@@ -778,3 +778,18 @@ label.chk input { width: auto; }
 .rflags { background: #fff4f4; border: 2px solid #e63c3c; border-radius: 12px; padding: 6px 8px; margin: 0 0 8px; text-align: start; }
 .rflag { margin: 2px 0; font-weight: 700; color: #9c1a1a; }
 .rflag.low { color: #8a6a00; font-weight: 600; }
+
+/* the home page poll (components/PollCard.tsx) */
+.pollcard { position: relative; text-align: center; border-color: var(--brand); box-shadow: 5px 5px 0 var(--brand); }
+.pollcard .x { position: absolute; top: 10px; left: 10px; border: 2px solid var(--line); background: #fff; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-weight: 800; }
+.pollkick { margin: 0 0 4px; font-weight: 800; color: var(--brand); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.pollcard h3 { margin: 0 0 14px; padding: 0 28px; line-height: 1.4; }
+.pollopts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 520px; margin: 0 auto; }
+.pollopt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; background: #fff; border: 3px solid var(--line); border-radius: 18px; box-shadow: 3px 3px 0 var(--line); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; transition: transform .12s ease; }
+.pollopt:hover:not(:disabled) { transform: translateY(-2px); }
+.pollopt.on { background: #fff1c2; }
+.pollopt:disabled { opacity: .7; cursor: default; }
+.polldone p { margin: 4px 0; }
+.pollres { display: grid; gap: 10px; max-width: 560px; }
+.pollres .bar { height: 22px; background: #f3ecdf; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+.pollres .bar i { display: block; height: 100%; background: var(--brand); }
