@@ -62,7 +62,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
           <p style={{ margin: "0 0 8px" }}>אם חיברתם את האתר לחשבון ה-Yoto שלכם, נכנסים דרכו ובוחרים סיסמה חדשה.</p>
           <a className="btn primary small" href="/api/yoto/recover"><Ico n="key" />כניסה עם חשבון ה-Yoto</a>
           <p style={{ margin: "10px 0 4px" }}><b>לא חיברתם Yoto, או שאתם בחשבון משפחתי?</b> כתבו את המייל שלכם, ונשלח לכם קישור לבחירת סיסמה חדשה.</p>
-          {helpSent ? <p className="okbox" style={{ margin: 0 }}><Ico n="check" />קיבלנו. קישור לאיפוס יישלח אליכם בהקדם, במייל או בוואטסאפ.</p> : (
+          {helpSent ? <p className="okbox" style={{ margin: 0 }}><Ico n="check" />אם המייל רשום אצלנו, שלחנו אליו קישור לבחירת סיסמה חדשה. כדאי לבדוק גם בתיקיית הספאם.</p> : (
             <div className="row" style={{ gap: 6 }}>
               <input type="email" dir="ltr" placeholder="המייל שלכם" value={helpMail || email} onChange={(e) => setHelpMail(e.target.value)} style={{ flex: 1 }} />
               <button type="button" className="btn ghost small" onClick={async () => { await fetch("/api/auth/reset-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: helpMail || email }) }).catch(() => {}); setHelpSent(true); }}>לבקש קישור</button>

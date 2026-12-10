@@ -175,3 +175,32 @@ export async function sendTest(userId: string) {
   const { html, text } = render(lang, m, unsubUrl);
   await send(u, `[בדיקה] ${subject}`, html, text, unsubUrl);
 }
+
+/**
+ * "Forgot password": the reset link goes straight to the account's own address (the person asked for it).
+ * The link works for 48 hours and only once (lib/auth makeResetLink). Returns whether it was sent.
+ */
+export async function sendReset(userId: string): Promise<boolean> {
+  if (!mailReady() || (await import("./env")).IS_STAGING) return false;
+  const u = await one("select id, name, email, lang from users where id=$1 and not blocked", [userId]);
+  if (!u?.email) return false;
+  const { makeResetLink } = await import("./auth");
+  const link = `${base()}/reset/link/${await makeResetLink(u.id)}`;
+  const he = u.lang !== "en";
+  const name = String(u.name || "").trim();
+  const m: Mail = he ? {
+    hello: name ? `שלום ${name},` : "שלום,",
+    intro: "ביקשתם לאפס את הסיסמה שלכם ב-Yoto Studio. לוחצים על הכפתור ובוחרים סיסמה חדשה. הקישור פעיל 48 שעות, לשימוש אחד. אם לא ביקשתם, אפשר פשוט להתעלם מהמייל הזה.",
+    cta: ["לבחירת סיסמה חדשה", link],
+    unsub: "קיבלתם את המייל כי ביקשתם לאפס סיסמה באתר.",
+  } : {
+    hello: name ? `Hi ${name},` : "Hi,",
+    intro: "You asked to reset your Yoto Studio password. Tap the button and choose a new one. The link works for 48 hours, once. If you didn't ask for this, just ignore this email.",
+    cta: ["Choose a new password", link],
+    unsub: "You got this email because you asked to reset your password on the site.",
+  };
+  const unsubUrl = await mailLink(u.id, "unsub");
+  const { html, text } = render(he ? "he" : "en", m, unsubUrl);
+  await send(u, he ? "איפוס סיסמה ל-Yoto Studio" : "Reset your Yoto Studio password", html, text, unsubUrl);
+  return true;
+}
