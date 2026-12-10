@@ -54,9 +54,9 @@ export default async function PodcastPage({ params }: { params: Promise<{ slug: 
         <h2 style={{ textAlign: "center", marginTop: 28 }}>הכרטיסים של הפודקאסט</h2>
         <p className="muted small" style={{ textAlign: "center", marginTop: 0 }}>בוחרים כרטיס ומוסיפים אותו לנגן ה-Yoto בלחיצה, בחינם.</p>
         {list.length ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 16, marginTop: 12 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 12 }}>
             {list.map((c) => (
-              <a key={c.id} href={`/c/${c.id}?from=podcast`} className="panel" style={{ textAlign: "center", padding: 10, margin: 0, textDecoration: "none", color: "inherit" }}>
+              <a key={c.id} href={`/c/${c.id}?from=podcast`} className="panel" style={{ textAlign: "center", padding: 10, margin: 0, textDecoration: "none", color: "inherit", width: "min(200px, calc(50% - 8px))", boxSizing: "border-box" }}>
                 <img src={`/api/img/library/${c.id}?v=${c.v}`} alt={c.title} style={{ width: "100%", borderRadius: 10, aspectRatio: "638 / 1011", objectFit: "cover" }} />
                 <b style={{ display: "block", marginTop: 8 }} translate="no">{c.title}</b>
                 <span className="muted small">{c.n ? `${c.n} פרקים` : ""}</span>
