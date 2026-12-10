@@ -268,7 +268,13 @@ export async function myIcons(userId: string): Promise<Map<string, string>> {
 
 /** Fresh, signed, playable URLs for every track of a card the user owns (they expire, so ask right before use). */
 export async function playableTracks(userId: string, cardId: string): Promise<{ title: string; url: string; duration: number; icon?: string }[]> {
-  const c = (await api(userId, `/content/${encodeURIComponent(cardId)}?playable=true`)).card || {};
+  let c: any;
+  try { c = (await api(userId, `/content/${encodeURIComponent(cardId)}?playable=true`)).card || {}; }
+  catch (e: any) {
+    // a card someone shared with the user isn't theirs to read through /content (403); /card gives its playable tracks
+    if (!/→ 403/.test(String(e?.message))) throw e;
+    c = (await api(userId, `/card/${encodeURIComponent(cardId)}`)).card || {};
+  }
   const out: { title: string; url: string; duration: number; icon?: string }[] = [];
   for (const ch of c.content?.chapters || []) for (const t of ch.tracks || []) {
     out.push({ title: ch.title || t.title || "", url: String(t.trackUrl || ""), duration: Number(t.duration || 0), icon: ch.display?.icon16x16 || t.display?.icon16x16 });
