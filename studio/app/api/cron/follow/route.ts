@@ -49,6 +49,8 @@ async function run(req: Request) {
   await (await import("@/lib/studio")).publishDue(origin).catch((e) => console.error("publish due", e));
   // recordings nobody used, old recording links, and a fresh encrypted copy of the database
   await (await import("@/lib/invites")).cleanupInvites().catch((e) => console.error("invites cleanup", e));
+  // the daily copyright look over every card; new suspects go into the admin summary
+  await (await import("@/lib/rights")).scanRights().catch((e) => console.error("rights scan", e));
   await (await import("@/lib/backup")).dailyBackup();
   after(() => track("follow_round", { visitor: null, meta: { checked, added } }));
   return json({ checked, added });

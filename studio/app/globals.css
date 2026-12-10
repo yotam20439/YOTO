@@ -771,3 +771,10 @@ label.chk input { width: auto; }
 .blockbtn { background: #fff; color: #b0123f; border: 2px solid #b0123f; box-shadow: 2px 2px 0 #b0123f; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
 .blockbtn.on { background: #b0123f; color: #fff; }
 .blockbtn:disabled { opacity: .6; }
+
+/* the cover ribbon ("✨ חדש") belongs to the front: hidden while the card is turned, so it never shows mirrored */
+.flip .coverbadge { backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: opacity .15s linear .1s; }
+.flip.on .coverbadge { opacity: 0; transition-delay: 0s; }
+.rflags { background: #fff4f4; border: 2px solid #e63c3c; border-radius: 12px; padding: 6px 8px; margin: 0 0 8px; text-align: start; }
+.rflag { margin: 2px 0; font-weight: 700; color: #9c1a1a; }
+.rflag.low { color: #8a6a00; font-weight: 600; }

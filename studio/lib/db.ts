@@ -158,6 +158,8 @@ const SCHEMA = [
   `alter table library add column if not exists series_id text`,
   // 'hide': hidden by its owner (or the admin) with the hide button, and can be shown again; any other hiding leaves it null
   `alter table library add column if not exists hidden_by text`,
+  // the daily copyright look over all cards (lib/rights.ts): one row per card and reason; status 'ok' once the admin cleared it
+  `create table if not exists rights_flags (card_id text not null, rule text not null, level text not null, detail text not null default '', status text not null default 'new', at timestamptz not null default now(), seen_at timestamptz not null default now(), primary key (card_id, rule))`,
   `create table if not exists backups (id text primary key, pathname text not null, bytes bigint not null, rows jsonb not null,
      created_at timestamptz default now(), checked_at timestamptz, check_ok boolean, check_note text)`,
   // a mix: one card made of tracks picked from the user's other cards (private: never offered to the library)
