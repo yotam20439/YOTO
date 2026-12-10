@@ -14,7 +14,7 @@ const HE: Sec[] = [
     ["כרטיס בספרייה הוא ציבורי", "לכל כרטיס בספרייה יש עמוד שכל אחד יכול לפתוח, גם בלי משתמש, ומנועי חיפוש עשויים להציג אותו. השם, התיאור, הכריכה ושמות הרצועות גלויים בו, בלי השם והמייל שלכם."],
   ] },
   { h: "שימוש הוגן", p: ["כדי שהשירות יישאר חינמי לכולם יש מגבלות שימוש יומיות (למשל מספר כרטיסים ושיתופים ביום). אסור לנסות לעקוף את המגבלות, לפרוץ, להעמיס על האתר או להשתמש בו באופן אוטומטי."] },
-  { h: "דיווחים והסרה", p: ["אפשר לדווח על כרטיס בספרייה. כרטיס שמקבל כמה דיווחים מוסתר עד בדיקה. מי שמפעיל את האתר רשאי להסיר תוכן, להגביל או לחסום משתמש שמפר את התנאים, ולמחוק חשבונות שאינם בשימוש. בעלי זכויות שמצאו תוכן שלהם בספרייה מוזמנים לכתוב ל-" + MAIL + ", והתוכן יוסר."] },
+  { h: "דיווחים והסרה", p: ["אפשר לדווח על כרטיס בספרייה. כרטיס שמקבל כמה דיווחים מוסתר עד בדיקה. מי שמפעיל את האתר רשאי להסיר תוכן, להגביל או לחסום משתמש שמפר את התנאים, ולמחוק חשבונות שאינם בשימוש. בעלי זכויות שמצאו תוכן שלהם בספרייה מוזמנים לכתוב ל-" + MAIL + ", והתוכן יוסר.", "מנהל האתר יכול לראות כל כרטיס שנוצר באתר, גם כרטיסים שלא שותפו בספרייה. במידה ומתקבלת בקשה להסיר כרטיס עקב הפרת זכויות יוצרים, האתר שומר לעצמו את הזכות להסיר את הכרטיס מהספרייה ומחשבונות המשתמשים במידת הצורך, כולל מחשבון ה-Yoto."] },
   { h: "האחריות שלכם ושלנו", p: ["השימוש באתר הוא באחריות המשתמש בלבד. לאתר, לבעליו או למי מטעמו אין כל אחריות לאופן השימוש בו, לרבות לתוכן שמשתמשים מוסיפים לכרטיסים, מעלים או משתפים.", "אתם אחראים לתוכן שאתם מוסיפים ומשתפים, ולחשבון ה-Yoto שלכם אצל Yoto Limited. אנחנו לא אחראים לתוכן של אתרים אחרים, לנזק שנגרם משימוש בשירות או מהפסקה שלו, או לאובדן כרטיסים ונתונים, ככל שהדין מתיר. כדאי לשמור עותק של קבצים חשובים."] },
   { h: "כרטיס אישי ותמיכה באתר", li: [
     ["כרטיס אישי (פיילוט)", "הכרטיס האישי ניתן בחינם, רק למשפחות שהזמנו (למשל כתודה על תרומה לקהילה). הבחירה את מי להזמין היא שלנו. נשתדל להכין כל בקשה תוך כמה ימים, אבל אין התחייבות לזמן, ואנחנו רשאים לא להכין בקשה. הסיפור נכתב בשבילכם לשימוש אישי ומשפחתי, ולא נכנס לספרייה."],
@@ -33,7 +33,7 @@ const EN: Sec[] = [
     ["A library card is public", "every library card has a page anyone can open, even without an account, and search engines may show it. Its name, description, cover and track names are visible there, without your name or email."],
   ] },
   { h: "Fair use", p: ["To keep the service free for everyone there are daily limits (for example how many cards and shares a day). Don't try to get around the limits, break in, overload the site or use it automatically."] },
-  { h: "Reports and removal", p: [`You can report a library card; a card with several reports is hidden until checked. Whoever runs the site may remove content, limit or block a user who breaks these terms, and delete unused accounts. Rights holders who find their content in the library may write to ${MAIL}, and it will be removed.`] },
+  { h: "Reports and removal", p: [`You can report a library card; a card with several reports is hidden until checked. Whoever runs the site may remove content, limit or block a user who breaks these terms, and delete unused accounts. Rights holders who find their content in the library may write to ${MAIL}, and it will be removed.`, "The site's administrator can see every card created on the site, including cards that weren't shared in the library. If a request is received to remove a card because of a copyright infringement, the site reserves the right to remove the card from the library and from users' accounts as needed, including from their Yoto account."] },
   { h: "Responsibility", p: ["Use of the site is at the user's sole responsibility. The site, its owner and anyone acting on their behalf bear no responsibility for how it is used, including for content that users add to cards, upload or share.", "You're responsible for the content you add and share, and for your account with Yoto Limited. As far as the law allows, we're not responsible for other sites' content, for damage from using the service or from it stopping, or for lost cards and data. Keep a copy of important files."] },
   { h: "Personal cards and supporting the site", li: [
     ["Personal card (pilot)", "the personal card is free, and only for families we invite (for example as a thank-you for giving to the community). Who to invite is our choice. We try to make each request within a few days, but there's no promised time, and we may decline a request. The story is written for you, for personal and family use, and never goes to the library."],
@@ -46,6 +46,6 @@ const EN: Sec[] = [
 export default async function Terms() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Terms of use" updated="Last updated: 7 December 2026" intro="The rules for using Yoto Studio, in short and plain words." secs={EN} />
-    : <Legal lang="he" title="תנאי שימוש" updated="עודכן לאחרונה: 7 בדצמבר 2026" intro="הכללים לשימוש ב-Yoto Studio, בקצרה ובמילים פשוטות." secs={HE} />}</>);
+    ? <Legal lang="en" title="Terms of use" updated="Last updated: 10 December 2026" intro="The rules for using Yoto Studio, in short and plain words." secs={EN} />
+    : <Legal lang="he" title="תנאי שימוש" updated="עודכן לאחרונה: 10 בדצמבר 2026" intro="הכללים לשימוש ב-Yoto Studio, בקצרה ובמילים פשוטות." secs={HE} />}</>);
 }
