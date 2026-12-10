@@ -10,6 +10,7 @@ import Pager from "@/components/Pager";
 import LiveNow from "@/components/LiveNow";
 import BlockBtn from "@/components/BlockBtn";
 import HealthPanel from "@/components/HealthPanel";
+import CpuPanel from "@/components/CpuPanel";
 import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
 import Ico, { IcoText } from "@/components/Ico";
@@ -108,6 +109,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             );
           })()}
         </div>
+            <CpuPanel />
             <LiveNow />
             <div className="grid2">
 <div className="panel">

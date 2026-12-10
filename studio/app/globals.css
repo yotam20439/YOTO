@@ -801,3 +801,5 @@ label.chk input { width: auto; }
 .loader .lline { animation: lline .35s ease-out; }
 @keyframes lline { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .loader .lline { animation: none; } }
+.cpudays { display: flex; align-items: flex-end; gap: 3px; height: 64px; border-bottom: 2px solid var(--line); padding-bottom: 2px; }
+.cpudays i { flex: 1; max-width: 22px; background: var(--brand); border-radius: 4px 4px 0 0; }

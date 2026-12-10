@@ -1,5 +1,11 @@
 /** Server errors reach the admin's phone (at most one per kind of error per hour). */
-export async function register() {}
+export async function register() {
+  // the CPU meter (lib/cpu.ts): writes this instance's processor time once a minute while it's working
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { flushCpu } = await import("./lib/cpu");
+  await flushCpu();
+  setInterval(() => { flushCpu().catch(() => {}); }, 60_000).unref?.();
+}
 
 export async function onRequestError(err: unknown, request: { path: string }) {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;

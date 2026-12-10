@@ -251,6 +251,10 @@ export type CoverOpts = { theme?: string; photo?: Buffer | null; iconRefs?: stri
 
 /** 638x1011 cover: background (theme or the user's photo), title, and up to 9 of the card's icons. */
 export async function coverPng(title: string, subtitle: string, icons: string[], context = "", opts: CoverOpts = {}): Promise<Buffer> {
+  const { measure } = await import("./cpu");
+  return measure("cover", () => drawCover(title, subtitle, icons, context, opts));
+}
+async function drawCover(title: string, subtitle: string, icons: string[], context = "", opts: CoverOpts = {}): Promise<Buffer> {
   const themeId = opts.theme && THEMES[opts.theme] ? opts.theme : pickTheme(context + " " + title);
   const th = THEMES[themeId];
   const W = 160, H = 253;

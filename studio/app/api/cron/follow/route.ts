@@ -11,6 +11,12 @@ export const maxDuration = 300;
 
 /** Daily (Vercel Cron): new episodes for every card that follows a podcast. */
 export async function GET(req: Request) {
+  const { measure, flushCpu } = await import("@/lib/cpu");
+  try { return await measure("daily", () => daily(req)); }
+  finally { await flushCpu().catch(() => {}); }
+}
+
+async function daily(req: Request) {
   const auth = req.headers.get("authorization") || "";
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || req.headers.get("x-internal") === internalSecret();
   if (!ok) return fail("forbidden", 403);
