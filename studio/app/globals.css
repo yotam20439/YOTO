@@ -754,3 +754,7 @@ label.chk input { width: auto; }
 .podstrip .podtext b { font-size: 20px; }
 .podstrip .btn { flex: none; }
 @media (max-width: 520px) { .podstrip { flex-wrap: wrap; } .podstrip .btn { width: 100%; justify-content: center; } }
+/* between pages, when the next one takes a moment: the loading radio over the page */
+.navload { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(255, 248, 236, .82); backdrop-filter: blur(2px); animation: navfade .25s ease-out; }
+.navload .loader.page { min-height: 0; }
+@keyframes navfade { from { opacity: 0; } to { opacity: 1; } }

@@ -5,7 +5,7 @@ function Note({ color }: { color: string }) {
   NOTE.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") px.push(<rect key={`${x}${y}`} x={x} y={y} width="1.02" height="1.02" fill={color} />); }));
   return <svg viewBox="0 0 6 7" width="18" height="21" shapeRendering="crispEdges" aria-hidden="true">{px}</svg>;
 }
-export default function Loader({ label = "רגע…", page = true }: { label?: string; page?: boolean }) {
+export default function Loader({ label = "רגע, מכוונים את הרדיו…", page = true }: { label?: string; page?: boolean }) {
   return (
     <div className={`loader${page ? " page" : ""}`} role="status" aria-live="polite">
       <div className="lradio">

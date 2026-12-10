@@ -60,7 +60,7 @@ export async function watch() {
       "מייבאים בלחיצה את הכרטיסים שיצרתם באפליקציית Yoto, ועורכים אותם כאן."]);
   // once: cards others shared with you in Yoto can come in too (a card in the stack, no push)
   if (await one(`insert into kv(k,v) values('post_shared_import',$1) on conflict (k) do nothing returning v`, [now]))
-    await q("insert into posts(title, body, icon, url) values($1,$2,'refresh','/home?yimport=1')", ["חדש: כרטיסים ששותפו איתכם ב-Yoto",
+    await q("insert into posts(title, body, icon, url) values($1,$2,'refresh','/guide/shared-cards')", ["חדש: כרטיסים ששותפו איתכם ב-Yoto",
       "בסנכרון מ-Yoto אפשר עכשיו לבחור גם כרטיסים שאחרים שיתפו איתכם, להעתיק אותם לחשבון שלכם ולערוך אותם כאן."]);
   // once: links to our own series feeds now carry a signature (no download from outside); cards that follow one get the new link
   if (await one(`insert into kv(k,v) values('feeds_signed',$1) on conflict (k) do nothing returning v`, [now])) {
