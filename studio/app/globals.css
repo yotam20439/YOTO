@@ -756,7 +756,7 @@ label.chk input { width: auto; }
 @media (max-width: 520px) { .podstrip { flex-wrap: wrap; } .podstrip .btn { width: 100%; justify-content: center; } }
 /* between pages, when the next one takes a moment: the loading radio over the page */
 .navload { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(255, 248, 236, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: navfade .15s ease-out; }
-.navload .loader { background: #fffdf5; border: 3px solid var(--line); border-radius: 22px; box-shadow: 5px 5px 0 var(--line); padding: 18px 26px 12px; }
+.navload .lline { font-weight: 700; color: var(--ink); }
 .navload .loader.page { min-height: 0; }
 @keyframes navfade { from { opacity: 0; } to { opacity: 1; } }
 
