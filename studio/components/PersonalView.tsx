@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
 import Loader from "./Loader";
+import { ask } from "./Dialog";
 
 type R = { id: string; child_name: string; age: string; loves: string; occasion: string; status: string; note: string; job_id: string | null; created_at: string };
 type D = { requests: R[]; invited: boolean; ages: string[]; occasions: string[]; status: Record<string, string>; yoto: boolean };
@@ -27,7 +28,7 @@ export default function PersonalView() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
   const cancel = async (id: string) => {
-    if (!confirm("לשנות את הפרטים? הבקשה תחזור לטופס.")) return;
+    if (!await ask("לשנות את הפרטים? הבקשה תחזור לטופס.")) return;
     await fetch("/api/personal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cancel: id }) });
     setOk(false); load();
   };

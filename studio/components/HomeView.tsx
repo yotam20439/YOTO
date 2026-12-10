@@ -11,6 +11,7 @@ import MailAsk from "./MailAsk";
 import OwnShareAsk from "./OwnShareAsk";
 import PersonalSoon from "./PersonalSoon";
 import SupportAsk from "./SupportAsk";
+import { ask } from "./Dialog";
 
 type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
@@ -121,7 +122,7 @@ export default function HomeView() {
                   : <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>}
                 <button className="jobx" title="ביטול ההכנה" aria-label="ביטול ההכנה" onClick={async (e) => {
                   e.preventDefault(); e.stopPropagation();
-                  if (!confirm(`לבטל את ההכנה של "${j.title || "כרטיס חדש"}"?`)) return;
+                  if (!await ask(`לבטל את ההכנה של "${j.title || "כרטיס חדש"}"?`)) return;
                   await fetch(`/api/jobs/${j.id}`, { method: "DELETE" });
                   setJobs((l: any) => (l || []).filter((x: any) => x.id !== j.id));
                 }}><Ico n="x" /></button>

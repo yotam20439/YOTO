@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
+import { ask } from "./Dialog";
 
 type R = { id: string; text: string; votes: number; voted: boolean; mine: boolean; by: string; done: { id: string; title: string } | null; at: number };
 type E = { id: string; title: string; hidden?: boolean };
@@ -37,7 +38,7 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
     setPicking(null); setPick(""); load();
   }
   async function remove(r: R) {
-    if (!confirm("למחוק את הבקשה?")) return;
+    if (!await ask("למחוק את הבקשה?", { ok: "מחיקה", danger: true })) return;
     await fetch(`/api/library/requests/${r.id}`, { method: "DELETE" }); load();
   }
   const openCount = (list || []).filter((r) => !r.done).length;

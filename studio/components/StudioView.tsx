@@ -5,6 +5,7 @@ import { TAGS } from "@/lib/tags";
 import { splitScript } from "@/lib/script";
 import Loader from "./Loader";
 import Ico from "./Ico";
+import { ask } from "./Dialog";
 
 type Part = { title: string; text: string };
 type Orig = { id: string; title: string; about: string; ages: string[]; tags: string[]; theme: string | null; voice: string; model: string; status: string; error: string | null; chars: number; entry: string | null;
@@ -118,7 +119,7 @@ function NewOne({ d, left, onDone }: { d: Data; left: number; onDone: () => void
     setF({ ...f, series_id: id, character_id: s?.character_id || f.character_id, ages: s?.ages?.length ? s.ages : f.ages, tags: s?.tags?.length ? s.tags : f.tags });
   }
   async function go() {
-    if (!confirm(`להקריא ${parts.length} חלקים, ${chars.toLocaleString()} תווים? זה ישתמש בערך ב-${chars.toLocaleString()} קרדיטים.`)) return;
+    if (!await ask(`להקריא ${parts.length} חלקים, ${chars.toLocaleString()} תווים? זה ישתמש בערך ב-${chars.toLocaleString()} קרדיטים.`)) return;
     setBusy(true); setMsg("");
     try {
       await post("/api/admin/studio", { ...f, publish_at: fromLocal(f.when) });
@@ -302,7 +303,7 @@ function CharsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
           {msg && <div className="err">{msg}</div>}
           <div className="row" style={{ gap: 8, marginTop: 12 }}>
             <button className="btn primary" onClick={save} disabled={!f.name.trim()}>שמירה</button><button className="btn ghost" onClick={() => setF(null)}>ביטול</button>
-            {f.id && <button className="btn ghost" onClick={async () => { if (!confirm("למחוק את הדמות? ההפקות שלה נשארות.")) return; await fetch(`/api/admin/studio/characters?id=${f.id}`, { method: "DELETE" }); setF(null); onDone(); }}><Ico n="trash" />מחיקה</button>}
+            {f.id && <button className="btn ghost" onClick={async () => { if (!await ask("למחוק את הדמות? ההפקות שלה נשארות.", { ok: "מחיקה", danger: true })) return; await fetch(`/api/admin/studio/characters?id=${f.id}`, { method: "DELETE" }); setF(null); onDone(); }}><Ico n="trash" />מחיקה</button>}
           </div>
         </div>
       )}
@@ -335,7 +336,7 @@ function BedsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
         <div key={b.id} className="row" style={{ justifyContent: "space-between", gap: 8, padding: "6px 0", borderBottom: "1px dashed var(--line)" }}>
           <div><b translate="no">{b.name}</b> <span className="muted small"><Ico n={b.kind === "music" ? "note" : "wave"} />{`${b.kind === "music" ? "מוזיקה" : "גלים"} · ${mins(b.duration)}`}</span></div>
           <div className="row" style={{ gap: 6 }}><audio controls preload="none" src={`/api/admin/studio/beds?play=${b.id}`} style={{ height: 32, maxWidth: 200 }} />
-            <button className="btn ghost small" onClick={async () => { if (!confirm(`למחוק את "${b.name}"?`)) return; await fetch(`/api/admin/studio/beds?id=${b.id}`, { method: "DELETE" }); onDone(); }}><Ico n="trash" /></button></div>
+            <button className="btn ghost small" onClick={async () => { if (!await ask(`למחוק את "${b.name}"?`, { ok: "מחיקה", danger: true })) return; await fetch(`/api/admin/studio/beds?id=${b.id}`, { method: "DELETE" }); onDone(); }}><Ico n="trash" /></button></div>
         </div>
       ))}
       <div style={{ marginTop: 10 }}>
@@ -368,7 +369,7 @@ function OneOrig({ o, d, onChange }: { o: Orig; d: Data; onChange: () => void })
     return ok;
   }
   async function del() {
-    if (!confirm(`למחוק את "${o.title}" ואת ההקראות שלו?${o.entry && !o.series ? " הכרטיס יירד גם מהספרייה." : o.series && o.status === "published" ? " הפרק יירד מהסדרה." : ""}`)) return;
+    if (!await ask(`למחוק את "${o.title}" ואת ההקראות שלו?${o.entry && !o.series ? " הכרטיס יירד גם מהספרייה." : o.series && o.status === "published" ? " הפרק יירד מהסדרה." : ""}`)) return;
     await fetch(`/api/admin/studio/${o.id}`, { method: "DELETE" }); onChange();
   }
   const total = o.mixed?.duration || o.tracks.reduce((a, t) => a + t.duration, 0);

@@ -37,12 +37,11 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <Top name={me.name} />
       <div className="wrap admin" style={{ maxWidth: 900 }}>
         <p className="small"><a href="/admin">← לאדמין</a></p>
-        <h1 translate="no">{p.country && <span title={countryName(p.country)}>{`${flag(p.country)} `}</span>}{p.name}</h1>
+        <h1 translate="no">{p.country && <span title={countryName(p.country)}>{`${flag(p.country)} `}</span>}{p.name}{!isAdmin(p.email) && <>{" "}<BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} /></>}</h1>
         <p className="muted small" dir="ltr" style={{ textAlign: "right" }}>{p.email}</p>
         <div className="row" style={{ gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
           <a className="btn primary" href={`/api/admin/users/${p.id}/export`}>⬇️ להוריד את כל המידע (JSON)</a>
           <CopyText text={text} label="📋 להעתיק את הסיכום" />
-          {!isAdmin(p.email) && <BlockBtn id={p.id} name={p.name} blocked={!!p.blocked} />}
           <ResetLinkButton userId={p.id} name={p.name} email={p.email} />
         </div>
         <p className="muted small">הקובץ מכיל את כל מה שהאתר שומר על המשתמש/ת, ואפשר לשלוח אותו אליו/ה כמו שהוא. סיסמה, מפתחות והרשאות החיבור ל-Yoto לא נכללים בו: הם שמורים מוצפנים או מגובבים, ולא נמסרים לאף אחד.</p>

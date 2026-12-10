@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Ico from "./Ico";
+import { ask as askDlg } from "./Dialog";
 
 type M = { id: string; name: string; email: string; role: string; me: boolean };
 type F = { id: string; ownerId: string; ownerName: string; me: "owner" | "member"; members: M[] } | null;
@@ -27,7 +28,7 @@ export default function FamilyPanel() {
     }, 120);
   }, [d]);
   async function act(body: any, ask?: string) {
-    if (ask && !confirm(ask)) return;
+    if (ask && !await askDlg(ask)) return;
     setMsg("");
     const r = await fetch("/api/family", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));

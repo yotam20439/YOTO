@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Recorder from "./Recorder";
 import Ico from "./Ico";
 import Similar, { type Match } from "./Similar";
+import { ask } from "./Dialog";
 
 type Alt = { kind: "show" | "episode" | "library"; title: string; show?: string; art?: string; link: string; why: string };
 type AltRes = { url: string; title: string; author: string; alts: Alt[] };
@@ -260,7 +261,7 @@ function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) =>
     setMsg("✅ הקישור הועתק. כשתגיע הקלטה, היא תחכה לכם כאן.");
   }
   async function dismiss(r: Rec) {
-    if (!confirm(`למחוק את ההקלטה "${r.title}"?`)) return;
+    if (!await ask(`למחוק את ההקלטה "${r.title}"?`, { ok: "מחיקה", danger: true })) return;
     await fetch(`/api/invites/rec/${r.id}`, { method: "DELETE" });
     setRecs((l) => l.filter((x) => x.id !== r.id));
     setUps((u) => u.filter((x) => x.pathname !== r.pathname));

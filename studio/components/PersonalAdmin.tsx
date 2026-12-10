@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
+import { ask, askText } from "./Dialog";
 
 /** Admin: personal-card requests. Write the story in the studio (don't publish it), then send it from here to the family's Yoto. */
 export default function PersonalAdmin() {
@@ -35,7 +36,7 @@ export default function PersonalAdmin() {
           {d.candidates.map((c: any) => (
             <div key={c.id} className="row between" style={{ gap: 6, padding: "3px 0" }}>
               <span>{c.name} <span className="muted">· {c.shared} כרטיסים בספרייה · {c.adds} הוספות</span></span>
-              <button className="btn ghost small" onClick={() => confirm(`להזמין את ${c.name}?`) && post({ invite: c.email }, `${c.name} הוזמנ/ה`)}>הזמנה</button>
+              <button className="btn ghost small" onClick={async () => await ask(`להזמין את ${c.name}?`) && post({ invite: c.email }, `${c.name} הוזמנ/ה`)}>הזמנה</button>
             </div>
           ))}
         </div>
@@ -50,7 +51,7 @@ export default function PersonalAdmin() {
             <span className="small muted">{r.name} · {new Date(r.created_at).toLocaleDateString("he-IL")} · {r.yoto ? "Yoto מחובר" : "⚠️ Yoto לא מחובר"} · <span className="pill">{({ invited: "הוזמנה, מחכה לפרטים", new: "פרטים התקבלו", making: "בהכנה", sent: "נשלחה", declined: "נדחתה" } as any)[r.status] || r.status}</span></span>
           </div>
           {r.loves && <p className="small" style={{ margin: "4px 0" }}>אוהב/ת: {r.loves}{r.details && <><br />עוד: {r.details}</>}</p>}
-          {r.status === "invited" && <button className="btn ghost small" onClick={() => confirm("לבטל את ההזמנה?") && post({ id: r.id, status: "uninvite" }, "ההזמנה בוטלה")}>ביטול ההזמנה</button>}
+          {r.status === "invited" && <button className="btn ghost small" onClick={async () => await ask("לבטל את ההזמנה?") && post({ id: r.id, status: "uninvite" }, "ההזמנה בוטלה")}>ביטול ההזמנה</button>}
           {(r.status === "new" || r.status === "making") && (
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
               <button className="btn ghost small" onClick={() => { navigator.clipboard?.writeText(brief(r)); setMsg("התקציר הועתק: מדביקים אותו כבסיס לתסריט בסטודיו"); }}><Ico n="memo" />העתקת תקציר</button>
@@ -59,8 +60,8 @@ export default function PersonalAdmin() {
                 <option value="">בחירת הפקה מהסטודיו</option>
                 {d.originals.map((o: any) => <option key={o.id} value={o.id}>{o.title}</option>)}
               </select>
-              <button className="btn primary small" disabled={!pick[r.id]} onClick={() => confirm(`לשלוח את ההפקה ל-Yoto של ${r.name}?`) && post({ id: r.id, deliver: pick[r.id] }, "נשלח! הכרטיס נבנה עכשיו אצל המשפחה")}><Ico n="send" />שליחה למשפחה</button>
-              <button className="btn ghost small" onClick={() => { const note = prompt("הודעה למשפחה (תופיע בעמוד הבקשה):", "לצערנו לא נוכל להכין את הסיפור הפעם."); if (note !== null) post({ id: r.id, status: "declined", note }, "סומן"); }}>לא נוכל</button>
+              <button className="btn primary small" disabled={!pick[r.id]} onClick={async () => await ask(`לשלוח את ההפקה ל-Yoto של ${r.name}?`) && post({ id: r.id, deliver: pick[r.id] }, "נשלח! הכרטיס נבנה עכשיו אצל המשפחה")}><Ico n="send" />שליחה למשפחה</button>
+              <button className="btn ghost small" onClick={async () => { const note = await askText("הודעה למשפחה (תופיע בעמוד הבקשה):", "לצערנו לא נוכל להכין את הסיפור הפעם."); if (note !== null) post({ id: r.id, status: "declined", note }, "סומן"); }}>לא נוכל</button>
             </div>
           )}
         </div>

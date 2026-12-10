@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico, { IcoText } from "./Ico";
+import { tell } from "./Dialog";
 
 const isIOS = () => typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone = () => typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as any).standalone === true);
@@ -87,7 +88,7 @@ export function NotifyMenuItem() {
     })();
   }, []);
   if (!st || st === "on") return null;
-  if (st === "blocked") return <button className="menuitem" role="menuitem" onClick={() => alert(blockedHelp())}><Ico n="bell" />ההתראות חסומות</button>;
+  if (st === "blocked") return <button className="menuitem" role="menuitem" onClick={() => tell(blockedHelp())}><Ico n="bell" />ההתראות חסומות</button>;
   return <button className="menuitem" role="menuitem" disabled={st === "busy"} onClick={async () => { setSt("busy"); const r = await turnOn(); setSt(r === "on" ? "on" : r === "blocked" ? "blocked" : "show"); }}><Ico n="bell" />{st === "busy" ? "מפעילים…" : "הפעלת התראות"}</button>;
 }
 

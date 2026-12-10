@@ -10,6 +10,7 @@ import Requests from "./Requests";
 import WhatsAppShare from "./WhatsAppShare";
 import { NotifyPrompt } from "./AppBits";
 import Ico, { IcoText } from "./Ico";
+import { ask, askText } from "./Dialog";
 
 type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; canShow?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
@@ -62,7 +63,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
     </button>) : null;
   async function report(e: Entry) {
-    const reason = prompt(`מה הבעיה בכרטיס "${e.title}"?\nלמשל: לא מתאים לילדים, זכויות יוצרים, לא עובד`);
+    const reason = await askText(`מה הבעיה בכרטיס "${e.title}"?\nלמשל: לא מתאים לילדים, זכויות יוצרים, לא עובד`);
     if (reason === null) return;
     const r = await fetch(`/api/library/${e.id}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
     const d = await r.json().catch(() => ({}));
@@ -123,7 +124,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   }
   /** Hide a card from the library, or show it again: nothing is deleted, and whoever added it keeps it. */
   async function hide(e: Entry) {
-    if (!confirm(`להסתיר את "${e.title}" מהספרייה? אחרים לא יראו אותו, ומי שכבר הוסיף אותו ישאיר אותו אצלו. אפשר להחזיר אותו בכל רגע.`)) return;
+    if (!await ask(`להסתיר את "${e.title}" מהספרייה? אחרים לא יראו אותו, ומי שכבר הוסיף אותו ישאיר אותו אצלו. אפשר להחזיר אותו בכל רגע.`)) return;
     await fetch(`/api/library/${e.id}`, { method: "DELETE" }); load();
   }
   async function unhide(e: Entry) {
@@ -238,7 +239,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
         {(list || []).some((e) => e.hidden && !e.canShow) && <button className="btn ghost" onClick={async () => {
           const n = (list || []).filter((e) => e.hidden && !e.canShow).length;
-          if (!confirm(`למחוק לצמיתות ${n} כרטיסים מוסתרים מהספרייה?`)) return;
+          if (!await ask(`למחוק לצמיתות ${n} כרטיסים מוסתרים מהספרייה?`, { ok: "מחיקה", danger: true })) return;
           const r = await fetch("/api/library/purge", { method: "POST" }).then((x) => x.json()).catch(() => ({}));
           setErr(`🧹 נמחקו ${r.removed ?? 0} כרטיסים מוסתרים.`); load();
         }}><Ico n="broom" />מחיקת הכרטיסים המוסתרים</button>}</div>}

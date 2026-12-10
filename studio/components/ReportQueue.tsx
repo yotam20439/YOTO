@@ -3,6 +3,7 @@ import { useState } from "react";
 import Ico from "./Ico";
 import MessageBox from "./MessageBox";
 import BlockBtn from "./BlockBtn";
+import { ask, tell } from "./Dialog";
 
 type Rep = { name: string | null; id: string; reason: string | null; at: string };
 type Row = { id: string; title: string; owner: string; owner_name: string | null; owner_blocked: boolean; hidden: boolean; warnings: number; reports: Rep[] };
@@ -14,9 +15,9 @@ export default function ReportQueue({ rows }: { rows: Row[] }) {
   const [warn, setWarn] = useState<string | null>(null);
   const drop = (id: string) => setList((l) => l.filter((x) => x.id !== id));
   async function act(id: string, action: "ok" | "remove") {
-    if (action === "remove" && !confirm("להוריד את הכרטיס מהספרייה?")) return;
+    if (action === "remove" && !await ask("להוריד את הכרטיס מהספרייה?")) return;
     const r = await fetch("/api/admin/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entryId: id, action }) });
-    if (r.ok) drop(id); else alert((await r.json().catch(() => ({}))).error || "משהו השתבש");
+    if (r.ok) drop(id); else tell((await r.json().catch(() => ({}))).error || "משהו השתבש");
   }
   if (!list.length) return <p className="muted small"><Ico n="check" />אין דיווחים שמחכים לבדיקה.</p>;
   return (

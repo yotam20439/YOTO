@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
+import { ask } from "./Dialog";
 
 type Post = { id: number; title: string; body: string | null; icon: string | null; url: string | null; created_at: string; audience_text?: string; in_feed?: boolean };
 type Country = { cc: string; flag: string; name: string; n: number };
@@ -30,7 +31,7 @@ export default function PostsAdmin({ posts, countries }: { posts: Post[]; countr
     if (!f.title.trim()) return setSt("צריך כותרת");
     if (!f.feed && !f.push) return setSt("צריך לבחור לפחות אחד: קלף בעמוד הבית או התראה לטלפון");
     const where = [f.feed && "קלף בעמוד הבית", f.push && `התראה ל-${size?.push ?? "?"} מכשירים`].filter(Boolean).join(" + ");
-    if (!confirm(`לשלוח ל-${size?.users ?? "?"} משתמשים: ${where}?`)) return;
+    if (!await ask(`לשלוח ל-${size?.users ?? "?"} משתמשים: ${where}?`)) return;
     setSt("…");
     const r = await fetch("/api/admin/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, audience }) });
     const d = await r.json().catch(() => ({}));
@@ -40,7 +41,7 @@ export default function PostsAdmin({ posts, countries }: { posts: Post[]; countr
     setSt(f.push ? `נשלח. התראה הגיעה ל-${d.sent} מכשירים.` : "פורסם.");
   }
   async function del(id: number) {
-    if (!confirm("למחוק את הפרסום? הקלף ייעלם מעמוד הבית של כולם (התראה שכבר נשלחה לא חוזרת).")) return;
+    if (!await ask("למחוק את הפרסום? הקלף ייעלם מעמוד הבית של כולם (התראה שכבר נשלחה לא חוזרת).", { ok: "מחיקה", danger: true })) return;
     await fetch("/api/admin/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ delete: id }) });
     setList((l) => l.filter((p) => p.id !== id));
   }

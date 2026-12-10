@@ -10,6 +10,7 @@ import Translate from "@/components/Translate";
 import LangSwitch from "@/components/LangSwitch";
 import { pageLang } from "@/lib/lang";
 import Footer from "@/components/Footer";
+import Dialogs from "@/components/Dialog";
 
 export const metadata: Metadata = {
   title: "Yoto Studio – כרטיסים לנגן בקלות", description: "יוצרים כרטיסי Yoto מפודקאסטים, שירים וסיפורים – עם אייקונים וכריכה",
@@ -30,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Secular+One&display=swap" />
       </head>
-      <body><StagingBar /><Doodles /><Beacon /><SW /><NavLoader />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content">{children}<Footer /></main></body>
+      <body><StagingBar /><Doodles /><Beacon /><SW /><NavLoader /><Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content">{children}<Footer /></main></body>
     </html>
   );
 }

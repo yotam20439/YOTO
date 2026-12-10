@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
+import { ask } from "./Dialog";
 
 /** Owner: close the site for maintenance (everyone else sees a maintenance page), or open it again. */
 export default function MaintenanceAdmin() {
@@ -9,7 +10,7 @@ export default function MaintenanceAdmin() {
   useEffect(() => { fetch("/api/admin/maintenance").then((r) => (r.ok ? r.json() : null)).then((d) => d && setOn(!!d.on)); }, []);
   if (on === null) return null;
   const flip = async () => {
-    if (!on && !confirm("לסגור את האתר לכולם חוץ ממך?")) return;
+    if (!on && !await ask("לסגור את האתר לכולם חוץ ממך?", { ok: "לסגור את האתר", danger: true })) return;
     setBusy(true);
     const r = await fetch("/api/admin/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: !on }) });
     const d = await r.json().catch(() => ({}));

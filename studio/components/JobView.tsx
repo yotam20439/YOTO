@@ -8,6 +8,7 @@ import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
 import Ico from "./Ico";
 import Similar, { type Match } from "./Similar";
+import { ask } from "./Dialog";
 
 /** Library cards like this one, asked once per stage of the job. */
 function JobSimilar({ jobId, where, onSkip, onFound }: { jobId: string; where: "job" | "empty"; onSkip?: () => void; onFound?: (n: number) => void }) {
@@ -252,7 +253,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
 
 /** Cancel a job that hasn't finished. Cards that already reached Yoto stay there. */
 async function cancelJob(id: string, title: string) {
-  if (!confirm(`לבטל את ההכנה של "${title || "כרטיס חדש"}"? כרטיסים שכבר הגיעו ל-Yoto יישארו.`)) return;
+  if (!await ask(`לבטל את ההכנה של "${title || "כרטיס חדש"}"? כרטיסים שכבר הגיעו ל-Yoto יישארו.`)) return;
   await fetch(`/api/jobs/${id}`, { method: "DELETE" });
   location.href = "/home";
 }

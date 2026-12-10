@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Ico from "./Ico";
+import { ask } from "./Dialog";
 
 /** Admin: write to one user. A warning before blocking, or a plain note. Optionally take the reported card out too. */
 export function warningText(name: string, title?: string) {
@@ -9,13 +10,13 @@ export function warningText(name: string, title?: string) {
     : `שלום ${name},\nקיבלנו דיווחים על תוכן ששיתפת, ובדקנו שהם נכונים.\nכדי שהספרייה תישאר בטוחה לכל הילדים, נבקש לשתף רק תוכן שמתאים לילדים ושמותר לך לשתף.\nאם זה יקרה שוב, נצטרך לחסום את החשבון. תודה על ההבנה!`;
 }
 
-export default function MessageBox({ userId, name, entryId, entryTitle, onSent }: { userId: string; name: string; entryId?: string; entryTitle?: string; onSent?: () => void }) {
+export default function MessageBox({ userId, name, entryId, entryTitle, warning, onSent }: { userId: string; name: string; entryId?: string; entryTitle?: string; warning?: string; onSent?: () => void }) {
   const [kind, setKind] = useState<"warning" | "note">("warning");
-  const [text, setText] = useState(warningText(name, entryTitle));
+  const [text, setText] = useState(warning ?? warningText(name, entryTitle));
   const [remove, setRemove] = useState(!!entryId);
   const [st, setSt] = useState<"" | "busy" | "sent" | string>("");
   async function send() {
-    if (!confirm(`לשלוח ל${name}? ${kind === "warning" ? "אזהרה" : "הודעה"}${remove && entryId ? " ולהוריד את הכרטיס מהספרייה" : ""}.`)) return;
+    if (!await ask(`לשלוח ל${name}? ${kind === "warning" ? "אזהרה" : "הודעה"}${remove && entryId ? " ולהוריד את הכרטיס מהספרייה" : ""}.`)) return;
     setSt("busy");
     const r = await fetch("/api/admin/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, text, kind, entryId, remove: remove && !!entryId }) });
     const d = await r.json().catch(() => ({}));
@@ -26,7 +27,7 @@ export default function MessageBox({ userId, name, entryId, entryTitle, onSent }
   return (
     <div className="msgbox">
       <div className="row" style={{ gap: 6 }}>
-        <button className={`agechip${kind === "warning" ? " on" : ""}`} onClick={() => { setKind("warning"); setText(warningText(name, entryTitle)); }}><Ico n="warn" />אזהרה</button>
+        <button className={`agechip${kind === "warning" ? " on" : ""}`} onClick={() => { setKind("warning"); setText(warning ?? warningText(name, entryTitle)); }}><Ico n="warn" />אזהרה</button>
         <button className={`agechip${kind === "note" ? " on" : ""}`} onClick={() => { setKind("note"); setText(`שלום ${name},\n`); }}><Ico n="mail" />הודעה רגילה</button>
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} dir="auto" />
