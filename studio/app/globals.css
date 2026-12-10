@@ -744,3 +744,6 @@ label.chk input { width: auto; }
 .mixrow .icobtn:disabled { opacity: .35; cursor: default; }
 .mixt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .mixgrid { grid-template-columns: 1fr; } .mixout { position: static; order: -1; } }
+/* a podcast's own page: its header sits at the start (right), like the text under it */
+.podhero h1 { margin-inline: 0; }
+.podhero h1::after { margin-inline: 0; }

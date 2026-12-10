@@ -38,7 +38,7 @@ export default async function PodcastPage({ params }: { params: Promise<{ slug: 
     <>
       <Top name={u?.name} />
       <div className="wrap" style={{ maxWidth: 760 }}>
-        <div className="hero" style={{ paddingTop: 10, textAlign: "center" }}>
+        <div className="hero podhero" style={{ paddingTop: 10, textAlign: "start" }}>
           <p className="muted small" style={{ margin: 0 }}><Ico n="mic" />פודקאסט לילדים</p>
           <h1 translate="no" style={{ marginBottom: 4 }}>{p.name}</h1>
           <p className="muted" style={{ marginTop: 0 }}>מאת {p.by}</p>
@@ -51,8 +51,8 @@ export default async function PodcastPage({ params }: { params: Promise<{ slug: 
           <a className="btn primary" href={p.site} target="_blank" rel="noopener"><Ico n="link" />{p.siteLabel}</a>
         </div>
 
-        <h2 style={{ textAlign: "center", marginTop: 28 }}>הכרטיסים של הפודקאסט</h2>
-        <p className="muted small" style={{ textAlign: "center", marginTop: 0 }}>בוחרים כרטיס ומוסיפים אותו לנגן ה-Yoto בלחיצה, בחינם.</p>
+        <h2 style={{ textAlign: "start", marginTop: 28 }}>הכרטיסים של הפודקאסט</h2>
+        <p className="muted small" style={{ textAlign: "start", marginTop: 0 }}>בוחרים כרטיס ומוסיפים אותו לנגן ה-Yoto בלחיצה, בחינם.</p>
         {list.length ? (
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 12 }}>
             {list.map((c) => (
@@ -66,7 +66,7 @@ export default async function PodcastPage({ params }: { params: Promise<{ slug: 
           </div>
         ) : <p className="muted" style={{ textAlign: "center" }}>הכרטיסים יופיעו כאן בקרוב.</p>}
 
-        <p className="muted small" style={{ textAlign: "center", marginTop: 24 }}>
+        <p className="muted small" style={{ textAlign: "start", marginTop: 24 }}>
           הכרטיסים נמצאים גם ב<a href="/library">ספרייה</a>. האתר לא קשור ל-Yoto Limited.
         </p>
       </div>
