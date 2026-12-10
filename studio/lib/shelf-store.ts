@@ -124,7 +124,7 @@ async function saveOne(r: any): Promise<void> {
 
 /** Keeps the shelf under the budget: the least added cards give their copy back (they're then copied from Yoto). */
 export async function trim() {
-  for (const r of await q("select id from library where hidden and stored is not null")) await forget(r.id);
+  for (const r of await q("select id from library where hidden and hidden_by is distinct from 'hide' and stored is not null")) await forget(r.id);
   let used = await usedBytes();
   if (used <= BUDGET) return;
   for (const r of await q("select id, stored_bytes from library where store_state='saved' and not original order by adds asc, created_at desc")) {

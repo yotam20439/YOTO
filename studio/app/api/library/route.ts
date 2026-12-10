@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     const { purgeHidden } = await import("@/lib/library");
     purged = await purgeHidden();
   }
-  const all = await listLibrary(text, admin);
+  const all = await listLibrary(text, admin, u.id);
   // from abroad, in English: only cards in the visitor's language (the admin still sees everything)
   const asAbroad = admin && new URL(req.url).searchParams.get("abroad") === "1";
   const foreign = asAbroad || (!admin && (await hideHebrew()));
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length || (e.hasStored && !e.links?.length) ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
-      hidden: e.hidden, links: admin ? e.links || [] : undefined,
+      hidden: e.hidden, canShow: e.hidden && e.hiddenBy === "hide" && (admin || e.owner === u.id), links: admin ? e.links || [] : undefined,
       ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, fresh: fresh.has(e.id), reports: admin ? e.reports || 0 : undefined,
       preview: !!e.hasStored || !!(e.tracks?.[0]?.url && /^https?:\/\//.test(e.tracks[0].url) && !/youtu/.test(e.tracks[0].url)),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),

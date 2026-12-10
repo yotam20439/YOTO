@@ -156,6 +156,8 @@ const SCHEMA = [
   `alter table originals add column if not exists publish_at bigint`,
   `alter table originals add column if not exists photo text`,
   `alter table library add column if not exists series_id text`,
+  // 'hide': hidden by its owner (or the admin) with the hide button, and can be shown again; any other hiding leaves it null
+  `alter table library add column if not exists hidden_by text`,
   `create table if not exists backups (id text primary key, pathname text not null, bytes bigint not null, rows jsonb not null,
      created_at timestamptz default now(), checked_at timestamptz, check_ok boolean, check_note text)`,
   // a mix: one card made of tracks picked from the user's other cards (private: never offered to the library)

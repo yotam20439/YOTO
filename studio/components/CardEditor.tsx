@@ -46,7 +46,7 @@ export default function CardEditor({ id }: { id: string }) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return setShareMsg(d.error || "נכשל");
     setShare({ ...share!, shared: on ? d.id : null });
-    setShareMsg(on ? "🎉 הכרטיס בספרייה! כל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו." : "הכרטיס הורד מהספרייה.");
+    setShareMsg(on ? "🎉 הכרטיס בספרייה! כל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו." : "הכרטיס הוסתר מהספרייה.");
   }
   async function remove() {
     setBusy(true); setErr("");

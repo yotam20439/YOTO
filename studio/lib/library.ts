@@ -10,7 +10,7 @@ import { isYouTube } from "./sources";
 import { ownerCard, storedOf, forget } from "./shelf-store";
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
-export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; created_at?: string; ages?: string[] | null; tags?: string[] | null; pick?: boolean; original?: boolean; hasStored?: boolean; reports?: number };
+export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; created_at?: string; ages?: string[] | null; tags?: string[] | null; pick?: boolean; original?: boolean; hasStored?: boolean; reports?: number; hiddenBy?: string | null };
 
 /** YouTube content can't go on the shelf: YouTube's terms forbid downloading and redistributing it. */
 export const isYtUrl = (u: string) => /(^|\/\/|\.)(youtube\.com|youtu\.be|music\.youtube\.com)\b/i.test(String(u || ""));
@@ -21,7 +21,7 @@ export const isYtEntry = (r: { tracks?: any; links?: any }) => {
 const NO_YT = "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. את הכרטיס עצמו אפשר להמשיך לשמוע אצלכם.";
 
 const parse = (v: any) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
-const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages), tags: parse(r.tags), pick: !!r.pick, original: !!r.original, hasStored: !!r.has_stored, reports: Number(r.reports || 0),
+const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about || "", theme: r.theme, tracks: parse(r.tracks), links: parse(r.links), preview: parse(r.preview), hidden: !!r.hidden, adds: Number(r.adds || 0), likes: Number(r.likes || 0), owner: r.owner, updated_at: Number(r.updated_at || 0), ages: parse(r.ages), tags: parse(r.tags), pick: !!r.pick, original: !!r.original, hasStored: !!r.has_stored, reports: Number(r.reports || 0), hiddenBy: r.hidden_by || null,
   // needed for the "new" badge (the five newest cards): without it the badge went to arbitrary cards, or none
   created_at: r.created_at ? new Date(r.created_at).toISOString() : undefined });
 
@@ -64,7 +64,7 @@ export async function publishCard(userId: string, cardId: string, about = "", ow
   const id = (await one("select id from library where source_card=$1", [cardId]))?.id || newId("l_");
   await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, source_card, hidden, updated_at)
            values($1,$2,$3,$4,$5,$6,$7,null,$8,false,$9)
-           on conflict (id) do update set title=$3, about=$4, theme=$5, cover_png=$6, tracks=$7, hidden=false, updated_at=$9,
+           on conflict (id) do update set title=$3, about=$4, theme=$5, cover_png=$6, tracks=$7, hidden=false, hidden_by=null, updated_at=$9,
              store_state=case when library.store_state='saving' then library.store_state else 'pending' end`,
     [id, userId, card.title, about.slice(0, 200), theme, cover, JSON.stringify(tracks), cardId, Date.now()]);
   return id;
@@ -82,8 +82,9 @@ export async function publishLinks(userId: string, title: string, about: string,
   return id;
 }
 
-export async function listLibrary(text = "", withHidden = false): Promise<LibEntry[]> {
-  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, created_at, ages, tags, pick, original, (stored is not null and stored::text <> '[]') as has_stored, (select count(*)::int from library_reports r where r.entry_id=library.id) as reports from library ${withHidden ? "" : "where not hidden"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`);
+export async function listLibrary(text = "", withHidden = false, ownerId = ""): Promise<LibEntry[]> {
+  // everyone sees the shown cards; an owner also sees the cards they hid themselves, the admin sees all
+  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, hidden_by, created_at, ages, tags, pick, original, (stored is not null and stored::text <> '[]') as has_stored, (select count(*)::int from library_reports r where r.entry_id=library.id) as reports from library ${withHidden ? "" : "where not hidden or (owner=$1 and hidden_by='hide')"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`, withHidden ? [] : [ownerId]);
   const all = rows.map(row);
   // every word must appear somewhere: the name, the description, a track, or a source site (any case, any order)
   const words = text.toLowerCase().split(/\s+/).map((w) => w.replace(/^["'׳״]+|["'׳״]+$/g, "")).filter(Boolean);
@@ -106,12 +107,18 @@ export async function myLikes(userId: string) {
   return new Set((await q("select entry_id from library_likes where user_id=$1", [userId])).map((r) => r.entry_id as string));
 }
 
-export async function unpublish(entryId: string, userId: string, admin: boolean) {
-  const e = await one("select owner from library where id=$1", [entryId]);
+/**
+ * Hides a card from the library, or shows it again (its owner, or the admin). Hiding keeps everything
+ * (hearts, stored audio, ages and topics), so it comes back as it was. Only a card hidden this way can be shown again:
+ * one hidden after reports, by a block or at the rights holders' request stays hidden.
+ */
+export async function setHidden(entryId: string, userId: string, admin: boolean, hide: boolean) {
+  const e = await one("select owner, hidden, hidden_by from library where id=$1", [entryId]);
   if (!e) return false;
   if (e.owner !== userId && !admin) return false;
-  await q("update library set hidden=true where id=$1", [entryId]);
-  await forget(entryId);
+  if (hide) { if (!e.hidden) await q("update library set hidden=true, hidden_by='hide' where id=$1", [entryId]); return true; }
+  if (e.hidden && e.hidden_by !== "hide") return false;
+  await q("update library set hidden=false, hidden_by=null where id=$1", [entryId]);
   return true;
 }
 
@@ -224,7 +231,7 @@ export async function checkNextLinks(budgetMs = 200_000): Promise<boolean> {
       if (found) break;
     }
     if (!found) {
-      await q("update library set hidden=true, links_error=$2 where id=$1", [r.id, (why || "לא נמצאו קבצי שמע").slice(0, 300)]);
+      await q("update library set hidden=true, hidden_by=null, links_error=$2 where id=$1", [r.id, (why || "לא נמצאו קבצי שמע").slice(0, 300)]);
       const { notifyAdmins } = await import("./push");
       await notifyAdmins({ title: "📚 כרטיס ירד מהספרייה", body: `"${r.title}": הקישור לא נתן קבצי שמע (${why.slice(0, 80)})`, url: "/library", tag: `links-${r.id}` });
     } else {
@@ -396,9 +403,9 @@ export async function importFromYoto(userId: string, links: string[]): Promise<I
   return report;
 }
 
-/** Removes every hidden library entry (only the admin sees those), with its stored audio, hearts and the like. */
+/** Removes every hidden library entry (only the admin sees those), with its stored audio, hearts and the like. Cards their owners hid stay. */
 export async function purgeHidden(): Promise<number> {
-  const rows = await q("select id from library where hidden");
+  const rows = await q("select id from library where hidden and hidden_by is distinct from 'hide'");
   for (const r of rows) await forget(r.id).catch(() => {});
   if (!rows.length) return 0;
   const ids = rows.map((r: any) => r.id);

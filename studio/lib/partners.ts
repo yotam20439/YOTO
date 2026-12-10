@@ -88,7 +88,7 @@ export async function arrangePartners() {
       await q(`update library set title=$2, tracks=$3::jsonb, preview=null, links=$4::jsonb, stored=null, stored_bytes=0, store_state='none',
                  source_card=null, yoto_card=null, updated_at=$5${cover ? ", cover_png=$6" : ""} where id=$1`,
         cover ? [p.entryId, p.name, JSON.stringify(tracks), JSON.stringify([p.feed]), Date.now(), cover] : [p.entryId, p.name, JSON.stringify(tracks), JSON.stringify([p.feed]), Date.now()]);
-      if (p.retire?.length) await q("update library set stored=null, stored_bytes=0, store_state='none', hidden=true where id = any($1::text[])", [p.retire]);
+      if (p.retire?.length) await q("update library set stored=null, stored_bytes=0, store_state='none', hidden=true, hidden_by=null where id = any($1::text[])", [p.retire]);
       // episodes that came out since the cards were made
       await refreshPartners().catch((e) => console.error("partner refresh", e));
     } catch (e) { console.error("partner arrange", p.slug, e); }

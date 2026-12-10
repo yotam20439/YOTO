@@ -16,13 +16,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const e = await one("select id, title, owner, pick from library where id=$1 and not hidden", [id]);
   if (!e) return fail("לא נמצא", 404);
-  if (e.owner === u.id) return fail("אי אפשר לדווח על כרטיס ששיתפתם. אפשר להוריד אותו מהספרייה.");
+  if (e.owner === u.id) return fail("אי אפשר לדווח על כרטיס ששיתפתם. אפשר להסתיר אותו מהספרייה.");
   const reason = String((await req.json().catch(() => ({}))).reason || "").slice(0, 300);
   await q("insert into library_reports(entry_id,user_id,reason) values($1,$2,$3) on conflict (entry_id,user_id) do update set reason=$3, created_at=now()", [id, u.id, reason]);
   await track("library_report", { userId: u.id, meta: { entry: id, title: e.title } });
   const n = Number((await one("select count(*)::int as n from library_reports where entry_id=$1", [id]))?.n || 0);
   let hidden = false;
-  if (n >= HIDE_AT && !e.pick) { await q("update library set hidden=true where id=$1", [id]); hidden = true; }
+  if (n >= HIDE_AT && !e.pick) { await q("update library set hidden=true, hidden_by=null where id=$1", [id]); hidden = true; }
   await notifyAdmins({ title: hidden ? "🚩 כרטיס הוסתר אחרי דיווחים" : "🚩 דיווח על כרטיס בספרייה", body: `"${e.title}": ${reason || "בלי פירוט"} (${n} דיווחים)`, url: "/admin#review" }).catch(() => {});
   return json({ ok: true });
 }

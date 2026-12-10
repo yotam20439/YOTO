@@ -47,7 +47,7 @@ export async function purgeBlocked() {
     const whole = isBlockedName(r.title) || links.some((l) => isBlockedUrl(l)) || (tracks.length > 0 && bad.every(Boolean));
     if (whole) {
       if (!r.hidden || stored.length) {
-        await q("update library set hidden=true, links_error=$2 where id=$1", [r.id, "הוסר לבקשת בעלי הזכויות"]);
+        await q("update library set hidden=true, hidden_by=null, links_error=$2 where id=$1", [r.id, "הוסר לבקשת בעלי הזכויות"]);
         await forget(r.id);
       }
       continue;

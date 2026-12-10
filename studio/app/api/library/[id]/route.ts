@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
 import { isLibrarian } from "@/lib/track";
-import { unpublish, setLinks } from "@/lib/library";
+import { setHidden, setLinks } from "@/lib/library";
 import { isAge } from "@/lib/ages";
 import { isTag } from "@/lib/tags";
 import { q, one } from "@/lib/db";
 
-/** Removes an entry from the library (its owner, or the admin). Cards already added by others stay theirs. */
+/** Hides an entry from the library (its owner, or the admin); it can be shown again. Cards already added by others stay theirs. */
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
-  const ok = await unpublish((await ctx.params).id, u.id, isLibrarian(u.email));
+  const ok = await setHidden((await ctx.params).id, u.id, isLibrarian(u.email), true);
   return ok ? json({ ok: true }) : fail("אין הרשאה", 403);
 }
 
@@ -20,6 +20,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (u instanceof NextResponse) return u;
   const b = await req.json().catch(() => ({}));
   const id = (await ctx.params).id;
+  if (b.hidden === false) {
+    // show a card that was hidden with the hide button again
+    const ok = await setHidden(id, u.id, isLibrarian(u.email), false);
+    return ok ? json({ ok: true }) : fail("את הכרטיס הזה אי אפשר להחזיר לספרייה", 403);
+  }
   if (Array.isArray(b.ages)) {
     // the ages a card fits: its owner or the admin; an empty list goes back to guessing from the name
     const e = await one("select owner from library where id=$1", [id]);

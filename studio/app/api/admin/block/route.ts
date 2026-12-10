@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!t) return fail("לא נמצא", 404);
   if (isAdmin(t.email)) return fail("אי אפשר לחסום מנהל");
   await q("update users set blocked=$2 where id=$1", [t.id, !!on]);
-  if (on) await q("update library set hidden=true where owner=$1", [t.id]);
+  if (on) await q("update library set hidden=true, hidden_by=null where owner=$1", [t.id]);
   await track(on ? "user_block" : "user_unblock", { userId: u.id, meta: { user: t.id } });
   return json({ ok: true });
 }

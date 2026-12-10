@@ -11,7 +11,7 @@ import WhatsAppShare from "./WhatsAppShare";
 import { NotifyPrompt } from "./AppBits";
 import Ico, { IcoText } from "./Ico";
 
-type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; canShow?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -119,9 +119,15 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     try { await navigator.clipboard.writeText(url); setCopied(e.id); setTimeout(() => setCopied(null), 2500); } catch {}
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, "_blank", "noopener");
   }
-  async function remove(e: Entry) {
-    if (!confirm(`להוריד את "${e.title}" מהספרייה? מי שכבר הוסיף אותו ישאיר אותו אצלו.`)) return;
+  /** Hide a card from the library, or show it again: nothing is deleted, and whoever added it keeps it. */
+  async function hide(e: Entry) {
+    if (!confirm(`להסתיר את "${e.title}" מהספרייה? אחרים לא יראו אותו, ומי שכבר הוסיף אותו ישאיר אותו אצלו. אפשר להחזיר אותו בכל רגע.`)) return;
     await fetch(`/api/library/${e.id}`, { method: "DELETE" }); load();
+  }
+  async function unhide(e: Entry) {
+    const r = await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ hidden: false }) });
+    if (!r.ok) setErr((await r.json().catch(() => ({}))).error || "לא הצלחנו להחזיר את הכרטיס");
+    load();
   }
   const picked = picker ? picker.on.filter(Boolean).length : 0;
 
@@ -274,7 +280,11 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                       <summary><Ico n="gear" />ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
                       {admin && !!e.reports && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => clearReports(e)}><Ico n="check" />{`${e.reports} דיווחים נבדקו, להחזיר לספרייה`}</button>}
                       {admin && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? <><Ico n="star" />{"להוריד מ'בחירה שלנו'"}</> : <><Ico n="star" />{"לסמן כבחירה שלנו"}</>}</button>}
-                  {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => remove(e)}>הורדה מהספרייה</button>}
+                  {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => hide(e)}><Ico n="lock" />הסתרת הכרטיס</button>}
+                  {e.hidden && e.canShow && <>
+                    <p className="small muted" style={{ margin: "6px 0 0" }}>{admin && !e.mine ? "הכרטיס מוסתר מהספרייה." : "הכרטיס מוסתר. רק אתם רואים אותו כאן."}</p>
+                    <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => unhide(e)}><Ico n="books" />להציג שוב בספרייה</button>
+                  </>}
                   {(e.mine || admin) && !e.hidden && (
                     <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
                       <span className="small muted">גילים:</span>
