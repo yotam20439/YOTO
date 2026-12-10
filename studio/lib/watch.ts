@@ -88,6 +88,7 @@ export async function watch() {
     await q(`update sources set status='error', error='האתר לא מוריד יותר מיוטיוב' where status in ('needs_helper','listing') and ${notMine}`, [owners]).catch((e) => console.error("yt off", e));
   }
   await (await import("./ownerfix")).probeSharedCard().catch((e) => console.error("probe shared", e));
+  await (await import("./ownerfix")).probeRestore().catch((e) => console.error("probe restore", e));
   await (await import("./yoto-import")).runRestoreQueue().catch((e) => console.error("restore queue", e));
   await (await import("./mail")).runResetQueue().catch((e) => console.error("reset queue", e));
   await (await import("./partners")).arrangePartners().catch((e) => console.error("partners arrange", e));

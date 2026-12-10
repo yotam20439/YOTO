@@ -88,3 +88,44 @@ export async function probeSharedCard() {
   }
   await q("insert into settings(k,v,updated_at) values('probe_shared_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(out), Date.now()]);
 }
+
+/**
+ * One-off, read-only (settings 'probe_restore' = JSON list of user ids): for the two restored Pijama cards, which of the
+ * user's cards carry that title (live and deleted, with ids and dates), and whether the restored card's tracks play
+ * (status of each signed track link, never the link itself). Result in settings 'probe_restore_result'.
+ */
+export async function probeRestore() {
+  const row = await one("delete from settings where k='probe_restore' returning v").catch(() => null);
+  if (!row?.v) return;
+  const out: any[] = [];
+  for (const userId of JSON.parse(row.v) as string[]) {
+    try {
+      const mine = await one("select yoto_card_id from cards where user_id=$1 and yoto_card_id is not null and title ilike '%פיג%' order by created_at desc limit 1", [userId]);
+      const all = await yoto.listMineWithDeleted(userId);
+      const same = all.filter((c: any) => /פיג|pij/i.test(String(c.title || "")))
+        .map((c: any) => ({ id: c.cardId, title: c.title, deleted: !!(c.deleted || c.deletedAt), deletedAt: c.deletedAt || null, created: c.createdAt || null, updated: c.updatedAt || null }));
+      const play: any = { card: mine?.yoto_card_id };
+      if (mine?.yoto_card_id) {
+        const r = await yoto.rawGet(userId, `/content/${encodeURIComponent(mine.yoto_card_id)}?playable=true`);
+        play.status = r.status;
+        try {
+          const c = JSON.parse(r.body).card || {};
+          const tracks = (c.content?.chapters || []).flatMap((ch: any) => ch.tracks || []);
+          play.tracks = tracks.length;
+          play.withUrl = tracks.filter((t: any) => /^https?:/.test(String(t.trackUrl || ""))).length;
+          play.firstUrl = String(tracks[0]?.trackUrl || "").slice(0, 12);
+          // do the first three links actually answer with audio?
+          play.checks = [];
+          for (const t of tracks.slice(0, 3)) {
+            const u = String(t.trackUrl || "");
+            if (!/^https?:/.test(u)) { play.checks.push("no link"); continue; }
+            const h = await fetch(u, { method: "GET", headers: { Range: "bytes=0-1" } }).catch((e) => ({ status: 0, headers: new Headers(), err: String(e) }) as any);
+            play.checks.push(`${h.status} ${h.headers?.get?.("content-type") || ""}`);
+          }
+        } catch (e: any) { play.parse = String(e?.message || e).slice(0, 120); }
+      }
+      out.push({ userId, cards: same, play });
+    } catch (e: any) { out.push({ userId, error: String(e?.message || e).slice(0, 200) }); }
+  }
+  await q("insert into settings(k,v,updated_at) values('probe_restore_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(out), Date.now()]);
+}
