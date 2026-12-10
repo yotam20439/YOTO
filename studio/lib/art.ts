@@ -1,4 +1,5 @@
 import { PNG } from "pngjs";
+import { safeFetch } from "./netguard";
 import { GRIDS } from "./icon-grids";
 import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +18,7 @@ export function fontFile(): Promise<string> {
   fontReady ??= (async () => {
     for (const u of FONT_URLS) {
       try {
-        const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+        const r = await safeFetch(u, { signal: AbortSignal.timeout(15000) });
         if (r.ok) { writeFileSync(f, Buffer.from(await r.arrayBuffer())); return f; }
       } catch {}
     }

@@ -1,4 +1,5 @@
 import { q } from "./db";
+import { safeFetch } from "./netguard";
 import { isHebrewContent, hideHebrew } from "./region";
 
 /**
@@ -47,7 +48,7 @@ export async function titleOf(url: string): Promise<string> {
       const r = await fetch(api + encodeURIComponent(url), { signal: ctl });
       if (r.ok) return String((await r.json()).title || "");
     }
-    const r = await fetch(url, { signal: ctl, headers: { "User-Agent": "Mozilla/5.0 (compatible; YotoStudio/1.0)", Accept: "text/html" }, redirect: "follow" });
+    const r = await safeFetch(url, { signal: ctl, headers: { "User-Agent": "Mozilla/5.0 (compatible; YotoStudio/1.0)", Accept: "text/html" }, redirect: "follow" });
     if (!r.ok || !/html/.test(r.headers.get("content-type") || "")) return "";
     const html = (await r.text()).slice(0, 200_000);
     const m = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) || html.match(/<title[^>]*>([^<]+)/i);

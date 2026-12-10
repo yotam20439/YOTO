@@ -9,6 +9,8 @@ import { track } from "@/lib/track";
  * otherwise it opens a new card with the link already filled in.
  */
 export async function POST(req: Request) {
+  // public, so a limit per address: enough for any creator, not enough to use it as a fetching service
+  if (await (await import("@/lib/http")).overLimit(req, "creator_ip", 30, 60)) return fail("יותר מדי בקשות. אפשר לנסות שוב בעוד שעה.", 429);
   const b = await req.json().catch(() => ({}));
   let url = String(b.url || "").trim();
   if (!/^https?:\/\//i.test(url)) url = url ? `https://${url}` : "";

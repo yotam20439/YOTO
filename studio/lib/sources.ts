@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { safeFetch } from "./netguard";
 
 export type FoundItem = { title: string; url: string; duration: number; bytes: number };
 export type Resolved =
@@ -50,14 +51,14 @@ function abs(href: string, base: string) {
 }
 
 async function fetchText(url: string): Promise<{ text: string; type: string; final: string }> {
-  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html,application/xml,application/rss+xml,*/*" }, redirect: "follow", signal: AbortSignal.timeout(20000) });
+  const r = await safeFetch(url, { headers: { "User-Agent": UA, Accept: "text/html,application/xml,application/rss+xml,*/*" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`האתר החזיר שגיאה ${r.status}`);
   return { text: await r.text(), type: r.headers.get("content-type") || "", final: r.url || url };
 }
 
 async function headSize(url: string): Promise<number> {
   try {
-    const r = await fetch(url, { method: "HEAD", headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(10000) });
+    const r = await safeFetch(url, { method: "HEAD", headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10000) });
     return Number(r.headers.get("content-length") || 0);
   } catch { return 0; }
 }

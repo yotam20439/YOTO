@@ -1,4 +1,5 @@
 import { q, one, newId } from "./db";
+import { safeFetch } from "./netguard";
 const newIdOf = newId;
 import * as yoto from "./yoto";
 import { familyIds, yotoUserOf } from "./family";
@@ -107,7 +108,7 @@ export async function countImportable(userId: string): Promise<number> {
 async function grabCover(url: string | null | undefined): Promise<string | null> {
   if (!url || !/^https?:\/\//.test(url)) return null;
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    const r = await safeFetch(url, { signal: AbortSignal.timeout(12000) });
     if (!r.ok) return null;
     const b = Buffer.from(await r.arrayBuffer());
     return b.length > 0 && b.length < 700_000 ? b.toString("base64") : null;

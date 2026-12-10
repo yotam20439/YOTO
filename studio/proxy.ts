@@ -10,7 +10,15 @@ const OPEN = /^\/(_next\/|api\/(auth\/|t$|cron\/|feed|personal\/[^/]+\/a\/|yoto\
 
 async function closedFor(req: NextRequest): Promise<boolean> {
   const p = req.nextUrl.pathname;
-  if (OPEN.test(p) || req.headers.get("x-internal")) return false;
+  if (OPEN.test(p)) return false;
+  const inner = req.headers.get("x-internal");
+  if (inner) {
+    // the site's calls to itself carry its secret; a made-up header doesn't get through
+    const { internalSecret } = await import("./lib/auth");
+    const { timingSafeEqual } = await import("node:crypto");
+    const a = Buffer.from(inner), b = Buffer.from(internalSecret());
+    if (a.length === b.length && timingSafeEqual(a, b)) return false;
+  }
   if (p === "/" && req.nextUrl.searchParams.has("login")) return false;
   const { maintenanceOn } = await import("./lib/maintenance");
   if (!(await maintenanceOn())) return false;

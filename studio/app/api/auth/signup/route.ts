@@ -4,6 +4,8 @@ import { track } from "@/lib/track";
 
 export async function POST(req: Request) {
   try {
+    // opening many accounts from one address: a few an hour is plenty for a family
+    if (await (await import("@/lib/http")).overLimit(req, "signup_ip", 6, 60)) return fail("נפתחו כבר כמה חשבונות מהרשת הזו בשעה האחרונה. אפשר לנסות שוב מאוחר יותר.", 429);
     const { email, name, password, emailOk } = await req.json();
     const u = await createUser(String(email || ""), String(name || ""), String(password || ""));
     await startSession(u.id);

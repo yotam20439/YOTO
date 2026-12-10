@@ -14,3 +14,18 @@ export function originOf(req: Request) {
   const host = h.get("x-forwarded-host") || h.get("host");
   return host ? `${proto}://${host}` : new URL(req.url).origin;
 }
+
+/** The caller's network address (as Vercel passes it on). */
+export function ipOf(req: Request): string {
+  return (req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0] || "").trim().slice(0, 64) || "unknown";
+}
+
+/** At most `max` times per `minutes` from one network address, for one kind of action. True when over the limit. */
+export async function overLimit(req: Request, kind: string, max: number, minutes: number): Promise<boolean> {
+  const { one, q } = await import("./db");
+  const ip = ipOf(req);
+  const n = await one(`select count(*)::int as n from events where type=$1 and path=$2 and ts > now() - ($3 || ' minutes')::interval`, [kind, ip, String(minutes)]);
+  if (Number(n?.n) >= max) return true;
+  await q("insert into events(type,path) values($1,$2)", [kind, ip]).catch(() => {});
+  return false;
+}

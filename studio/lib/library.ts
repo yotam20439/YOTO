@@ -1,4 +1,5 @@
 import { autoThemes } from "./variety";
+import { safeFetch } from "./netguard";
 import { createHash } from "crypto";
 import { q, one, newId } from "./db";
 import * as yoto from "./yoto";
@@ -273,7 +274,7 @@ export async function applyPreset(jobId: string, entryId: string) {
 /* ---------- import: everything the admin already made, straight from their Yoto ---------- */
 
 export async function grab(url: string, ms = 12000): Promise<Buffer | null> {
-  try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; } catch { return null; }
+  try { const r = await safeFetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; } catch { return null; }
 }
 export async function storeIcon(png: Buffer) {
   const id = createHash("sha1").update(png).digest("hex").slice(0, 24);

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { safeFetch } from "./netguard";
 import { promises as fs } from "fs";
 import path from "path";
 import { q, one } from "./db";
@@ -98,7 +99,7 @@ async function saveOne(r: any): Promise<void> {
   try {
     for (const [i, t] of tracks.entries()) {
       if (Date.now() - t0 > SLICE_MS) throw new Error("לקח יותר מדי זמן");
-      const res = await fetch(t.url, { signal: AbortSignal.timeout(120_000) });
+      const res = await safeFetch(t.url, { signal: AbortSignal.timeout(120_000) });
       if (!res.ok) throw new Error(`הקובץ החזיר ${res.status}`);
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.length > room) {

@@ -1,4 +1,5 @@
 import { readStored } from "./shelf-store";
+import { safeFetch } from "./netguard";
 import { notify, alertTrouble } from "./push";
 import { autoThemes } from "./variety";
 import { track } from "./track";
@@ -229,7 +230,7 @@ async function startUpload(userId: string, it: ItemRow) {
       if (!f?.stream) throw new Error("הקובץ שהועלה לא נמצא");
       buf = Buffer.from(await new Response(f.stream).arrayBuffer());
     } else {
-      const src = await fetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, redirect: "follow", signal: AbortSignal.timeout(120_000) });
+      const src = await safeFetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, signal: AbortSignal.timeout(120_000) });
       if (!src.ok) throw new Error(`המקור החזיר ${src.status}`);
       const len = Number(src.headers.get("content-length") || 0);
       if (len > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");
