@@ -135,6 +135,28 @@ export const THEMES: Record<string, Theme> = {
     bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#ffe4ee"/>`; const r = rnd(67); for (let y = 6; y < H; y += 22) for (let x = (y / 22) % 2 ? 4 : 15; x < W; x += 22) { const c = r() > 0.5 ? "#ff8ab0" : "#ffb0cc"; s += `<rect x="${x}" y="${y}" width="3" height="2" fill="${c}"/><rect x="${x + 4}" y="${y}" width="3" height="2" fill="${c}"/><rect x="${x - 1}" y="${y + 2}" width="9" height="2" fill="${c}"/><rect x="${x}" y="${y + 4}" width="7" height="2" fill="${c}"/><rect x="${x + 2}" y="${y + 6}" width="3" height="2" fill="${c}"/>`; } return s; } },
   picnic: { name: "פיקניק", title: "#ffffff", stroke: "#8a1a1a", sub: "#3a1a1a", fallback: ["cookies", "jam", "icecream", "sun", "ladybug", "butterfly"], swatch: "repeating-conic-gradient(#ff8a8a 0 25%,#fff 0 50%) 0 0/14px 14px",
     bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#fff6f0"/>`; for (let x = 0; x < W; x += 16) s += `<rect x="${x}" y="0" width="8" height="${H}" fill="#ff8a8a" opacity=".45"/>`; for (let y = 0; y < H; y += 16) s += `<rect x="0" y="${y}" width="${W}" height="8" fill="#ff8a8a" opacity=".45"/>`; return s; } },
+  colors: { name: "צבעים", title: "#ffffff", stroke: "#2b2140", sub: "#2b2140", fallback: ["rainbow", "balloon", "flower", "butterfly", "icecream", "heart"], swatch: "conic-gradient(#ff6b6b,#ffd23f,#6ad87a,#4aa8ff,#9b6bff,#ff6b6b)",
+    bg: (W, H) => { const cols = ["#ffb3b3", "#ffd9a0", "#fff1a0", "#bdf0b0", "#b0dcff", "#d6c4ff", "#ffc4e4"]; let s = `<rect width="${W}" height="${H}" fill="#ffffff"/>`; const r = rnd(71);
+      for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) s += `<rect x="${x + 1}" y="${y + 1}" width="14" height="14" fill="${cols[Math.floor(r() * cols.length)]}"/>`; return s; } },
+  animals: { name: "חיות", title: "#ffffff", stroke: "#6a4a10", sub: "#4a3a10", fallback: ["dog", "cat", "rabbit", "elephant", "frog", "duck"], swatch: "radial-gradient(#d8c07a 20%,transparent 22%) 0 0/12px 12px,#fbf3d0",
+    bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#fbf3d0"/>`; const r = rnd(73);
+      for (let y = 8; y < H; y += 26) for (let x = (y / 26) % 2 ? 6 : 20; x < W; x += 28) { const c = r() > 0.5 ? "#e2cc8a" : "#d8bf74";
+        s += `<rect x="${x + 2}" y="${y + 5}" width="6" height="5" fill="${c}"/><rect x="${x}" y="${y + 1}" width="2" height="3" fill="${c}"/><rect x="${x + 3}" y="${y}" width="2" height="3" fill="${c}"/><rect x="${x + 6}" y="${y}" width="2" height="3" fill="${c}"/><rect x="${x + 9}" y="${y + 1}" width="2" height="3" fill="${c}"/>`; } return s; } },
+  vehicles: { name: "כלי רכב", title: "#ffffff", stroke: "#1d3a5a", sub: "#1d3a5a", fallback: ["bus", "boat", "road", "wheel", "balloon", "house"], swatch: "linear-gradient(#8fd0f8 62%,#5a5a6a 62%)",
+    bg: (W, H) => { const g = H - 44; let s = bands(W, g, ["#8fd0f8", "#a4daf8", "#bce4f8", "#d4eef8"]) + `<rect x="0" y="${g}" width="${W}" height="6" fill="#6ab84a"/><rect x="0" y="${g + 6}" width="${W}" height="${H - g - 6}" fill="#55556a"/>`;
+      for (let x = 4; x < W; x += 22) s += `<rect x="${x}" y="${g + 22}" width="12" height="3" fill="#ffe14a"/>`;
+      s += `<rect x="22" y="${g + 28}" width="34" height="9" fill="#ff5c5c"/><rect x="30" y="${g + 22}" width="18" height="7" fill="#ff5c5c"/><rect x="33" y="${g + 24}" width="5" height="4" fill="#cdeeff"/><rect x="40" y="${g + 24}" width="5" height="4" fill="#cdeeff"/><rect x="25" y="${g + 36}" width="7" height="5" fill="#222"/><rect x="45" y="${g + 36}" width="7" height="5" fill="#222"/>`;
+      s += `<rect x="${W - 22}" y="${g - 34}" width="3" height="36" fill="#55556a"/><rect x="${W - 27}" y="${g - 50}" width="13" height="18" fill="#2b2b3a"/><rect x="${W - 24}" y="${g - 48}" width="7" height="4" fill="#ff5c5c"/><rect x="${W - 24}" y="${g - 43}" width="7" height="4" fill="#ffd23f"/><rect x="${W - 24}" y="${g - 38}" width="7" height="4" fill="#3ddc97"/>`; return s; } },
+  shapes: { name: "צורות", title: "#ffffff", stroke: "#2b2140", sub: "#2b2140", fallback: ["star", "heart", "sun", "wheel", "balloon", "house"], swatch: "linear-gradient(45deg,#ff6b6b 25%,#fff7e0 25% 50%,#4aa8ff 50% 75%,#fff7e0 75%)",
+    bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#fff7e0"/>`; const r = rnd(79); const cols = ["#ff8a8a", "#ffd23f", "#6ad87a", "#6ab8ff", "#b48aff"];
+      for (let i = 0; i < 26; i++) { const x = Math.floor(r() * (W - 14)), y = Math.floor(r() * (H - 14)), c = cols[i % cols.length], k = i % 3;
+        if (k === 0) s += `<rect x="${x}" y="${y}" width="10" height="10" fill="${c}" opacity=".8"/>`;
+        else if (k === 1) s += `<rect x="${x + 3}" y="${y}" width="6" height="12" fill="${c}" opacity=".8"/><rect x="${x}" y="${y + 3}" width="12" height="6" fill="${c}" opacity=".8"/><rect x="${x + 1}" y="${y + 1}" width="10" height="10" fill="${c}" opacity=".8"/>`;
+        else s += `<polygon points="${x + 6},${y} ${x + 13},${y + 12} ${x - 1},${y + 12}" fill="${c}" opacity=".8"/>`; } return s; } },
+  numbers: { name: "מספרים", title: "#ffe14a", stroke: "#1d3a2a", sub: "#e0f6e8", fallback: ["star", "medals", "cake", "balloon", "notes", "backpack"], swatch: "linear-gradient(#2f6a4a,#245a3e)",
+    bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#2a6246"/>`; for (let x = 0; x < W; x += 12) s += `<rect x="${x}" y="0" width="1" height="${H}" fill="#3a7a5a" opacity=".5"/>`; for (let y = 0; y < H; y += 12) s += `<rect x="0" y="${y}" width="${W}" height="1" fill="#3a7a5a" opacity=".5"/>`;
+      const r = rnd(83); const cols = ["#ffffff", "#ffd23f", "#ffb0cc", "#9ad8ff", "#b8f0a0"];
+      for (let i = 0; i < 22; i++) s += `<text x="${8 + Math.floor(r() * (W - 16))}" y="${14 + Math.floor(r() * (H - 10))}" font-family="Rubik" font-weight="800" font-size="${12 + Math.floor(r() * 10)}" fill="${cols[i % cols.length]}" opacity=".45" text-anchor="middle">${(i % 9) + 1}</text>`; return s; } },
 };
 export const THEME_LIST = Object.entries(THEMES).map(([id, t]) => ({ id, name: t.name, swatch: t.swatch }));
 
@@ -148,6 +170,11 @@ export function pickTheme(text: string): string {
   if (/(^|\s)[הבל]?עיר(\s|$)|city|town/i.test(text)) return "city";
   if (/אהבה|אוהב|(^|\s)[הבל]?לב(\s|$)|love/i.test(text)) return "hearts";
   if (/פיקניק|picnic/i.test(text)) return "picnic";
+  if (/מספר|ספירה|לספור|numbers|counting/i.test(text)) return "numbers";
+  if (/צורות|shapes/i.test(text)) return "shapes";
+  if (/צבע|colou?rs/i.test(text)) return "colors";
+  if (/מכונית|מכוניות|רכב|אוטו|משאית|רכבת|אוטובוס|(^|\s)car(s)?(\s|$)|truck|train/i.test(text)) return "vehicles";
+  if (/(^|\s)[הבל]?חיות(\s|$)|animals/i.test(text)) return "animals";
   if (/בוקר|שבת|morning/i.test(text)) return "morning";
   if (/(^|\s)[הבל]?ים(\s|$)|דגים|(^|\s)[הבל]?דג(\s|$)|חוף|גלים|sea|ocean|fish/i.test(text)) return "sea";
   if (/חלל|כוכב|space|rocket|star/i.test(text)) return "space";
