@@ -47,7 +47,6 @@ export default async function PodcastPage({ params }: { params: Promise<{ slug: 
         <div className="panel">
           <h3 style={{ marginTop: 0 }}><Ico n="books" />על הפודקאסט</h3>
           {p.about.map((t, i) => <p key={i} style={{ lineHeight: 1.7 }}>{t}</p>)}
-          <p className="muted small">מתוך האתר של הפודקאסט, באישור היוצרת.</p>
           <a className="btn primary" href={p.site} target="_blank" rel="noopener"><Ico n="link" />{p.siteLabel}</a>
         </div>
 
