@@ -755,7 +755,8 @@ label.chk input { width: auto; }
 .podstrip .btn { flex: none; }
 @media (max-width: 520px) { .podstrip { flex-wrap: wrap; } .podstrip .btn { width: 100%; justify-content: center; } }
 /* between pages, when the next one takes a moment: the loading radio over the page */
-.navload { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(255, 248, 236, .82); backdrop-filter: blur(2px); animation: navfade .25s ease-out; }
+.navload { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(255, 248, 236, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: navfade .15s ease-out; }
+.navload .loader { background: #fffdf5; border: 3px solid var(--line); border-radius: 22px; box-shadow: 5px 5px 0 var(--line); padding: 18px 26px 12px; }
 .navload .loader.page { min-height: 0; }
 @keyframes navfade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -793,3 +794,7 @@ label.chk input { width: auto; }
 .pollres { display: grid; gap: 10px; max-width: 560px; }
 .pollres .bar { height: 22px; background: #f3ecdf; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
 .pollres .bar i { display: block; height: 100%; background: var(--brand); }
+.lvmore { margin-top: 14px; }
+.lvmore > summary { cursor: pointer; font-weight: 800; display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 2px solid var(--line); border-radius: 999px; background: #fff; list-style: none; }
+.lvmore > summary::-webkit-details-marker { display: none; }
+.lvmore[open] > summary { background: #fff3c4; }

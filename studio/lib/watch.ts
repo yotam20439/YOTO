@@ -62,6 +62,10 @@ export async function watch() {
   if (await one(`insert into kv(k,v) values('post_shared_import',$1) on conflict (k) do nothing returning v`, [now]))
     await q("insert into posts(title, body, icon, url) values($1,$2,'refresh','/guide/shared-cards')", ["חדש: כרטיסים ששותפו איתכם ב-Yoto",
       "בסנכרון מ-Yoto אפשר עכשיו לבחור גם כרטיסים שאחרים שיתפו איתכם, להעתיק אותם לחשבון שלכם ולערוך אותם כאן."]);
+  // once: 13 new card backgrounds (a card in the stack, no push)
+  if (await one(`insert into kv(k,v) values('post_backgrounds_13',$1) on conflict (k) do nothing returning v`, [now]))
+    await q("insert into posts(title, body, icon, url) values($1,$2,'palette','/home#mycards')", ["חדש: 13 רקעים חדשים לכרטיסים",
+      "חורף ושלג, חנוכה, ספארי, חווה, דינוזאורים, עיר בלילה, לבבות, פיקניק, צבעים, חיות, כלי רכב, צורות ומספרים. בוחרים רקע כשיוצרים כרטיס או כשעורכים אותו."]);
   // once: links to our own series feeds now carry a signature (no download from outside); cards that follow one get the new link
   if (await one(`insert into kv(k,v) values('feeds_signed',$1) on conflict (k) do nothing returning v`, [now])) {
     const { feedUrl } = await import("./studio");

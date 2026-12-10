@@ -2,7 +2,7 @@ import Ico from "./Ico";
 import { LEVELS, levelOf, starsOf, founderLevel } from "@/lib/levels";
 import Stars from "./Stars";
 
-/** Account page: your studio creature, how far to the next one, and the whole ladder. */
+/** Account page: your studio creature and stars; the whole ladder and the rules open on request. */
 export default function LevelPanel({ score, shares, founder }: { score: number; shares: number; founder?: boolean }) {
   const l = founder ? founderLevel(score) : levelOf(score);
   const s = starsOf(shares);
@@ -21,8 +21,10 @@ export default function LevelPanel({ score, shares, founder }: { score: number; 
         <Stars n={s.stars} size={30} all />
         <div><b>כוכבי שיתוף</b>
           <p className="small muted" style={{ margin: 0 }}>{s.stars === 0 ? "שתפו כרטיס לספרייה וקבלו את הכוכב הראשון." : s.nextAt ? `שיתפת ${s.shares} ${s.shares === 1 ? "כרטיס" : "כרטיסים"} לספרייה. עוד ${s.left} לכוכב הבא.` : `שיתפת ${s.shares} כרטיסים לספרייה. כל הכוכבים שלך!`}</p>
-          <p className="small muted" style={{ margin: 0 }}>כוכב אחד על שיתוף ראשון, שניים מ-5 שיתופים, שלושה מ-10.</p></div>
+</div>
       </div>
+      <details className="lvmore">
+        <summary><Ico n="sliders" />לכל הדרגות ואיך מתקדמים</summary>
       <ol className="lvladder">
         {LEVELS.map((x, i) => (
           <li key={x.icon} className={i < l.index ? "past" : i === l.index ? "now" : "future"}>
@@ -31,6 +33,8 @@ export default function LevelPanel({ score, shares, founder }: { score: number; 
         ))}
       </ol>
       <p className="small muted">כל כרטיס שבונים כאן שווה נקודה, וכרטיס שמוסיפים מהספרייה חצי נקודה.</p>
+      <p className="small muted">כוכבי שיתוף: כוכב אחד על שיתוף ראשון, שניים מ-5 שיתופים, שלושה מ-10.</p>
+      </details>
     </div>
   );
 }
