@@ -322,3 +322,67 @@ export async function runRestoreQueue() {
   }
   await q("insert into settings(k,v,updated_at) values('restore_deleted_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
 }
+
+/**
+ * One-off, at the admin's request (settings 'redo_pijama' = JSON list of user ids): rebuild a user's own Pijama card
+ * from scratch. Takes the Pijama card in their Yoto account (live or deleted) with the most tracks, creates a fresh card
+ * from it first, and only then deletes the other live Pijama cards (from Yoto and from the site). The result, with
+ * whether the new card's first tracks play, goes to settings 'redo_pijama_result'.
+ */
+export async function runRedoPijama() {
+  const row = await one("delete from settings where k='redo_pijama' returning v").catch(() => null);
+  if (!row?.v) return;
+  const log: string[] = [];
+  const isPij = (t: any) => /פיג|pij/i.test(String(t || ""));
+  for (const userId of (JSON.parse(row.v) as string[]).slice(0, 5)) {
+    try {
+      const all = (await yoto.listMineWithDeleted(userId)).filter((c: any) => isPij(c.title));
+      log.push(`${userId}: ${all.length} Pijama cards on Yoto: ${all.map((c: any) => `${c.cardId}${c.deleted || c.deletedAt ? " (deleted)" : ""}`).join(", ")}`);
+      // the source: the one with the most playable tracks
+      let best: { id: string; title: string; c: any; f: ReturnType<typeof flatten>; live: boolean } | null = null;
+      for (const c of all) {
+        try {
+          const full = await yoto.getContent(userId, c.cardId);
+          const f = flatten(full);
+          if (!f.reason && f.tracks.length && (!best || f.tracks.length > best.f.tracks.length)) best = { id: c.cardId, title: String(c.title).trim(), c: full, f, live: !(c.deleted || c.deletedAt) };
+        } catch (e: any) { log.push(`  ${c.cardId}: can't read (${String(e?.message || e).slice(0, 80)})`); }
+      }
+      if (!best) { log.push("  no card with tracks to rebuild from: nothing changed"); continue; }
+      const coverUrl = best.c.metadata?.cover?.imageL || undefined;
+      const built = best.f.tracks.slice(0, MAX_TRACKS).map((t) => ({ title: t.title, sha: t.sha, info: t.info, icon: t.icon?.startsWith("y:") ? `yoto:#${t.icon.slice(2)}` : undefined }));
+      const newId = await yoto.saveCard(userId, { title: best.title, tracks: built, coverUrl });
+      log.push(`  created ${newId} from ${best.id} (${built.length} tracks)`);
+      // only now: the old live ones go, from Yoto and from the site
+      for (const c of all.filter((c: any) => !(c.deleted || c.deletedAt) && c.cardId !== newId)) {
+        try { await yoto.deleteCard(userId, c.cardId); log.push(`  deleted ${c.cardId} on Yoto`); }
+        catch (e: any) { log.push(`  couldn't delete ${c.cardId}: ${String(e?.message || e).slice(0, 100)}`); }
+      }
+      const old = await q("select id, job_id from cards where user_id=$1 and title ~* 'פיג|pij'", [userId]);
+      for (const o of old) {
+        await q("delete from cards where id=$1", [o.id]);
+        const left = await one("select count(*)::int as n from cards where job_id=$1", [o.job_id]);
+        if (!Number(left?.n)) await q("delete from jobs where id=$1", [o.job_id]);
+      }
+      const cover = await grabCover(coverUrl);
+      const jobId = newIdOf("j_"), cardId = newIdOf("c_");
+      await q("insert into jobs(id,user_id,title,status,imported) values($1,$2,$3,'done',true)", [jobId, userId, best.title]);
+      await writeItems(jobId, best.f.tracks.slice(0, MAX_TRACKS));
+      await q(`insert into cards(id,job_id,user_id,idx,title,status,yoto_card_id,photo,exact_cover,cover_png,icons,updated_at,yoto_user,no_library)
+               values($1,$2,$3,0,$4,'done',$5,$6,$7,$6,$8,$9,$10,true)`,
+        [cardId, jobId, userId, best.title, newId, cover, !!cover, JSON.stringify(best.f.tracks.map((t) => t.icon)), Date.now(), await yotoUserOf(userId)]);
+      log.push(`  site card ${cardId} (replaced ${old.length})`);
+      // does it play?
+      const r = await yoto.rawGet(userId, `/content/${encodeURIComponent(newId)}?playable=true`);
+      const tr = (() => { try { return (JSON.parse(r.body).card?.content?.chapters || []).flatMap((ch: any) => ch.tracks || []); } catch { return []; } })();
+      const checks: string[] = [];
+      for (const t of tr.slice(0, 3)) {
+        const u = String(t.trackUrl || "");
+        if (!/^https?:/.test(u)) { checks.push("no link"); continue; }
+        const h = await fetch(u, { headers: { Range: "bytes=0-1" } }).catch(() => null);
+        checks.push(h ? `${h.status} ${h.headers.get("content-type") || ""}` : "failed");
+      }
+      log.push(`  playable: ${r.status}, ${tr.length} tracks, first: ${checks.join(" | ")}`);
+    } catch (e: any) { log.push(`${userId}: ${String(e?.message || e).slice(0, 300)}`); }
+  }
+  await q("insert into settings(k,v,updated_at) values('redo_pijama_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
+}

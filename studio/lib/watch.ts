@@ -90,6 +90,7 @@ export async function watch() {
   await (await import("./ownerfix")).probeSharedCard().catch((e) => console.error("probe shared", e));
   await (await import("./ownerfix")).probeRestore().catch((e) => console.error("probe restore", e));
   await (await import("./yoto-import")).runRestoreQueue().catch((e) => console.error("restore queue", e));
+  await (await import("./yoto-import")).runRedoPijama().catch((e) => console.error("redo pijama", e));
   await (await import("./mail")).runResetQueue().catch((e) => console.error("reset queue", e));
   await (await import("./partners")).arrangePartners().catch((e) => console.error("partners arrange", e));
   await (await import("./ownerfix")).probeFamilyLibrary().catch((e) => console.error("probe", e));
