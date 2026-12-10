@@ -41,7 +41,8 @@ export async function checkCard(cardId: string): Promise<number> {
     let found: { title: string; url: string; duration: number; bytes: number }[] = [];
     try { const r = await resolveSource(s.url); if (r.kind === "online") found = r.items; } catch (e) { console.error("follow resolve", s.url, e); continue; }
     // feeds list the newest first: take the new ones, oldest of them first, so the card stays in order
-    const fresh = found.filter((x) => !urls.has(x.url) && !titles.has(x.title.trim())).slice(0, room).reverse();
+    const skip = (await import("./partners")).partnerByFeed(s.url)?.skip;
+    const fresh = found.filter((x) => !urls.has(x.url) && !titles.has(x.title.trim()) && !(skip && skip.test(x.title))).slice(0, room).reverse();
     for (const x of fresh) {
       await q(`insert into items(id,job_id,source_id,pos,card_idx,title,url,kind,duration,bytes,included,status)
                values($1,$2,$3,$4,$5,$6,$7,'online',$8,$9,true,'pending')`,

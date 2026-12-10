@@ -41,6 +41,8 @@ async function run(req: Request) {
       if (n) kick(origin, c.job_id);
     } catch (e) { console.error("follow check", c.id, e); }
   }
+  // podcasts whose creators are on the site: their library card gets the new episodes
+  added += await (await import("@/lib/partners")).refreshPartners().catch((e) => { console.error("partners refresh", e); return 0; });
   // creations stuck for over two hours: let the admin know (once per job)
   for (const j of await q("select id from jobs where status in ('resolving','processing') and updated_at < now() - interval '2 hours' and not coalesce(alerted,false) limit 20"))
     await alertTrouble(j.id, "היצירה נתקעה כבר יותר משעתיים");

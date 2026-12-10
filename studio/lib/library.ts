@@ -142,7 +142,10 @@ export async function addToUser(entryId: string, userId: string, only?: number[]
   const jobId = newId("j_");
   await q("insert into jobs(id,user_id,title,status) values($1,$2,$3,'processing')", [jobId, userId, e.title]);
   const sid = newId("s_");
-  await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `library:${entryId}`, `מהספרייה: ${e.title}`]);
+  // a podcast whose creator is on the site: the card follows the podcast's feed, so new episodes reach it by themselves
+  const partner = (await import("./partners")).partnerByEntry(entryId);
+  if (partner?.feed) await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, partner.feed, `פודקאסט: ${partner.name}`]);
+  else await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `library:${entryId}`, `מהספרייה: ${e.title}`]);
   for (const [i, t] of e.tracks.entries()) {
     if (keep && !keep.has(i)) continue;
     const yt = t.kind === "youtube" || isYouTube(t.url);
@@ -151,7 +154,8 @@ export async function addToUser(entryId: string, userId: string, only?: number[]
              values($1,$2,$3,$4,0,$5,$6,$7,$8,true,$9,$10)`,
       [newId("i_"), jobId, sid, i + 1, t.title, t.url, yt ? "youtube" : "online", t.duration || 0, yt ? "waiting_helper" : "pending", icon]);
   }
-  await q("insert into cards(id,job_id,user_id,idx,title,theme,photo,exact_cover) values($1,$2,$3,0,$4,$5,$6,true)", [newId("c_"), jobId, userId, e.title, e.theme, r.cover_png]);
+  await q("insert into cards(id,job_id,user_id,idx,title,theme,photo,exact_cover,follow,follow_checked) values($1,$2,$3,0,$4,$5,$6,true,$7,$8)",
+    [newId("c_"), jobId, userId, e.title, e.theme, r.cover_png, !!partner?.feed, partner?.feed ? Date.now() : 0]);
   return { jobId, review: false };
 }
 
