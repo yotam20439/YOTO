@@ -8,6 +8,15 @@ import { coverPng, chooseIcons, ICON_NAMES } from "./art";
 import { createJob } from "./jobs";
 import { isYouTube } from "./sources";
 import { ownerCard, storedOf, forget } from "./shelf-store";
+import { isLibrarian } from "./track";
+
+/** A card the admin hid with the hide button stays fully usable for the admin; everyone else no longer sees it. */
+async function adminSees(userId: string) {
+  const u = await one("select email from users where id=$1", [userId]);
+  return isLibrarian(u?.email);
+}
+/** The SQL condition for a card the given person can use. */
+export const usableBy = (admin: boolean) => (admin ? "(not hidden or hidden_by='hide')" : "not hidden");
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
 export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; created_at?: string; ages?: string[] | null; tags?: string[] | null; pick?: boolean; original?: boolean; hasStored?: boolean; reports?: number; hiddenBy?: string | null };
@@ -97,7 +106,7 @@ export async function listLibrary(text = "", withHidden = false, ownerId = ""): 
 
 /** ❤️ on a library card: one per person; returns the new count. */
 export async function setLike(entryId: string, userId: string, on: boolean) {
-  if (!(await one("select 1 from library where id=$1 and not hidden", [entryId]))) throw new Error("הכרטיס כבר לא בספרייה");
+  if (!(await one(`select 1 from library where id=$1 and ${usableBy(await adminSees(userId))}`, [entryId]))) throw new Error("הכרטיס כבר לא בספרייה");
   if (on) await q("insert into library_likes(entry_id, user_id) values($1,$2) on conflict do nothing", [entryId, userId]);
   else await q("delete from library_likes where entry_id=$1 and user_id=$2", [entryId, userId]);
   const r = await one("update library set likes=(select count(*) from library_likes where entry_id=$1) where id=$1 returning likes", [entryId]);
@@ -128,7 +137,7 @@ export async function setHidden(entryId: string, userId: string, admin: boolean,
  */
 export async function addToUser(entryId: string, userId: string, only?: number[]): Promise<{ jobId: string; review: boolean }> {
   const keep = only?.length ? new Set(only.map(Number)) : null;
-  const r = await one("select * from library where id=$1 and not hidden", [entryId]);
+  const r = await one(`select * from library where id=$1 and ${usableBy(await adminSees(userId))}`, [entryId]);
   if (!r) throw new Error("הכרטיס כבר לא בספרייה");
   const e = row(r);
   { const { isBlockedUrl, isBlockedName, BlockedError } = await import("./blocked");
@@ -204,9 +213,9 @@ async function copyFromOwner(r: any, e: LibEntry, userId: string, keep: Set<numb
   return snapshotJob(r, e, userId, tracks.map((t, i) => ({ url: `yotocopy:${r.owner}:${cardId}:${i}`, title: t.title, duration: t.duration })), keep);
 }
 
-export async function libraryCover(id: string) {
-  // a hidden card's cover isn't served either (for example content removed at its owner's request)
-  return (await one("select cover_png from library where id=$1 and not hidden", [id]))?.cover_png as string | undefined;
+export async function libraryCover(id: string, admin = false) {
+  // a hidden card's cover isn't served either (for example content removed at its owner's request), except to the admin for cards they hid
+  return (await one(`select cover_png from library where id=$1 and ${usableBy(admin)}`, [id]))?.cover_png as string | undefined;
 }
 
 /**

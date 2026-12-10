@@ -1091,8 +1091,10 @@
 "אי אפשר לדווח על כרטיס ששיתפתם. אפשר להסתיר אותו מהספרייה.": "You can't report a card you shared. You can hide it from the library.",
 "הסתרת הכרטיס": "Hide card",
 "להציג שוב בספרייה": "Show in the library again",
-"הכרטיס מוסתר מהספרייה.": "This card is hidden from the library.",
 "הכרטיס מוסתר. רק אתם רואים אותו כאן.": "This card is hidden. Only you can see it here.",
 "את הכרטיס הזה אי אפשר להחזיר לספרייה": "This card can't be put back in the library",
-"לא הצלחנו להחזיר את הכרטיס": "We couldn't put the card back"
+"לא הצלחנו להחזיר את הכרטיס": "We couldn't put the card back",
+"הכרטיס מוסתר מהספרייה. רק אתה רואה אותו, והוא עובד כרגיל.": "This card is hidden from the library. Only you can see it, and it works as usual.",
+"מוסתר": "Hidden",
+"רק אתה רואה אותו. לכל השאר הוא לא בספרייה.": "Only you can see it. For everyone else it's not in the library."
 }

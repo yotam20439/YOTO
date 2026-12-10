@@ -55,7 +55,9 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     }, 500);
   }
   useEffect(() => () => { audio.current?.pause(); clearInterval(timer.current); }, []);
-  const playBtn = (e: Entry) => e.preview && !e.hidden ? (
+  /** Greyed out and unusable: hidden cards, except the ones the admin hid with the button, which work as usual for the admin. */
+  const off = (e: Entry) => !!e.hidden && !(admin && e.canShow);
+  const playBtn = (e: Entry) => e.preview && !off(e) ? (
     <button className={`share play${playing?.id === e.id ? " on" : ""}`} onClick={() => preview(e)} title="האזנה לחצי דקה מהרצועה הראשונה">
       {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
     </button>) : null;
@@ -107,7 +109,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
   // "most loved" shows only cards with hearts, "most added" only cards someone added
-  const shown = (list || []).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!a.hidden) - Number(!!b.hidden) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
+  const shown = (list || []).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(off(a)) - Number(off(b)) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -234,8 +236,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {err && <div className="err">{err}</div>}
       {admin && <p className="small" style={{ textAlign: "center", margin: "6px 0" }}><label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={abroad} onChange={(e) => { setAbroad(e.target.checked); load(text, e.target.checked); }} /><Ico n="globe" />{"לראות כמו גולש מחו\"ל (בלי הכרטיסים בעברית)"}</label></p>}
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
-        {(list || []).some((e) => e.hidden) && <button className="btn ghost" onClick={async () => {
-          const n = (list || []).filter((e) => e.hidden).length;
+        {(list || []).some((e) => e.hidden && !e.canShow) && <button className="btn ghost" onClick={async () => {
+          const n = (list || []).filter((e) => e.hidden && !e.canShow).length;
           if (!confirm(`למחוק לצמיתות ${n} כרטיסים מוסתרים מהספרייה?`)) return;
           const r = await fetch("/api/library/purge", { method: "POST" }).then((x) => x.json()).catch(() => ({}));
           setErr(`🧹 נמחקו ${r.removed ?? 0} כרטיסים מוסתרים.`); load();
@@ -254,7 +256,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       ) : (
         <div className="gallery libgrid">
           {shown.map((e) => (
-            <div key={e.id} className={e.hidden ? "libhidden" : ""}>
+            <div key={e.id} className={off(e) ? "libhidden" : ""}>
             <FlipCard noEdit badge={e.fresh ? "✨ חדש" : undefined} coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
               card={{ id: e.id, title: e.title, tracks: e.tracks }}
               emptyBack={e.kind === "links" ? <p className="small" style={{ opacity: .85 }}>הכרטיס נבנה מהמקורות האלה, ותוכלו לבחור את הרצועות לפני שהוא נוצר:<br /><b dir="ltr">{e.sources.join(" · ")}</b></p> : null}
@@ -262,36 +264,37 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
+                    {admin && e.hidden && e.canShow && <span className="pill wait" title="רק אתה רואה אותו. לכל השאר הוא לא בספרייה."><Ico n="lock" />מוסתר</span>}
                     {e.original ? <span className="pill pick"><Ico n="mic" />הפקה שלנו</span> : e.pick && <span className="pill pick"><Ico n="star" />בחירה שלנו</span>}
                     {fits(e) && <span className="pill ok"><Ico n="baby" />מתאים לגיל</span>}
                     {e.kind === "links" && <span className="pill wait">עם שלב בחירה</span>}
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב"><Ico n="play" />יוטיוב</span>}
                     {e.adds >= SHOW_FROM && <span className="pill ok">{e.adds} הוסיפו</span>}
-                    <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={e.hidden} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
+                    <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={off(e)} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
                       <span className="h">{e.liked ? <Ico n="heart" /> : <Ico n="heart_empty" />}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
                     {playBtn(e)}
                     {!e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס"><Ico n="flag" /></button>}
-                    {!e.hidden && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!e.hidden && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <Ico n="share" />}</button>}
+                    {!off(e) && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!off(e) && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <Ico n="share" />}</button>}
                   </div>
-                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || e.hidden}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</>}</button>
+                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || off(e)}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</>}</button>
                   {(e.mine || admin) && (
-                    <details className="cardtools" open={e.hidden || undefined}>
+                    <details className="cardtools" open={off(e) || undefined}>
                       <summary><Ico n="gear" />ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
                       {admin && !!e.reports && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => clearReports(e)}><Ico n="check" />{`${e.reports} דיווחים נבדקו, להחזיר לספרייה`}</button>}
-                      {admin && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? <><Ico n="star" />{"להוריד מ'בחירה שלנו'"}</> : <><Ico n="star" />{"לסמן כבחירה שלנו"}</>}</button>}
+                      {admin && !off(e) && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? <><Ico n="star" />{"להוריד מ'בחירה שלנו'"}</> : <><Ico n="star" />{"לסמן כבחירה שלנו"}</>}</button>}
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => hide(e)}><Ico n="lock" />הסתרת הכרטיס</button>}
                   {e.hidden && e.canShow && <>
-                    <p className="small muted" style={{ margin: "6px 0 0" }}>{admin && !e.mine ? "הכרטיס מוסתר מהספרייה." : "הכרטיס מוסתר. רק אתם רואים אותו כאן."}</p>
+                    <p className="small muted" style={{ margin: "6px 0 0" }}>{admin ? "הכרטיס מוסתר מהספרייה. רק אתה רואה אותו, והוא עובד כרגיל." : "הכרטיס מוסתר. רק אתם רואים אותו כאן."}</p>
                     <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => unhide(e)}><Ico n="books" />להציג שוב בספרייה</button>
                   </>}
-                  {(e.mine || admin) && !e.hidden && (
+                  {(e.mine || admin) && !off(e) && (
                     <div className="agesedit" title="לאילו גילים הכרטיס מתאים">
                       <span className="small muted">גילים:</span>
                       {AGES.map((a) => { const on = e.ages.includes(a.id); return <button key={a.id} className={`agechip${on ? " on" : ""}`} onClick={() => setAges(e, on ? e.ages.filter((x) => x !== a.id) : [...e.ages, a.id])}>{a.short}</button>; })}
                     </div>
                   )}
-                  {(e.mine || admin) && !e.hidden && (
+                  {(e.mine || admin) && !off(e) && (
                     <div className="agesedit" title="באילו נושאים הכרטיס">
                       <span className="small muted">נושאים:</span>
                       {TAGS.map((t) => { const on = e.tags.includes(t.id); return <button key={t.id} className={`agechip${on ? " on" : ""}`} onClick={() => setTags(e, on ? e.tags.filter((x) => x !== t.id) : [...e.tags, t.id])}>{t.label}</button>; })}

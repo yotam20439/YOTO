@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { one } from "@/lib/db";
+import { usableBy } from "@/lib/library";
+import { isLibrarian } from "@/lib/track";
 import { readStored, storedOf } from "@/lib/shelf-store";
 
 /**
@@ -11,7 +13,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const u = await currentUser().catch(() => null);
   if (!u) return new NextResponse("login", { status: 401 });
   const { id } = await ctx.params;
-  const r = await one("select tracks, stored from library where id=$1 and not hidden", [id]);
+  const r = await one(`select tracks, stored from library where id=$1 and ${usableBy(isLibrarian(u.email))}`, [id]);
   if (!r) return new NextResponse("not found", { status: 404 });
   const tracks = (typeof r.tracks === "string" ? JSON.parse(r.tracks) : r.tracks) || [];
   const first = tracks[0];
