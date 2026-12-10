@@ -129,3 +129,49 @@ export async function probeRestore() {
   }
   await q("insert into settings(k,v,updated_at) values('probe_restore_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(out), Date.now()]);
 }
+
+/**
+ * Covers drawn before 11 Dec 2026 showed every track icon drawn for a track ("p:…") as a star. While settings
+ * 'redraw_covers' is set, each background round redraws up to 10 of those covers (the admin's own first) with the
+ * same title, theme, photo and icons, saves it on the site (and on the card's library entry), and puts it on the card
+ * in Yoto: the card is read and saved back with only its cover changed. The first Yoto error stops the run.
+ * Progress and errors: settings 'redraw_covers_result'.
+ */
+export async function redrawCovers() {
+  const on = await one("select v from settings where k='redraw_covers'").catch(() => null);
+  if (!on?.v) return;
+  const { coverPng, chooseIcons } = await import("./art");
+  const rows = await q(`select c.*, u.email from cards c join users u on u.id=c.user_id
+      where c.status='done' and not coalesce(c.exact_cover,false) and c.icons::text like '%"p:%' and not coalesce(c.cover_redrawn,false)
+      order by (u.email = any($1)) desc, c.created_at limit 10`, [String(process.env.ADMIN_EMAILS || "").split(",").map((x) => x.trim().toLowerCase())]);
+  const prev = String((await one("select v from settings where k='redraw_covers_result'").catch(() => null))?.v || "");
+  const log: string[] = [];
+  let stop = false;
+  for (const c of rows) {
+    try {
+      const items = await q("select title from items where job_id=$1 and card_idx=$2 and included order by pos", [c.job_id, c.idx]);
+      const titles = items.map((x: any) => x.title);
+      const names: string[] = typeof c.icons === "string" ? JSON.parse(c.icons) : c.icons;
+      const cover = await coverPng(c.title, "", chooseIcons(titles.length ? titles : [c.title], c.title), c.title,
+        { theme: c.theme || undefined, photo: c.photo ? Buffer.from(c.photo, "base64") : null, iconRefs: names });
+      const b64 = cover.toString("base64");
+      await q("update cards set cover_png=$2, cover_redrawn=true where id=$1", [c.id, b64]);
+      await q("update library set cover_png=$2 where source_card=$1", [c.id, b64]);
+      if (c.yoto_card_id) {
+        const owner = c.yoto_user || c.user_id;
+        const card = await yoto.getContent(owner, c.yoto_card_id);
+        if (!card?.cardId) { log.push(`${c.id} "${c.title}": site only (not in Yoto any more)`); continue; }
+        const metadata = { ...(card.metadata || {}), cover: { imageL: await yoto.uploadCover(owner, cover) } };
+        await yoto.postContent(owner, { cardId: card.cardId, title: card.title, content: card.content || {}, metadata });
+        log.push(`${c.id} "${c.title}": site + Yoto`);
+      } else log.push(`${c.id} "${c.title}": site`);
+    } catch (e: any) {
+      log.push(`${c.id} "${c.title}": STOPPED, ${String(e?.message || e).slice(0, 200)}`);
+      stop = true; break;
+    }
+  }
+  if (stop || !rows.length) await q("delete from settings where k='redraw_covers'");
+  if (!rows.length) log.push("done: no covers left to redraw");
+  await q("insert into settings(k,v,updated_at) values('redraw_covers_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2",
+    [(prev ? prev + "\n" : "") + log.join("\n"), Date.now()]);
+}

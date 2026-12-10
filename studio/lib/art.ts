@@ -291,7 +291,8 @@ async function drawCover(title: string, subtitle: string, icons: string[], conte
     for (const [i, n] of pick.entries()) {
       const x = 8 + (i % 3) * 50 + Math.floor((48 - 16 * px) / 2);
       const y = top + Math.floor(i / 3) * cell;
-      if (n.startsWith("y:")) {
+      // an official Yoto icon (y:) or one drawn for a track (p:) is a picture, not one of our pixel grids
+      if (n.startsWith("y:") || n.startsWith("p:")) {
         const b64 = (await iconBytes(n)).toString("base64");
         art += `<image href="data:image/png;base64,${b64}" x="${x}" y="${y}" width="${16 * px}" height="${16 * px}" image-rendering="optimizeSpeed"/>`;
       } else art += gridRects(n, x, y, px);

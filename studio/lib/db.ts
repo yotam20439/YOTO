@@ -161,6 +161,8 @@ const SCHEMA = [
   // the daily copyright look over all cards (lib/rights.ts): one row per card and reason; status 'ok' once the admin cleared it
   // the site's own CPU meter (lib/cpu.ts): processor milliseconds per day, overall ('all') and per kind of work
   `create table if not exists cpu_usage (day date not null, part text not null, ms bigint not null default 0, primary key (day, part))`,
+  // covers redrawn after the fix for track icons drawn as stars (lib/ownerfix.ts redrawCovers)
+  `alter table cards add column if not exists cover_redrawn boolean`,
   // short polls on the home page (lib/poll.ts): one vote per user per poll, which they can change
   `create table if not exists poll_votes (poll text not null, user_id text not null, choice text not null, at timestamptz not null default now(), primary key (poll, user_id))`,
   `create table if not exists rights_flags (card_id text not null, rule text not null, level text not null, detail text not null default '', status text not null default 'new', at timestamptz not null default now(), seen_at timestamptz not null default now(), primary key (card_id, rule))`,
