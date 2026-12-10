@@ -250,6 +250,7 @@ export async function listSharedCards(userId: string): Promise<SharedCardInfo[]>
       return { cardId, title, cover, tracks: n, ok: n > 0, imported: false, reason: n ? undefined : "אין בכרטיס רצועות שאפשר להעתיק (למשל רדיו או סטרימינג)" };
     } catch (e: any) {
       if (e instanceof yoto.YotoAuthError) throw e;
+      console.error("shared card read", cardId, String(e?.message || e).slice(0, 300));
       return { cardId, title, cover, tracks: 0, ok: false, imported: false, reason: "לא הצלחנו לקרוא את הכרטיס מ-Yoto" };
     }
   });

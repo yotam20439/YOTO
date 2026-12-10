@@ -60,3 +60,31 @@ export async function probeFamilyLibrary() {
   } catch (e: any) { out = { error: String(e?.message || e).slice(0, 300) }; }
   await q("insert into settings(k,v,updated_at) values('probe_family_library',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(out).slice(0, 60000), Date.now()]);
 }
+
+/**
+ * Once per request: which Yoto call gives the tracks of a card someone shared with the owner (settings 'probe_shared_card': a card id).
+ * Read-only. Keeps only status codes, field names and the start of each track link (no full signed links).
+ */
+export async function probeSharedCard() {
+  const row = await one("delete from settings where k='probe_shared_card' returning v").catch(() => null);
+  if (!row?.v) return;
+  const users = await q("select u.id, u.email from users u join yoto_tokens t on t.user_id=u.id");
+  const owner = users.find((u: any) => isOwner(u.email));
+  if (!owner) return;
+  const id = encodeURIComponent(String(row.v));
+  const out: any[] = [];
+  for (const path of [`/content/${id}`, `/content/${id}?playable=true`, `/content/${id}?playable=true&signingType=s3`, `/card/${id}`, `/card/details/${id}`, `/card/family/library/${id}`]) {
+    try {
+      const r = await yoto.rawGet(owner.id, path);
+      let shape: any = r.body.slice(0, 160);
+      try {
+        const d = JSON.parse(r.body); const c = d.card || d;
+        const ch = c?.content?.chapters || [];
+        shape = { top: Object.keys(d), card: Object.keys(c || {}).slice(0, 30), chapters: ch.length,
+          track: ch[0]?.tracks?.[0] ? Object.keys(ch[0].tracks[0]) : null, url: String(ch[0]?.tracks?.[0]?.trackUrl || "").slice(0, 14) };
+      } catch {}
+      out.push({ path, status: r.status, shape });
+    } catch (e: any) { out.push({ path, error: String(e?.message || e).slice(0, 200) }); }
+  }
+  await q("insert into settings(k,v,updated_at) values('probe_shared_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(out), Date.now()]);
+}

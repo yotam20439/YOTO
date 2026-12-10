@@ -152,6 +152,12 @@ async function api(userId: string, path: string, init: RequestInit = {}): Promis
   return text ? JSON.parse(text) : {};
 }
 
+/** A raw GET (status and body), for looking into how Yoto answers a call. */
+export async function rawGet(userId: string, path: string): Promise<{ status: number; body: string }> {
+  const r = await fetch(`${API_SERVER}${path}`, { headers: { Authorization: `Bearer ${await accessToken(userId)}`, Accept: "application/json" } });
+  return { status: r.status, body: await r.text() };
+}
+
 export async function getUploadUrl(userId: string): Promise<{ uploadUrl: string; uploadId: string }> {
   const d = await api(userId, "/media/transcode/audio/uploadUrl");
   return { uploadUrl: d.upload.uploadUrl, uploadId: d.upload.uploadId };
