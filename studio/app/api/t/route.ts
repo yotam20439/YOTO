@@ -1,7 +1,7 @@
 import { currentUser } from "@/lib/auth";
 import { track, visitorId } from "@/lib/track";
 import { q } from "@/lib/db";
-import { kickStale, remindReview } from "@/lib/kick";
+import { backgroundRound } from "@/lib/kick";
 import { originOf } from "@/lib/http";
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp\/|headless|lighthouse|vercel/i;
@@ -22,10 +22,9 @@ export async function POST(req: Request) {
       on conflict (visitor) do update set user_id=$2, path=$3, mobile=$4, lang=$5, country=$6, ts=now()`,
     [visitor, u?.id || null, path, /mobile|android|iphone/i.test(ua), b.lang === "en" ? "en" : "he", country]).catch(() => {});
   if (u && country) await q("update users set country=$2 where id=$1 and country is distinct from $2", [u.id, country]).catch(() => {});
-  await kickStale(originOf(req)).catch(() => {});
-  await remindReview().catch(() => {});
-  await (await import("@/lib/watch")).watch().catch((e) => console.error("watch", e));
-  await (await import("@/lib/digest")).weeklyDigest().catch((e) => console.error("digest", e));
+  // On the live site the background rounds run from the cron at /api/cron/tick every minute, so a visit
+  // doesn't pay for them. Vercel crons don't run on previews, so the test site (and local runs) still do them here.
+  if (process.env.VERCEL_ENV !== "production") await backgroundRound(originOf(req));
   if (b.type === "similar_open" || b.type === "similar_skip") {
     await track(b.type, { userId: u?.id, visitor, path, meta: { id: String(b.meta?.id || "").slice(0, 40), where: String(b.meta?.where || "").slice(0, 10) } });
     return new Response(null, { status: 204 });

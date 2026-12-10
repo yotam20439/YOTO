@@ -46,3 +46,15 @@ export async function remindReview() {
     await notify(j.user_id, { title: "הכרטיס שלך מחכה 🎧", body: `${j.title ? `"${j.title}": ` : ""}נשאר רק לבחור רצועות ולאשר, והוא עולה ל-Yoto.`, url: `/jobs/${j.id}`, tag: `review-${j.id}` });
   }
 }
+
+/**
+ * One round of the site's background work: wake a stalled job, remind about tracks waiting to be chosen,
+ * the watch (alerts, summaries, posts) and the weekly new-cards round. Each part keeps its own gate in kv,
+ * so calling this often is cheap. Runs from the cron /api/cron/tick on the live site.
+ */
+export async function backgroundRound(origin = "") {
+  await kickStale(origin).catch(() => {});
+  await remindReview().catch(() => {});
+  await (await import("./watch")).watch().catch((e) => console.error("watch", e));
+  await (await import("./digest")).weeklyDigest().catch((e) => console.error("digest", e));
+}

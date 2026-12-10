@@ -2,7 +2,10 @@ import { iconPng, iconBytes } from "@/lib/art";
 import { one } from "@/lib/db";
 
 const cache = new Map<string, Uint8Array>();
-const png = (b: Uint8Array) => new Response(b as any, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=31536000, immutable" } });
+// Kept a day at Vercel's edge (s-maxage) as well as in the browser, so repeat views of an icon don't run this function.
+const png = (b: Uint8Array) => new Response(b as any, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=31536000, s-maxage=86400, immutable" } });
+// a stand-in star for an icon we couldn't find: not kept at the edge, so the real one shows once it exists
+const fallback = (b: Uint8Array) => new Response(b as any, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300" } });
 
 export async function GET(_req: Request, ctx: { params: Promise<{ name: string }> }) {
   const name = decodeURIComponent((await ctx.params).name).replace(/\.png$/, "");
@@ -19,7 +22,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
       } catch {}
       return Response.redirect(row.url, 302);
     }
-    return png(new Uint8Array(iconPng("star")));
+    return fallback(new Uint8Array(iconPng("star")));
   }
   return png(new Uint8Array(iconPng(name)));
 }
