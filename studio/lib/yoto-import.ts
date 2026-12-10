@@ -223,3 +223,65 @@ export async function refreshImported(userId: string) {
 export async function isImported(cardId: string) {
   return !!(await one("select 1 from cards c join jobs j on j.id=c.job_id where c.id=$1 and j.imported", [cardId]));
 }
+
+/* ---------- cards someone shared with the user (Yoto's "Shared cards") ---------- */
+
+export type SharedCardInfo = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean };
+
+/**
+ * Cards in the user's Yoto library that another person made and shared with them by link ("shared-digitally").
+ * Yoto's own cards (bought or free) are never listed, and neither are the user's own (those are the regular sync).
+ */
+export async function listSharedCards(userId: string): Promise<SharedCardInfo[]> {
+  const lib = await yoto.familyLibrary(userId);
+  const mine = new Set((await yoto.listMine(userId)).map((c) => c.cardId));
+  const items: any[] = (lib?.cards || []).filter((x: any) => x?.shareType === "shared-digitally" && x?.card?.userId && x.card.userId !== "yoto"
+    && !mine.has(x.cardId) && x.inFamilyLibrary !== false && !x.card.deleted);
+  const done = new Set((await q("select shared_from from cards where user_id=$1 and shared_from is not null", [userId])).map((r: any) => r.shared_from));
+  const { isBlockedName } = await import("./blocked");
+  return pool(items, 4, async (x) => {
+    const cardId = String(x.cardId), title = String(x.card?.title || "כרטיס בלי שם").slice(0, 80);
+    const cover = x.metadata?.cover?.imageL || x.card?.metadata?.cover?.imageL || null;
+    if (done.has(cardId)) return { cardId, title, cover, tracks: 0, ok: false, imported: true };
+    if (isBlockedName(title)) return { cardId, title, cover, tracks: 0, ok: false, imported: false, reason: "לא ניתן לעשות שימוש בתוכן הזה מפאת זכויות יוצרים" };
+    try {
+      const n = (await yoto.playableTracks(userId, cardId)).filter((t) => /^https?:\/\//.test(t.url)).length;
+      return { cardId, title, cover, tracks: n, ok: n > 0, imported: false, reason: n ? undefined : "אין בכרטיס רצועות שאפשר להעתיק (למשל רדיו או סטרימינג)" };
+    } catch (e: any) {
+      if (e instanceof yoto.YotoAuthError) throw e;
+      return { cardId, title, cover, tracks: 0, ok: false, imported: false, reason: "לא הצלחנו לקרוא את הכרטיס מ-Yoto" };
+    }
+  });
+}
+
+/**
+ * Copies cards shared with the user into their own account: a new card of theirs (editable here like any other),
+ * with the audio taken from the shared card; the shared card itself isn't touched. Returns the new jobs (they upload in the background).
+ */
+export async function copySharedCards(userId: string, sharedIds: string[]) {
+  const allowed = new Map((await listSharedCards(userId)).filter((c) => c.ok).map((c) => [c.cardId, c]));
+  const { isBlockedTrack } = await import("./blocked");
+  const done: { id: string; title: string; jobId: string }[] = [];
+  const failed: { title: string; reason: string }[] = [];
+  for (const sid of [...new Set(sharedIds)].slice(0, 12)) {
+    const info = allowed.get(sid);
+    if (!info) { failed.push({ title: sid, reason: "הכרטיס לא נמצא בין הכרטיסים ששותפו איתכם" }); continue; }
+    const tracks = (await yoto.playableTracks(userId, sid)).map((t, i) => ({ ...t, i }))
+      .filter((t) => /^https?:\/\//.test(t.url) && !isBlockedTrack(t.title)).slice(0, MAX_TRACKS);
+    if (!tracks.length) { failed.push({ title: info.title, reason: "אין בכרטיס רצועות שאפשר להעתיק" }); continue; }
+    const cover = await grabCover(info.cover);
+    const jobId = newId("j_"), cardId = newId("c_"), srcId = newId("s_");
+    await q("insert into jobs(id,user_id,title,status) values($1,$2,$3,'processing')", [jobId, userId, info.title]);
+    await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [srcId, jobId, `yotoshared:${sid}`, `שותף איתי ב-Yoto: ${info.title}`]);
+    for (const [k, t] of tracks.entries()) {
+      // the audio is fetched from the shared card at upload time (a fresh signed link each time)
+      await q(`insert into items(id,job_id,source_id,pos,card_idx,title,url,kind,duration,included,status)
+               values($1,$2,$3,$4,0,$5,$6,'online',$7,true,'pending')`,
+        [newId("i_"), jobId, srcId, k + 1, (t.title || `רצועה ${k + 1}`).slice(0, 120), `yotocopy:${userId}:${sid}:${t.i}`, Math.round(t.duration || 0)]);
+    }
+    await q("insert into cards(id,job_id,user_id,idx,title,photo,exact_cover,shared_from) values($1,$2,$3,0,$4,$5,$6,$7)",
+      [cardId, jobId, userId, info.title, cover, !!cover, sid]);
+    done.push({ id: cardId, title: info.title, jobId });
+  }
+  return { done, failed };
+}

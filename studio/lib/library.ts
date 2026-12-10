@@ -40,7 +40,9 @@ export async function shareInfo(userId: string, cardId: string) {
   // a mix is the family's own collection of tracks from their cards: it stays private
   const mix = !!(await one("select 1 from jobs where id=$1 and mix", [card.job_id]));
   // files from the device and recordings can be shared too, but only when the user confirms they're theirs to share (publishCard's own)
-  return { card, items, mix, shareable: !mix && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null };
+  // a copy of a card someone shared with the user is their content, not the user's: it isn't published to the library
+  const fromShared = !!card.shared_from;
+  return { card, items, mix, fromShared, shareable: !mix && !fromShared && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null };
 }
 
 /** Publishes (or refreshes) a snapshot of one of the user's cards. Uploaded files and personal photos are never shared. */
