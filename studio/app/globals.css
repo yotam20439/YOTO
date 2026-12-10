@@ -747,3 +747,10 @@ label.chk input { width: auto; }
 /* a podcast's own page: its header sits at the start (right), like the text under it */
 .podhero h1 { margin-inline: 0; }
 .podhero h1::after { margin-inline: 0; }
+/* the library's card for a partner podcast: bold, with its cover */
+.podstrip { display: flex; align-items: center; gap: 14px; padding: 12px 14px; text-decoration: none; color: inherit; border: 3px solid var(--brand); background: linear-gradient(90deg, #fff7e8, #ffe9f1); }
+.podstrip img { width: 64px; aspect-ratio: 638 / 1011; object-fit: cover; border-radius: 8px; flex: none; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.podstrip .podtext { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.podstrip .podtext b { font-size: 20px; }
+.podstrip .btn { flex: none; }
+@media (max-width: 520px) { .podstrip { flex-wrap: wrap; } .podstrip .btn { width: 100%; justify-content: center; } }
