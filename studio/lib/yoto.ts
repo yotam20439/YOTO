@@ -246,6 +246,10 @@ export async function listMine(userId: string): Promise<{ cardId: string; title:
   const d = await api(userId, "/content/mine");
   return (d.cards || []).map((c: any) => ({ cardId: c.cardId, title: c.title || "", cover: c.metadata?.cover?.imageL }));
 }
+/** The user's cards including deleted ones (to bring a deleted card back). */
+export async function listMineWithDeleted(userId: string): Promise<any[]> {
+  return (await api(userId, "/content/mine?showdeleted=true")).cards || [];
+}
 /** One card with its chapters (titles, icons, durations). */
 export async function getContent(userId: string, cardId: string): Promise<any> {
   return (await api(userId, `/content/${encodeURIComponent(cardId)}`)).card || {};

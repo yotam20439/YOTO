@@ -79,10 +79,22 @@ export async function purgeBlockedCards(limit = 12) {
   const BLOCK_SQL = `(i.url ~* 'pjisrael|pjlibrary|sifriyatpijama' or coalesce(i.title,'') ~* '${NAMES_SQL}' or coalesce(i.title,'') ~ '${AGES_SQL}'${gone.length ? ` or split_part(i.url, '/', 2) = any(array[${gone.map((g) => `'${g.replace(/'/g, "")}'`).join(",")}]::text[]) and i.url like 'libblob:r2:library/%'` : ""})`;
   // a card named after them is theirs as a whole, even its tracks with plain names
   const TITLE_SQL = `coalesce(c.title,'') ~* '${NAMES_SQL}'`;
-  const cards = await q(`select c.*, ${TITLE_SQL} as whole from cards c where ${TITLE_SQL} or exists (select 1 from items i where i.job_id=c.job_id and i.card_idx=c.idx and ${BLOCK_SQL}) order by c.created_at limit $1`, [limit]);
+  // a card the user made in the Yoto app and synced here is theirs, not made through the site: it is never deleted from Yoto.
+  // It only leaves the site, unless the admin allowed that user to keep it here (settings 'keep_own_imports': user ids)
+  const OWN = "(exists (select 1 from jobs j where j.id=c.job_id and j.imported) or c.yoto_source is not null)";
+  const keep: string[] = JSON.parse((await one("select v from settings where k='keep_own_imports'"))?.v || "[]");
+  const cards = await q(`select c.*, ${TITLE_SQL} as whole, ${OWN} as own_import from cards c
+    where (${TITLE_SQL} or exists (select 1 from items i where i.job_id=c.job_id and i.card_idx=c.idx and ${BLOCK_SQL}))
+      and not (${OWN} and c.user_id = any($2::text[])) order by c.created_at limit $1`, [limit, keep]);
   const removed = new Map<string, string[]>();
   const manual = new Map<string, string[]>(); // cards we couldn't reach in Yoto (the family's connection expired)
   for (const c of cards) {
+    if (c.own_import) {
+      await q("delete from items where job_id=$1 and card_idx=$2", [c.job_id, c.idx]);
+      await q("delete from cards where id=$1", [c.id]);
+      if (!(await one("select 1 from cards where job_id=$1", [c.job_id]))) await q("delete from jobs where id=$1", [c.job_id]);
+      continue;
+    }
     const owner = c.yoto_user || c.user_id;
     const rest = c.whole ? [] : await q(`select id, title, sha, info, icon from items i where job_id=$1 and card_idx=$2 and included and status='ready' and sha is not null and not ${BLOCK_SQL} order by pos`, [c.job_id, c.idx]);
     try {

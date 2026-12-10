@@ -66,6 +66,7 @@ const SCHEMA = [
   `create table if not exists push_subs (endpoint text primary key, user_id text not null, keys jsonb not null, ua text default '', created_at timestamptz default now())`,
   `alter table cards add column if not exists follow_checked bigint default 0`,
   `alter table cards add column if not exists shared_from text`,
+  `alter table cards add column if not exists no_library boolean default false`,
   `alter table cards add column if not exists follow_added int default 0`,
   `alter table jobs add column if not exists share boolean default false`,
   `alter table jobs add column if not exists lib text`,

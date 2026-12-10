@@ -1,4 +1,5 @@
 import { q, one, newId } from "./db";
+const newIdOf = newId;
 import * as yoto from "./yoto";
 import { familyIds, yotoUserOf } from "./family";
 import { grab, storeIcon } from "./library";
@@ -284,4 +285,38 @@ export async function copySharedCards(userId: string, sharedIds: string[]) {
     done.push({ id: cardId, title: info.title, jobId });
   }
   return { done, failed };
+}
+
+/**
+ * Brings back a card that was deleted from the user's Yoto account: a new card in the same account with the same audio
+ * (Yoto keeps it), the same cover and icons; it comes back to the user's cards here, kept out of the library.
+ * Queued by the admin in settings('restore_deleted_cards') as [{userId, title}]; run by the background watch.
+ */
+export async function runRestoreQueue() {
+  const row = await one("delete from settings where k='restore_deleted_cards' returning v").catch(() => null);
+  if (!row?.v) return;
+  const log: string[] = [];
+  for (const r of (JSON.parse(row.v) as { userId: string; title: string }[]).slice(0, 10)) {
+    try {
+      const all = await yoto.listMineWithDeleted(r.userId);
+      const hit = all.filter((c: any) => String(c.title || "").trim() === r.title.trim() && (c.deleted || c.deletedAt))
+        .sort((a: any, b: any) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0];
+      if (!hit) { log.push(`${r.userId} ${r.title}: no deleted card with that title (${all.length} cards seen)`); continue; }
+      const c = await yoto.getContent(r.userId, hit.cardId);
+      const f = flatten(c);
+      if (f.reason || !f.tracks.length) { log.push(`${r.userId} ${r.title}: ${f.reason || "no tracks"} (card ${hit.cardId})`); continue; }
+      const coverUrl = c.metadata?.cover?.imageL || hit.metadata?.cover?.imageL || undefined;
+      const built = f.tracks.slice(0, MAX_TRACKS).map((t) => ({ title: t.title, sha: t.sha, info: t.info, icon: t.icon?.startsWith("y:") ? `yoto:#${t.icon.slice(2)}` : undefined }));
+      const newId = await yoto.saveCard(r.userId, { title: r.title, tracks: built, coverUrl });
+      const cover = await grabCover(coverUrl);
+      const jobId = newIdOf("j_"), cardId = newIdOf("c_");
+      await q("insert into jobs(id,user_id,title,status,imported) values($1,$2,$3,'done',true)", [jobId, r.userId, r.title]);
+      await writeItems(jobId, f.tracks.slice(0, MAX_TRACKS));
+      await q(`insert into cards(id,job_id,user_id,idx,title,status,yoto_card_id,photo,exact_cover,cover_png,icons,updated_at,yoto_user,no_library)
+               values($1,$2,$3,0,$4,'done',$5,$6,$7,$6,$8,$9,$10,true)`,
+        [cardId, jobId, r.userId, r.title, newId, cover, !!cover, JSON.stringify(f.tracks.map((t) => t.icon)), Date.now(), await yotoUserOf(r.userId)]);
+      log.push(`${r.userId} ${r.title}: restored as Yoto card ${newId} (${built.length} tracks), site card ${cardId}`);
+    } catch (e: any) { log.push(`${r.userId} ${r.title}: ${String(e?.message || e).slice(0, 300)}`); }
+  }
+  await q("insert into settings(k,v,updated_at) values('restore_deleted_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
 }
