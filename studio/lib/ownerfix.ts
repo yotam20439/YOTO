@@ -38,3 +38,25 @@ export async function runOwnerFix() {
   }
   await q("insert into settings(k,v,updated_at) values('owner_cards_fix_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
 }
+
+/**
+ * Once: a read-only look at how the owner's Yoto family library marks each card (own, shared with them, bought),
+ * so cards shared with a user can be brought in without letting bought cards in. Nothing in Yoto changes.
+ * The result (field names and a few values per card, no audio links) goes to settings('probe_family_library').
+ */
+export async function probeFamilyLibrary() {
+  if (!(await one("insert into kv(k,v) values('probe_family_lib_1',$1) on conflict (k) do nothing returning v", [Date.now()]))) return;
+  const users = await q("select u.id, u.email from users u join yoto_tokens t on t.user_id=u.id");
+  const owner = users.find((u: any) => isOwner(u.email));
+  let out: any;
+  try {
+    if (!owner) throw new Error("no owner with Yoto connected");
+    const d = await yoto.familyLibrary(owner.id);
+    const cards: any[] = d.cards || d.library || (Array.isArray(d) ? d : []);
+    const mine = new Set((await yoto.listMine(owner.id)).map((c) => c.cardId));
+    const pick = (o: any) => { const r: any = {}; for (const [k, v] of Object.entries(o || {})) r[k] = v && typeof v === "object" ? (Array.isArray(v) ? `[${v.length}]` : `{${Object.keys(v).join(",")}}`) : v; return r; };
+    out = { topKeys: Object.keys(d || {}), count: cards.length, mineCount: mine.size,
+      cards: cards.slice(0, 40).map((c: any) => ({ ...pick(c), card: pick(c.card), metadata: pick(c.card?.metadata || c.metadata), mine: mine.has(c.cardId || c.card?.cardId) })) };
+  } catch (e: any) { out = { error: String(e?.message || e).slice(0, 300) }; }
+  await q("insert into settings(k,v,updated_at) values('probe_family_library',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(out).slice(0, 60000), Date.now()]);
+}

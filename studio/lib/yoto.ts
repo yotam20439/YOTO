@@ -223,6 +223,11 @@ export async function saveCard(userId: string, opts: { cardId?: string; title: s
   return d.card?.cardId as string;
 }
 
+/** Everything in the user's family library (bought, shared with them, their own). */
+export async function familyLibrary(userId: string): Promise<any> {
+  return api(userId, "/card/family/library");
+}
+
 /** Saves a whole card as given (for edits of an existing card's content). */
 export async function postContent(userId: string, card: any) {
   return api(userId, "/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(card) });

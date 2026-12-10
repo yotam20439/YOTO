@@ -80,6 +80,7 @@ export async function watch() {
     await q(`update sources set status='error', error='האתר לא מוריד יותר מיוטיוב' where status in ('needs_helper','listing') and ${notMine}`, [owners]).catch((e) => console.error("yt off", e));
   }
   await (await import("./partners")).arrangePartners().catch((e) => console.error("partners arrange", e));
+  await (await import("./ownerfix")).probeFamilyLibrary().catch((e) => console.error("probe", e));
   await (await import("./ownerfix")).runOwnerFix().catch((e) => console.error("owner fix", e));
   await (await import("./blocked")).purgeBlocked().catch((e) => console.error("purge blocked", e));
   await (await import("./blocked")).purgeBlockedCards().catch((e) => console.error("purge blocked cards", e));
