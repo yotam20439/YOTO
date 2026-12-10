@@ -7,6 +7,7 @@ import Top from "@/components/Top";
 import Auth from "@/components/Auth";
 import CardLanding from "@/components/CardLanding";
 import { siteUrl } from "@/lib/site";
+import { partnerForTitle } from "@/lib/partners";
 
 export const dynamic = "force-dynamic";
 const base = () => siteUrl("https://stud-yo.vercel.app");
@@ -40,6 +41,7 @@ export default async function SharedCard({ params }: { params: Promise<{ id: str
       <Top name={u?.name} />
       <CardLanding id={e.id} title={e.title} about={e.about || ""} tracks={tracks} likes={Number(e.likes || 0)} adds={Number(e.adds || 0)} v={Number(e.updated_at || 0)}
         loggedIn={!!u} yoto={u ? await isConnected(u.id) : false} />
+      {(() => { const pp = partnerForTitle(e.title); return pp ? <div className="wrap" style={{ paddingTop: 0, textAlign: "center" }}><a className="btn ghost" href={`/podcasts/${pp.slug}`}>{`על הפודקאסט ${pp.name} ←`}</a></div> : null; })()}
       {!u && <div className="wrap" style={{ paddingTop: 0 }}><p className="muted small" style={{ textAlign: "center" }}>נרשמים בחינם, מחברים את חשבון ה-Yoto, והכרטיס אצלכם.</p><Auth next={`/c/${id}`} start="signup" /></div>}
     </>
   );
