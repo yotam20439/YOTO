@@ -204,3 +204,15 @@ export async function sendReset(userId: string): Promise<boolean> {
   await send(u, he ? "איפוס סיסמה ל-Yoto Studio" : "Reset your Yoto Studio password", html, text, unsubUrl);
   return true;
 }
+
+/** Reset emails the admin queued (settings 'reset_mail_queue': a JSON list of user ids), sent by the background watch. */
+export async function runResetQueue() {
+  const row = await one("delete from settings where k='reset_mail_queue' returning v").catch(() => null);
+  if (!row?.v) return;
+  const log: string[] = [];
+  for (const id of (JSON.parse(row.v) as string[]).slice(0, 20)) {
+    try { log.push(`${id}: ${(await sendReset(String(id))) ? "sent" : "not sent"}`); }
+    catch (e: any) { log.push(`${id}: ${String(e?.message || e).slice(0, 200)}`); }
+  }
+  await q("insert into settings(k,v,updated_at) values('reset_mail_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
+}
