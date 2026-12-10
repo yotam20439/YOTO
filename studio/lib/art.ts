@@ -113,11 +113,41 @@ export const THEMES: Record<string, Theme> = {
     bg: (W, H) => bands(W, H, ["#ff6b6b", "#ff9a4a", "#ffd23f", "#6ad87a", "#4aa8ff", "#9b6bff"]) },
   sunset: { name: "שקיעה", title: "#fff3b0", stroke: "#6a1a3a", sub: "#fff0e0", fallback: ["sun", "boat", "bird", "heart", "star", "beach"], swatch: "linear-gradient(#ff9a5a,#6a2a7a)",
     bg: (W, H) => bands(W, H, ["#ffd36a", "#ffad5a", "#ff7a6a", "#d0507a", "#8a3a8a", "#4a2a6a"]) + `<rect x="50" y="150" width="60" height="30" fill="#ffe08a" opacity=".85"/><rect x="40" y="158" width="80" height="16" fill="#ffe08a" opacity=".85"/>` },
+  // added 10 Dec 2026
+  winter: { name: "חורף ושלג", title: "#ffffff", stroke: "#2a5a8a", sub: "#1d3a5a", fallback: ["cloud", "house", "star", "pillow", "moon", "candles"], swatch: "radial-gradient(#fff 18%,transparent 20%) 0 0/9px 9px,linear-gradient(#8fc8f0,#e8f6ff)",
+    bg: (W, H) => bands(W, H, ["#6aa8e0", "#8fc0ec", "#a8d0f0", "#c4e0f6", "#ddeefa"]) + dots(W, H, 60, ["#ffffff"], 31, 2) + dots(W, H, 40, ["#ffffff", "#e0f0ff"], 37)
+      + `<rect x="0" y="${H - 22}" width="${W}" height="22" fill="#ffffff"/><rect x="0" y="${H - 24}" width="${W}" height="2" fill="#e0f0ff"/>` },
+  hanukkah: { name: "חנוכה", title: "#ffd23f", stroke: "#6a4a00", sub: "#dfe8ff", fallback: ["candles", "star", "pancakes", "crown", "heart", "notes"], swatch: "radial-gradient(#ffd23f 14%,transparent 16%) 0 0/10px 10px,linear-gradient(#12235a,#2a4aa0)",
+    bg: (W, H) => { let s = bands(W, H, ["#0f1d4a", "#152a64", "#1c3878", "#24448e", "#2c50a0"]) + dots(W, H, 55, ["#ffd23f", "#ffe98a", "#ffffff"], 41); for (let i = 0; i < 9; i++) { const x = 14 + i * 16, h = i === 4 ? 26 : 20; s += `<rect x="${x}" y="${H - 8 - h}" width="5" height="${h}" fill="#e8f0ff"/><rect x="${x + 1}" y="${H - 14 - h}" width="3" height="5" fill="#ffb02e"/><rect x="${x + 2}" y="${H - 16 - h}" width="1" height="2" fill="#ffe14a"/>`; } return s + `<rect x="8" y="${H - 8}" width="${W - 16}" height="4" fill="#d8a520"/>`; } },
+  safari: { name: "ספארי", title: "#ffffff", stroke: "#7a4a10", sub: "#5a3a10", fallback: ["elephant", "zebra", "sun", "tree", "bird", "goat"], swatch: "linear-gradient(#ffc860 55%,#e8c27a 55%)",
+    bg: (W, H) => { const g = Math.floor(H * 0.62); let s = bands(W, g, ["#ffe08a", "#ffcf6a", "#ffb85a", "#ff9e5a"]) + `<rect x="${W - 46}" y="24" width="26" height="26" fill="#fff3b0" opacity=".9"/><rect x="0" y="${g}" width="${W}" height="${H - g}" fill="#e8c27a"/>` + dots(W, H - g, 50, ["#d4a95a", "#f2d494"], 43, 2).replace(/y="(\d+)"/g, (_m, y) => `y="${Number(y) + g}"`);
+      for (const [x, w] of [[14, 40], [104, 46]] as const) s += `<rect x="${x + w / 2 - 2}" y="${g - 26}" width="4" height="30" fill="#6a4020"/><rect x="${x}" y="${g - 32}" width="${w}" height="7" fill="#4a7a2a"/><rect x="${x + 5}" y="${g - 36}" width="${w - 10}" height="5" fill="#5a8a32"/>`; return s; } },
+  farm: { name: "חווה", title: "#ffe14a", stroke: "#6a3a10", sub: "#1d3a5a", fallback: ["barn", "cow", "sheep", "rooster", "horse", "duck"], swatch: "linear-gradient(#9ad8f8 50%,#6ab84a 50%)",
+    bg: (W, H) => { const g = Math.floor(H * 0.58); let s = bands(W, g, ["#8fd0f8", "#a8dcf8", "#c4e8f6"]) + `<rect x="0" y="${g}" width="${W}" height="${H - g}" fill="#6ab84a"/>` + dots(W, H - g, 40, ["#8ad06a", "#4e9a36"], 47, 2).replace(/y="(\d+)"/g, (_m, y) => `y="${Number(y) + g}"`);
+      s += `<rect x="0" y="${g - 10}" width="${W}" height="3" fill="#a0603a"/><rect x="0" y="${g - 4}" width="${W}" height="3" fill="#a0603a"/>`; for (let x = 4; x < W; x += 18) s += `<rect x="${x}" y="${g - 14}" width="4" height="16" fill="#c07a4a"/>`; return s; } },
+  dinos: { name: "דינוזאורים", title: "#ffffff", stroke: "#3a2a0a", sub: "#2a1a0a", fallback: ["dragon", "tree", "sun", "cloud", "frog", "star"], swatch: "linear-gradient(#ffb070,#7ab05a)",
+    bg: (W, H) => { let s = bands(W, H, ["#ffd08a", "#ffb070", "#e8a060", "#9ac070", "#7ab05a", "#5a9a42"]); s += `<polygon points="${W - 52},${H} ${W - 26},${H - 40} ${W - 18},${H - 40} ${W + 8},${H}" fill="#6a4a3a"/><rect x="${W - 26}" y="${H - 43}" width="8" height="4" fill="#ff5a2a"/><rect x="${W - 24}" y="${H - 48}" width="4" height="5" fill="#ffb02e"/>`;
+      const r = rnd(53); for (let i = 0; i < 5; i++) { const x = Math.floor(r() * (W - 70)); s += `<rect x="${x + 4}" y="${H - 30}" width="3" height="18" fill="#5a3a20"/><rect x="${x}" y="${H - 34}" width="11" height="5" fill="#2f7a32"/><rect x="${x - 3}" y="${H - 30}" width="6" height="3" fill="#2f7a32"/><rect x="${x + 8}" y="${H - 30}" width="6" height="3" fill="#2f7a32"/>`; } return s; } },
+  city: { name: "עיר בלילה", title: "#ffe14a", stroke: "#6a4a00", sub: "#e8e0ff", fallback: ["house", "moon", "star", "bus", "road", "streetcat"], swatch: "linear-gradient(#141c40 60%,#2a2a50 60%)",
+    bg: (W, H) => { let s = bands(W, H, ["#0e1430", "#141c40", "#1c2650", "#26305e"]) + dots(W, Math.floor(H * 0.5), 40, ["#ffffff", "#c8c0ff"], 59);
+      const r = rnd(61); let x = 0; while (x < W) { const w = 18 + Math.floor(r() * 16), h = 50 + Math.floor(r() * 60); s += `<rect x="${x}" y="${H - h}" width="${w}" height="${h}" fill="#1a1a34"/>`; for (let wy = H - h + 6; wy < H - 6; wy += 9) for (let wx = x + 3; wx < x + w - 4; wx += 6) if (r() > 0.45) s += `<rect x="${wx}" y="${wy}" width="3" height="4" fill="${r() > 0.3 ? "#ffd23f" : "#9ad8ff"}"/>`; x += w + 2; } return s; } },
+  hearts: { name: "לבבות", title: "#ffffff", stroke: "#b0306a", sub: "#5a1a3a", fallback: ["heart", "flower", "birdheart", "pawsheart", "balloon", "cake"], swatch: "radial-gradient(#ff6b9a 22%,transparent 24%) 0 0/12px 12px,#ffe4ee",
+    bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#ffe4ee"/>`; const r = rnd(67); for (let y = 6; y < H; y += 22) for (let x = (y / 22) % 2 ? 4 : 15; x < W; x += 22) { const c = r() > 0.5 ? "#ff8ab0" : "#ffb0cc"; s += `<rect x="${x}" y="${y}" width="3" height="2" fill="${c}"/><rect x="${x + 4}" y="${y}" width="3" height="2" fill="${c}"/><rect x="${x - 1}" y="${y + 2}" width="9" height="2" fill="${c}"/><rect x="${x}" y="${y + 4}" width="7" height="2" fill="${c}"/><rect x="${x + 2}" y="${y + 6}" width="3" height="2" fill="${c}"/>`; } return s; } },
+  picnic: { name: "פיקניק", title: "#ffffff", stroke: "#8a1a1a", sub: "#3a1a1a", fallback: ["cookies", "jam", "icecream", "sun", "ladybug", "butterfly"], swatch: "repeating-conic-gradient(#ff8a8a 0 25%,#fff 0 50%) 0 0/14px 14px",
+    bg: (W, H) => { let s = `<rect width="${W}" height="${H}" fill="#fff6f0"/>`; for (let x = 0; x < W; x += 16) s += `<rect x="${x}" y="0" width="8" height="${H}" fill="#ff8a8a" opacity=".45"/>`; for (let y = 0; y < H; y += 16) s += `<rect x="0" y="${y}" width="${W}" height="8" fill="#ff8a8a" opacity=".45"/>`; return s; } },
 };
 export const THEME_LIST = Object.entries(THEMES).map(([id, t]) => ({ id, name: t.name, swatch: t.swatch }));
 
 export function pickTheme(text: string): string {
+  if (/חנוכה|חנוכיה|סביבון|hanukkah|chanukah/i.test(text)) return "hanukkah";
+  if (/דינוזאור|דינו |dinosaur|dino /i.test(text)) return "dinos";
   if (/לילה|שינה|ערש|שקט|רגוע|נומי|night|sleep|lullaby|bedtime/i.test(text)) return "night";
+  if (/שלג|חורף|snow|winter/i.test(text)) return "winter";
+  if (/ספארי|אריה|ג'ירפה|ג׳ירפה|זברה|safari|lion|giraffe|zebra/i.test(text)) return "safari";
+  if (/חווה|חוות|פרה|תרנגול|farm|cow/i.test(text)) return "farm";
+  if (/(^|\s)[הבל]?עיר(\s|$)|city|town/i.test(text)) return "city";
+  if (/אהבה|אוהב|(^|\s)[הבל]?לב(\s|$)|love/i.test(text)) return "hearts";
+  if (/פיקניק|picnic/i.test(text)) return "picnic";
   if (/בוקר|שבת|morning/i.test(text)) return "morning";
   if (/(^|\s)[הבל]?ים(\s|$)|דגים|(^|\s)[הבל]?דג(\s|$)|חוף|גלים|sea|ocean|fish/i.test(text)) return "sea";
   if (/חלל|כוכב|space|rocket|star/i.test(text)) return "space";
