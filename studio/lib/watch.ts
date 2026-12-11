@@ -97,6 +97,7 @@ async function watchRound() {
   await (await import("./ownerfix")).redrawCovers().catch((e) => console.error("redraw covers", e));
   await (await import("./yoto-import")).runRestoreQueue().catch((e) => console.error("restore queue", e));
   await (await import("./yoto-import")).runRedoPijama().catch((e) => console.error("redo pijama", e));
+  await (await import("./yoto-import")).runReviveCard().catch((e) => console.error("revive card", e));
   await (await import("./mail")).runResetQueue().catch((e) => console.error("reset queue", e));
   await (await import("./partners")).arrangePartners().catch((e) => console.error("partners arrange", e));
   await (await import("./ownerfix")).probeFamilyLibrary().catch((e) => console.error("probe", e));

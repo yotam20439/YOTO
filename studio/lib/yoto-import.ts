@@ -386,3 +386,39 @@ export async function runRedoPijama() {
   }
   await q("insert into settings(k,v,updated_at) values('redo_pijama_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
 }
+
+/**
+ * One-off, at the admin's request (settings 'revive_card' = JSON {userId, cardId, duplicates?: [ids]}): bring a deleted
+ * card back under its original id, so a physical card linked to it, and links it was shared with, work again. It saves
+ * the card again with its own id and content and deleted:false, then checks Yoto's list. Only if it is live again are the
+ * duplicates (made by earlier restores) deleted and the site's card pointed back at the original. Log: 'revive_card_result'.
+ */
+export async function runReviveCard() {
+  const row = await one("delete from settings where k='revive_card' returning v").catch(() => null);
+  if (!row?.v) return;
+  const { userId, cardId, duplicates = [] } = JSON.parse(row.v) as { userId: string; cardId: string; duplicates?: string[] };
+  const log: string[] = [];
+  const state = async () => {
+    const c = (await yoto.listMineWithDeleted(userId)).find((x: any) => x.cardId === cardId);
+    return c ? { deleted: !!(c.deleted || c.deletedAt), deletedField: c.deleted ?? null, deletedAt: c.deletedAt ?? null } : null;
+  };
+  try {
+    log.push(`before: ${JSON.stringify(await state())}`);
+    const full = await yoto.getContent(userId, cardId);
+    if (!full?.cardId) { log.push("can't read the card: nothing changed"); throw null; }
+    const tracks = (full.content?.chapters || []).flatMap((c: any) => c.tracks || []).length;
+    log.push(`read "${full.title}", ${tracks} tracks`);
+    await yoto.postContent(userId, { cardId, title: full.title, content: full.content || {}, metadata: full.metadata || {}, deleted: false });
+    const after = await state();
+    log.push(`after: ${JSON.stringify(after)}`);
+    if (after && !after.deleted) {
+      for (const d of duplicates) {
+        try { await yoto.deleteCard(userId, d); log.push(`deleted the duplicate ${d}`); }
+        catch (e: any) { log.push(`couldn't delete ${d}: ${String(e?.message || e).slice(0, 100)}`); }
+      }
+      const n = await q("update cards set yoto_card_id=$2 where user_id=$1 and yoto_card_id = any($3) returning id", [userId, cardId, duplicates]);
+      log.push(`revived. site card(s) ${n.map((x: any) => x.id).join(",") || "none"} now point at ${cardId}`);
+    } else log.push("still deleted on Yoto: the duplicates stay as they are");
+  } catch (e: any) { if (e) log.push(`error: ${String(e?.message || e).slice(0, 300)}`); }
+  await q("insert into settings(k,v,updated_at) values('revive_card_result',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [log.join("\n"), Date.now()]);
+}
