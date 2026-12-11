@@ -1,10 +1,33 @@
 {
   "crons": [
-    { "path": "/api/cron/tick", "schedule": "* * * * *" },
-    { "path": "/api/cron/follow", "schedule": "30 4 * * *" },
-    { "path": "/api/cron/newcards", "schedule": "15 16 * * *" },
-    { "path": "/api/cron/summary", "schedule": "2 7 * * *" },
-    { "path": "/api/cron/summary", "schedule": "2 12 * * *" },
-    { "path": "/api/cron/summary", "schedule": "2 18 * * *" }
-  ]
+    {
+      "path": "/api/cron/tick",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/follow",
+      "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/newcards",
+      "schedule": "15 16 * * *"
+    },
+    {
+      "path": "/api/cron/summary",
+      "schedule": "2 7 * * *"
+    },
+    {
+      "path": "/api/cron/summary",
+      "schedule": "2 12 * * *"
+    },
+    {
+      "path": "/api/cron/summary",
+      "schedule": "2 18 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "staging": false
+    }
+  }
 }

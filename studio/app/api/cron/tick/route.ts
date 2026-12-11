@@ -3,7 +3,7 @@ import { internalSecret } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 /**
- * Vercel cron every minute: the site's background rounds (stalled jobs, review reminders, the watch with its
+ * Vercel cron every 5 minutes: the site's background rounds (stalled jobs, review reminders, the watch with its
  * alerts, the weekly new-cards round). They used to run on every visit and every minute's ping from each open tab.
  */
 export async function GET(req: Request) {
