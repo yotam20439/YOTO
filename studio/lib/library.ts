@@ -16,7 +16,9 @@ async function adminSees(userId: string) {
   return isLibrarian(u?.email);
 }
 /** The SQL condition for a card the given person can use. */
-export const usableBy = (admin: boolean) => (admin ? "(not hidden or hidden_by='hide')" : "not hidden");
+export const usableBy = (admin: boolean) => (admin ? "(not hidden or hidden_by in ('hide','review'))" : "not hidden");
+/** hidden_by for a card someone shared that waits for the admin's approval before anyone else sees it. */
+export const REVIEW = "review";
 
 export type LibTrack = { title: string; url: string; kind: string; icon: string | null; duration: number };
 export type LibEntry = { id: string; title: string; about: string; theme: string | null; tracks: LibTrack[] | null; links: string[] | null; preview: { title: string; icon: string | null; duration: number }[] | null; adds: number; likes: number; owner: string; updated_at: number; hidden: boolean; created_at?: string; ages?: string[] | null; tags?: string[] | null; pick?: boolean; original?: boolean; hasStored?: boolean; reports?: number; hiddenBy?: string | null };
@@ -46,13 +48,13 @@ export async function shareInfo(userId: string, cardId: string) {
   const items = await q("select title, url, kind, icon, duration from items where job_id=$1 and card_idx=$2 and included and status='ready' order by pos", [card.job_id, card.idx]);
   const private_ = items.filter((i) => String(i.url).startsWith("blob:")).length;
   const youtube = items.filter((i) => i.kind === "youtube" || isYtUrl(i.url)).length;
-  const entry = await one("select id, hidden from library where source_card=$1", [cardId]);
+  const entry = await one("select id, hidden, hidden_by from library where source_card=$1", [cardId]);
   // a mix is the family's own collection of tracks from their cards: it stays private
   const mix = !!(await one("select 1 from jobs where id=$1 and mix", [card.job_id]));
   // files from the device and recordings can be shared too, but only when the user confirms they're theirs to share (publishCard's own)
   // a copy of a card someone shared with the user is their content, not the user's: it isn't published to the library
   const fromShared = !!card.shared_from || !!card.no_library;
-  return { card, items, mix, fromShared, shareable: !mix && !fromShared && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null };
+  return { card, items, mix, fromShared, shareable: !mix && !fromShared && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null, pending: entry?.hidden && entry.hidden_by === REVIEW ? entry.id : null };
 }
 
 /** Publishes (or refreshes) a snapshot of one of the user's cards. Uploaded files and personal photos are never shared. */
@@ -70,13 +72,42 @@ export async function publishCard(userId: string, cardId: string, about = "", ow
   const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: String(i.url).startsWith("blob:") ? "own:" : i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
   const theme = card.theme || (card.photo ? null : (await autoThemes(userId, [card.title]))[0]);
   const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title));
-  const id = (await one("select id from library where source_card=$1", [cardId]))?.id || newId("l_");
-  await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, source_card, hidden, updated_at)
-           values($1,$2,$3,$4,$5,$6,$7,null,$8,false,$9)
-           on conflict (id) do update set title=$3, about=$4, theme=$5, cover_png=$6, tracks=$7, hidden=false, hidden_by=null, updated_at=$9,
+  const prev = await one("select id, hidden from library where source_card=$1", [cardId]);
+  const id = prev?.id || newId("l_");
+  // a card shared by anyone but the library's managers waits for the admin's approval before others see it;
+  // an update of a card already approved and shown stays in the library
+  const owner = await one("select email from users where id=$1", [userId]);
+  const review = !isLibrarian(owner?.email) && (!prev || !!prev.hidden);
+  await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, source_card, hidden, hidden_by, updated_at)
+           values($1,$2,$3,$4,$5,$6,$7,null,$8,$10,$11,$9)
+           on conflict (id) do update set title=$3, about=$4, theme=$5, cover_png=$6, tracks=$7, hidden=$10, hidden_by=$11, updated_at=$9,
              store_state=case when library.store_state='saving' then library.store_state else 'pending' end`,
-    [id, userId, card.title, about.slice(0, 200), theme, cover, JSON.stringify(tracks), cardId, Date.now()]);
+    [id, userId, card.title, about.slice(0, 200), theme, cover, JSON.stringify(tracks), cardId, Date.now(), review, review ? REVIEW : null]);
+  if (review) {
+    const who = (await one("select name from users where id=$1", [userId]))?.name || "מישהו";
+    await (await import("./push")).notifyAdmins({ title: "⏳ כרטיס חדש מחכה לאישור", body: `${who} שיתף/ה את "${card.title}" בספרייה. הכרטיס יופיע לכולם רק אחרי שתאשר אותו.`, url: `/library#${id}` }).catch(() => {});
+  }
   return id;
+}
+
+/** Is this library card waiting for the admin's approval? */
+export async function isPending(entryId: string) {
+  return !!(await one("select 1 from library where id=$1 and hidden and hidden_by=$2", [entryId, REVIEW]));
+}
+
+/** The admin approves a shared card (it goes into the library) or turns it down (it stays out). The owner hears either way. */
+export async function reviewEntry(adminId: string, entryId: string, approve: boolean) {
+  const e = await one("select id, title, owner from library where id=$1 and hidden and hidden_by=$2", [entryId, REVIEW]);
+  if (!e) return false;
+  if (approve) await q("update library set hidden=false, hidden_by=null, updated_at=$2 where id=$1", [entryId, Date.now()]);
+  else await q("update library set hidden_by='rejected' where id=$1", [entryId]);
+  const { notify } = await import("./push");
+  await notify(e.owner, approve
+    ? { title: "🎉 הכרטיס שלך אושר!", body: `"${e.title}" נכנס לספרייה, וכל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו.`, url: `/c/${entryId}`, tag: `review-${entryId}` }
+    : { title: "הכרטיס לא נכנס לספרייה", body: `"${e.title}" לא אושר לספרייה. הוא נשאר אצלכם וממשיך לעבוד כרגיל.`, url: "/home", tag: `review-${entryId}` }).catch(() => {});
+  const { track } = await import("./track");
+  await track(approve ? "library_approve" : "library_reject", { userId: adminId, meta: { entry: entryId, title: e.title } }).catch(() => {});
+  return true;
 }
 
 /** An entry made from links (for cards made outside the site): adding it runs the normal flow with a review step. */
@@ -93,7 +124,7 @@ export async function publishLinks(userId: string, title: string, about: string,
 
 export async function listLibrary(text = "", withHidden = false, ownerId = ""): Promise<LibEntry[]> {
   // everyone sees the shown cards; an owner also sees the cards they hid themselves, the admin sees all
-  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, hidden_by, created_at, ages, tags, pick, original, (stored is not null and stored::text <> '[]') as has_stored, (select count(*)::int from library_reports r where r.entry_id=library.id) as reports from library ${withHidden ? "" : "where not hidden or (owner=$1 and hidden_by='hide')"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`, withHidden ? [] : [ownerId]);
+  const rows = await q(`select id, owner, title, about, theme, tracks, links, preview, adds, likes, updated_at, hidden, hidden_by, created_at, ages, tags, pick, original, (stored is not null and stored::text <> '[]') as has_stored, (select count(*)::int from library_reports r where r.entry_id=library.id) as reports from library ${withHidden ? "" : "where not hidden or (owner=$1 and hidden_by in ('hide','review'))"} order by hidden desc, likes desc, adds desc, created_at desc limit 300`, withHidden ? [] : [ownerId]);
   const all = rows.map(row);
   // every word must appear somewhere: the name, the description, a track, or a source site (any case, any order)
   const words = text.toLowerCase().split(/\s+/).map((w) => w.replace(/^["'׳״]+|["'׳״]+$/g, "")).filter(Boolean);
@@ -414,7 +445,7 @@ export async function importFromYoto(userId: string, links: string[]): Promise<I
 
 /** Removes every hidden library entry (only the admin sees those), with its stored audio, hearts and the like. Cards their owners hid stay. */
 export async function purgeHidden(): Promise<number> {
-  const rows = await q("select id from library where hidden and hidden_by is distinct from 'hide'");
+  const rows = await q("select id from library where hidden and hidden_by is distinct from 'hide' and hidden_by is distinct from 'review'");
   for (const r of rows) await forget(r.id).catch(() => {});
   if (!rows.length) return 0;
   const ids = rows.map((r: any) => r.id);

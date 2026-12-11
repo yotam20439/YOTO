@@ -3,7 +3,7 @@ import { requireUser, json, fail, originOf } from "@/lib/http";
 import { kickStore } from "@/lib/shelf-store";
 import { currentUser } from "@/lib/auth";
 import { isAdmin, isLibrarian, track } from "@/lib/track";
-import { listLibrary, publishCard, publishLinks, myLikes } from "@/lib/library";
+import { listLibrary, publishCard, publishLinks, myLikes, isPending, REVIEW } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
 import { guessAges, isAge } from "@/lib/ages";
 import { guessTags, isTag } from "@/lib/tags";
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length || (e.hasStored && !e.links?.length) ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
-      hidden: e.hidden, canShow: e.hidden && e.hiddenBy === "hide" && (admin || e.owner === u.id), links: admin ? e.links || [] : undefined,
+      hidden: e.hidden, pending: e.hidden && e.hiddenBy === REVIEW && (admin || e.owner === u.id), canShow: e.hidden && e.hiddenBy === "hide" && (admin || e.owner === u.id), links: admin ? e.links || [] : undefined,
       ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, fresh: fresh.has(e.id), reports: admin ? e.reports || 0 : undefined,
       preview: !!e.hasStored || !!(e.tracks?.[0]?.url && /^https?:\/\//.test(e.tracks[0].url) && !/youtu/.test(e.tracks[0].url)),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
         await (await import("@/lib/push")).notifyAdmins({ title: "📥 כרטיס מיובא מ-Yoto שותף בספרייה", body: `${u.name} שיתף/ה כרטיס שיובא מאפליקציית Yoto. כדאי לוודא שמותר להפיץ את התוכן.`, url: `/library#${id}` }).catch(() => {});
       }
       kickStore(originOf(req));
-      return json({ id });
+      return json({ id, pending: await isPending(id) });
     }
     if (!isLibrarian(u.email)) return fail("אין הרשאה", 403);
     const links = String(b.links || "").split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x));

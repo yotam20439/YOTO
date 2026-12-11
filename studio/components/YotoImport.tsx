@@ -231,7 +231,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
             )}
             {shareState === "ok" && (
               <>
-                {share.size - shareErr.length > 0 && <p className="okbox"><Ico n="globe" />{share.size - shareErr.length === 1 ? "הכרטיס שותף בספרייה. תודה!" : `${share.size - shareErr.length} כרטיסים שותפו בספרייה. תודה!`}</p>}
+                {share.size - shareErr.length > 0 && <p className="okbox"><Ico n="globe" />{share.size - shareErr.length === 1 ? "הכרטיס נשלח לספרייה. תודה! הוא יופיע שם אחרי שנאשר אותו." : `${share.size - shareErr.length} כרטיסים נשלחו לספרייה. תודה! הם יופיעו שם אחרי שנאשר אותם.`}</p>}
                 {shareErr.length > 0 && <div className="err">{shareErr.map((e, i) => <div key={i}>{e}</div>)}</div>}
               </>
             )}
