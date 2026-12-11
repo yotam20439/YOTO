@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
 import { isLibrarian } from "@/lib/track";
-import { setHidden, setLinks, reviewEntry } from "@/lib/library";
+import { setHidden, setLinks } from "@/lib/library";
 import { isAge } from "@/lib/ages";
 import { isTag } from "@/lib/tags";
 import { q, one } from "@/lib/db";
@@ -20,12 +20,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (u instanceof NextResponse) return u;
   const b = await req.json().catch(() => ({}));
   const id = (await ctx.params).id;
-  if (typeof b.approve === "boolean") {
-    // the admin's decision on a card waiting for approval
-    if (!isLibrarian(u.email)) return fail("אין הרשאה", 403);
-    const ok = await reviewEntry(u.id, id, b.approve);
-    return ok ? json({ ok: true }) : fail("הכרטיס כבר לא מחכה לאישור", 409);
-  }
   if (b.hidden === false) {
     // show a card that was hidden with the hide button again
     const ok = await setHidden(id, u.id, isLibrarian(u.email), false);

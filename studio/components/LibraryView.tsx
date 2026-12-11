@@ -12,7 +12,7 @@ import { NotifyPrompt } from "./AppBits";
 import Ico, { IcoText } from "./Ico";
 import { ask, askText } from "./Dialog";
 
-type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; pending?: boolean; canShow?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
+type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; canShow?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
@@ -57,15 +57,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   }
   useEffect(() => () => { audio.current?.pause(); clearInterval(timer.current); }, []);
   /** Greyed out and unusable: hidden cards, except the ones the admin hid with the button, which work as usual for the admin. */
-  const off = (e: Entry) => !!e.hidden && !(admin && (e.canShow || e.pending));
-  /** The admin's decision on a card waiting for approval. */
-  async function review(e: Entry, approve: boolean) {
-    if (!approve && !await ask(`לא לאשר את "${e.title}"? הכרטיס לא ייכנס לספרייה, ומי ששיתף אותו יקבל הודעה. אצלו הכרטיס ממשיך לעבוד כרגיל.`, { ok: "לא לאשר", danger: true })) return;
-    const r = await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve }) });
-    if (!r.ok) setErr((await r.json().catch(() => ({}))).error || "משהו השתבש");
-    else setErr(approve ? `✅ "${e.title}" אושר ונכנס לספרייה.` : `"${e.title}" לא אושר.`);
-    load();
-  }
+  const off = (e: Entry) => !!e.hidden && !(admin && e.canShow);
   const playBtn = (e: Entry) => e.preview && !off(e) ? (
     <button className={`share play${playing?.id === e.id ? " on" : ""}`} onClick={() => preview(e)} title="האזנה לחצי דקה מהרצועה הראשונה">
       {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
@@ -118,7 +110,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
   // "most loved" shows only cards with hearts, "most added" only cards someone added
-  const shown = (list || []).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!b.pending && admin) - Number(!!a.pending && admin) || Number(off(a)) - Number(off(b)) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
+  const shown = (list || []).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(off(a)) - Number(off(b)) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -245,8 +237,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       {err && <div className="err">{err}</div>}
       {admin && <p className="small" style={{ textAlign: "center", margin: "6px 0" }}><label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={abroad} onChange={(e) => { setAbroad(e.target.checked); load(text, e.target.checked); }} /><Ico n="globe" />{"לראות כמו גולש מחו\"ל (בלי הכרטיסים בעברית)"}</label></p>}
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
-        {(list || []).some((e) => e.hidden && !e.canShow && !e.pending) && <button className="btn ghost" onClick={async () => {
-          const n = (list || []).filter((e) => e.hidden && !e.canShow && !e.pending).length;
+        {(list || []).some((e) => e.hidden && !e.canShow) && <button className="btn ghost" onClick={async () => {
+          const n = (list || []).filter((e) => e.hidden && !e.canShow).length;
           if (!await ask(`למחוק לצמיתות ${n} כרטיסים מוסתרים מהספרייה?`, { ok: "מחיקה", danger: true })) return;
           const r = await fetch("/api/library/purge", { method: "POST" }).then((x) => x.json()).catch(() => ({}));
           setErr(`🧹 נמחקו ${r.removed ?? 0} כרטיסים מוסתרים.`); load();
@@ -273,7 +265,6 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
-                    {e.pending && <span className="pill wait" title={admin ? "רק אתה רואה אותו עד שתאשר." : "הכרטיס יופיע לכולם אחרי שנאשר אותו."}><Ico n="lock" />מחכה לאישור</span>}
                     {admin && e.hidden && e.canShow && <span className="pill wait" title="רק אתה רואה אותו. לכל השאר הוא לא בספרייה."><Ico n="lock" />מוסתר</span>}
                     {e.original ? <span className="pill pick"><Ico n="mic" />הפקה שלנו</span> : e.pick && <span className="pill pick"><Ico n="star" />בחירה שלנו</span>}
                     {fits(e) && <span className="pill ok"><Ico n="baby" />מתאים לגיל</span>}
@@ -289,13 +280,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                   </div>
                   <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || off(e)}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</>}</button>
                   {(e.mine || admin) && (
-                    <details className="cardtools" open={off(e) || (admin && e.pending) || undefined}>
+                    <details className="cardtools" open={off(e) || undefined}>
                       <summary><Ico n="gear" />ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
-                      {admin && e.pending && <div className="row" style={{ gap: 6, marginTop: 6 }}>
-                        <button className="btn primary small" style={{ flex: 1, padding: "6px" }} onClick={() => review(e, true)}><Ico n="check" />אישור לספרייה</button>
-                        <button className="btn ghost small" style={{ flex: 1, padding: "6px" }} onClick={() => review(e, false)}>לא לאשר</button>
-                      </div>}
-                      {!admin && e.pending && <p className="small muted" style={{ margin: "6px 0 0" }}>הכרטיס נשלח לאישור. הוא יופיע לכולם בספרייה אחרי שנבדוק אותו.</p>}
                       {admin && !!e.reports && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => clearReports(e)}><Ico n="check" />{`${e.reports} דיווחים נבדקו, להחזיר לספרייה`}</button>}
                       {admin && !off(e) && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => togglePick(e)}>{e.pick ? <><Ico n="star" />{"להוריד מ'בחירה שלנו'"}</> : <><Ico n="star" />{"לסמן כבחירה שלנו"}</>}</button>}
                   {(e.mine || admin) && !e.hidden && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => hide(e)}><Ico n="lock" />הסתרת הכרטיס</button>}

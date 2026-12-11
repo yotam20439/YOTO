@@ -23,7 +23,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [del, setDel] = useState(false);
   const [alsoYoto, setAlsoYoto] = useState(true);
   const [ownOk, setOwnOk] = useState(false);
-  const [share, setShare] = useState<{ shareable: boolean; privateCount: number; youtubeCount?: number; shared: string | null; pending?: string | null } | null>(null);
+  const [share, setShare] = useState<{ shareable: boolean; privateCount: number; youtubeCount?: number; shared: string | null } | null>(null);
   const [about, setAbout] = useState("");
   const [shareMsg, setShareMsg] = useState("");
   const [follow, setFollow] = useState<{ on: boolean; can: boolean; added: number; checked: number } | null>(null);
@@ -45,8 +45,8 @@ export default function CardEditor({ id }: { id: string }) {
                  : await fetch(`/api/library/${share!.shared}`, { method: "DELETE" });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return setShareMsg(d.error || "נכשל");
-    setShare({ ...share!, shared: on && !d.pending ? d.id : null, pending: on && d.pending ? d.id : null });
-    setShareMsg(!on ? "הכרטיס הוסתר מהספרייה." : d.pending ? "⏳ תודה! הכרטיס נשלח לאישור, ויופיע בספרייה אחרי שנבדוק אותו. נעדכן אתכם." : "🎉 הכרטיס בספרייה! כל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו.");
+    setShare({ ...share!, shared: on ? d.id : null });
+    setShareMsg(on ? "🎉 הכרטיס בספרייה! כל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו." : "הכרטיס הוסתר מהספרייה.");
   }
   async function remove() {
     setBusy(true); setErr("");
@@ -155,8 +155,7 @@ export default function CardEditor({ id }: { id: string }) {
           <div style={{ flex: "1 1 260px" }}>
             <b><Ico n="globe" />שיתוף בספרייה</b>
             <p className="muted small" style={{ margin: "2px 0 6px" }}>
-              {share.pending && !share.shared ? <>⏳ הכרטיס מחכה לאישור, ויופיע ב<a href="/library">ספרייה</a> אחרי שנבדוק אותו. נעדכן אתכם כשזה קורה.</>
-                : share.shared ? <>הכרטיס מופיע ב<a href="/library">ספריית הכרטיסים המוכנים</a>. אחרי שמירה של שינויים לוחצים "עדכון בספרייה".</>
+              {share.shared ? <>הכרטיס מופיע ב<a href="/library">ספריית הכרטיסים המוכנים</a>. אחרי שמירה של שינויים לוחצים "עדכון בספרייה".</>
                 : share.shareable ? <>הכרטיס עבד לכם? שתפו אותו, וחברים רשומים באתר יוכלו להוסיף אותו ל-Yoto שלהם בלחיצה. תמונה אישית לא משותפת.<br /><b>שתפו רק תוכן שמותר להפיץ:</b> פודקאסטים ציבוריים, תוכן שיצרתם בעצמכם, או תוכן שקיבלתם עליו אישור. לא מוזיקה מסחרית.</>
                 : share.youtubeCount ? "כרטיסים מיוטיוב לא נכנסים לספרייה: התנאים של יוטיוב אוסרים להוריד ולהפיץ את התוכן. הכרטיס נשאר אצלכם כרגיל."
                 : "אפשר לשתף אחרי שהכרטיס נוצר."}
@@ -167,10 +166,10 @@ export default function CardEditor({ id }: { id: string }) {
                 <span>בכרטיס יש {share.privateCount === 1 ? "הקלטה או קובץ" : `${share.privateCount} הקלטות או קבצים`} שהעליתם בעצמכם. אני מאשר/ת שהם נוצרו על ידי (או שקיבלתי אישור לשתף), ושאין בהם פרטים אישיים כמו שם מלא, כתובת או טלפון, וגם לא הקלטות אישיות של ילדים. אחרי השיתוף הם יהיו גלויים לכל מי שבאתר.</span>
               </label>
             )}
-            {share.shareable && !share.pending && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}
+            {share.shareable && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}
             {shareMsg && <p className="small" style={{ margin: "6px 0 0" }}><b>{shareMsg}</b></p>}
           </div>
-          {share.shareable && !share.pending && (
+          {share.shareable && (
             <div className="row">
               <button className="btn primary" onClick={() => doShare(true)} disabled={!share.shared && share.privateCount > 0 && !ownOk}>{share.shared ? <><Ico n="refresh" />{"עדכון בספרייה"}</> : <><Ico n="globe" />{"שיתוף בספרייה"}</>}</button>
               {share.shared && <button className="btn ghost" onClick={() => doShare(false)}>הסרה</button>}

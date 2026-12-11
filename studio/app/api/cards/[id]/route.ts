@@ -26,7 +26,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const share = await shareInfo(u.id, card.id).catch(() => null);
   return json({
     follow: { on: !!card.follow, can: card.status === "done" && (await followableSources(card.id)).length > 0, added: Number(card.follow_added || 0), checked: Number(card.follow_checked || 0) },
-    share: share && !share.mix ? { shareable: share.shareable, privateCount: share.privateCount, youtubeCount: share.youtubeCount, shared: share.shared, pending: share.pending } : null,
+    share: share && !share.mix ? { shareable: share.shareable, privateCount: share.privateCount, youtubeCount: share.youtubeCount, shared: share.shared } : null,
     id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, exactCover: !!(card.exact_cover && card.photo), status: card.status, updated: Number(card.updated_at || 0),
     tracks: tracks.map((t) => ({ id: t.id, title: t.title, icon: t.icon, duration: t.duration, included: t.included })),
   });
