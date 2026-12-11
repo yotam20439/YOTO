@@ -159,6 +159,10 @@ const SCHEMA = [
   // 'hide': hidden by its owner (or the admin) with the hide button, and can be shown again; any other hiding leaves it null
   `alter table library add column if not exists hidden_by text`,
   // the daily copyright look over all cards (lib/rights.ts): one row per card and reason; status 'ok' once the admin cleared it
+  // visits grouped into sessions (lib/sessions.ts): a session ends after 30 minutes without a page view or a ping
+  `create table if not exists sessions (id text primary key, visitor text not null, user_id text, mobile boolean, pages int not null default 1, started timestamptz not null default now(), last_seen timestamptz not null default now())`,
+  `create index if not exists sessions_visitor on sessions(visitor, last_seen)`,
+  `create index if not exists sessions_started on sessions(started)`,
   // the site's own CPU meter (lib/cpu.ts): processor milliseconds per day, overall ('all') and per kind of work
   `create table if not exists cpu_usage (day date not null, part text not null, ms bigint not null default 0, primary key (day, part))`,
   // covers redrawn after the fix for track icons drawn as stars (lib/ownerfix.ts redrawCovers)

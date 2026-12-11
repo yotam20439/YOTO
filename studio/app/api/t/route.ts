@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
-import { track, visitorId } from "@/lib/track";
+import { track, visitorId, isAdmin } from "@/lib/track";
+import { touchSession } from "@/lib/sessions";
 import { q } from "@/lib/db";
 import { backgroundRound } from "@/lib/kick";
 import { originOf } from "@/lib/http";
@@ -25,6 +26,9 @@ export async function POST(req: Request) {
   // On the live site the background rounds run from the cron at /api/cron/tick every minute, so a visit
   // doesn't pay for them. Vercel crons don't run on previews, so the test site (and local runs) still do them here.
   if (process.env.VERCEL_ENV !== "production") await backgroundRound(originOf(req));
+  // sessions (how long people stay, how many pages): every page view and ping, but not the admins' own
+  const isPage = !b.ping && !b.type && !path.startsWith("/admin");
+  if (visitor && (isPage || b.ping) && !(u && isAdmin(u.email))) await touchSession(visitor, u?.id || null, /mobile|android|iphone/i.test(ua), isPage);
   if (b.type === "similar_open" || b.type === "similar_skip") {
     await track(b.type, { userId: u?.id, visitor, path, meta: { id: String(b.meta?.id || "").slice(0, 40), where: String(b.meta?.where || "").slice(0, 10) } });
     return new Response(null, { status: 204 });

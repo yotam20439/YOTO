@@ -27,6 +27,9 @@ async function watchRound() {
   const now = Date.now();
   const gate = await one(`insert into kv(k,v) values('watch',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 10 * 60_000]);
   if (!gate) return;
+  // once: sessions for the past few weeks, from the page views already recorded (lib/sessions.ts)
+  if (await one(`insert into kv(k,v) values('sessions_backfill',$1) on conflict (k) do nothing returning v`, [now]))
+    await (await import("./sessions")).backfillSessions().then((n) => console.log("sessions backfill", n)).catch((e) => console.error("sessions backfill", e));
   // once: a first shelf of English cards for visitors from abroad
   await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
   // once, asked by the admin: announce the new home page (a card in everyone's stack + a push)

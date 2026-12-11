@@ -11,6 +11,7 @@ import LiveNow from "@/components/LiveNow";
 import BlockBtn from "@/components/BlockBtn";
 import HealthPanel from "@/components/HealthPanel";
 import CpuPanel from "@/components/CpuPanel";
+import SessionsPanel from "@/components/SessionsPanel";
 import { flag, countryName } from "@/lib/flag";
 import { EV_LABEL } from "@/lib/ev-labels";
 import Ico, { IcoText } from "@/components/Ico";
@@ -109,6 +110,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             );
           })()}
         </div>
+            <SessionsPanel />
             <CpuPanel />
             <LiveNow />
             <div className="grid2">
