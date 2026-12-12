@@ -29,6 +29,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [follow, setFollow] = useState<{ on: boolean; can: boolean; added: number; checked: number } | null>(null);
   const [followMsg, setFollowMsg] = useState("");
   const [adding, setAdding] = useState<{ job: string; n: number } | null>(null);
+  const [fromYoto, setFromYoto] = useState(false);
   async function toggleFollow() {
     if (!follow) return;
     const on = !follow.on;
@@ -61,7 +62,7 @@ export default function CardEditor({ id }: { id: string }) {
       if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
       const d = await r.json();
       if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
-      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setExact(d.exactCover ? d.updated || 1 : 0); setShare(d.share); setFollow(d.follow || null);
+      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setExact(d.exactCover ? d.updated || 1 : 0); setShare(d.share); setFollow(d.follow || null); setFromYoto(!!d.fromYoto); if (d.fromYoto) setAlsoYoto(false);
       if (d.share && location.hash === "#share") setTimeout(() => document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     });
   }, [id]);
@@ -93,7 +94,8 @@ export default function CardEditor({ id }: { id: string }) {
   return (
     <div className="wrap">
       <a href="/home" className="small">→ חזרה לכרטיסים שלי</a>
-      <h1 className="ttl"><Ico n="pencil" />עריכת כרטיס</h1>
+      <h1 className="ttl"><Ico n="pencil" />{fromYoto ? title : "עריכת כרטיס"}</h1>
+      {fromYoto ? <div className="okbox"><Ico n="lock" />הכרטיס הזה הגיע מה-Yoto שלכם, ולכן הוא נשאר בדיוק כמו שהוא: האתר לא משנה בו רצועות, אייקונים או כריכה. רוצים לשנות אותו? עושים את זה באפליקציה של Yoto.</div> : <>
       <p className="muted">משנים אייקונים, שמות, סדר וכריכה. בשמירה הכרטיס מתעדכן ב-Yoto, וגם הכרטיס הפיזי יתעדכן בפעם הבאה שהנגן יתחבר לרשת. לא צריך לקשר אותו מחדש.</p>
       <div className="panel">
         <label style={{ marginTop: 0 }}>שם הכרטיס</label>
@@ -137,6 +139,16 @@ export default function CardEditor({ id }: { id: string }) {
         <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
         <a className="btn ghost" href="/home">חזרה</a>
       </div>
+      </>}
+      {fromYoto && (
+        <div className="panel">
+          <div className="row between"><h3 style={{ margin: 0 }}>רצועות</h3><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
+          <ul className="tracks">{on.map((t, i) => (
+            <li key={t.id}><span className="num">{i + 1}</span><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" width={24} height={24} /><span className="t">{t.title}</span><span className="dur">{fmt(t.duration || 0)}</span></li>
+          ))}</ul>
+          {err && <div className="err">{err}</div>}
+        </div>
+      )}
       {follow?.can && (
         <div className="sharebox follow">
           <div style={{ flex: "1 1 260px" }}>
@@ -180,7 +192,7 @@ export default function CardEditor({ id }: { id: string }) {
         </div>
       )}
       <div className="danger">
-        <div><b>מחיקת הכרטיס</b><p className="muted small" style={{ margin: "2px 0 0" }}>מוחק את הכרטיס מהאתר, ואם תבחרו גם מספריית ה-Yoto שלכם.</p></div>
+        <div><b>מחיקת הכרטיס</b><p className="muted small" style={{ margin: "2px 0 0" }}>{fromYoto ? "מוחק את הכרטיס מהאתר בלבד. ב-Yoto שלכם הוא נשאר כמו שהוא." : "מוחק את הכרטיס מהאתר, ואם תבחרו גם מספריית ה-Yoto שלכם."}</p></div>
         <button className="btn ghost dangerbtn" onClick={() => setDel(true)}><Ico n="trash" />מחיקת הכרטיס</button>
       </div>
       {del && (
@@ -188,10 +200,10 @@ export default function CardEditor({ id }: { id: string }) {
           <div className="panel" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>למחוק את "{title}"?</h3>
             <p className="small">הכרטיס יימחק מהאתר. אי אפשר לבטל את זה.</p>
-            <label style={{ display: "flex", flexWrap: "nowrap", fontWeight: 600, gap: 10, alignItems: "flex-start" }}>
+            {!fromYoto && <label style={{ display: "flex", flexWrap: "nowrap", fontWeight: 600, gap: 10, alignItems: "flex-start" }}>
               <input type="checkbox" checked={alsoYoto} onChange={(e) => setAlsoYoto(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "0 0 20px" }} />
               <span>למחוק גם מספריית ה-Yoto<br /><span className="muted small" style={{ fontWeight: 400 }}>אם הכרטיס מקושר לכרטיס פיזי, הכרטיס הפיזי יפסיק לנגן את התוכן הזה, ואפשר יהיה לקשר אותו לתוכן אחר.</span></span>
-            </label>
+            </label>}
             <div className="row" style={{ marginTop: 16 }}>
               <button className="btn primary dangerfill" onClick={remove} disabled={busy}>{busy ? <span className="spin" /> : "כן, למחוק"}</button>
               <button className="btn ghost" onClick={() => setDel(false)} disabled={busy}>ביטול</button>

@@ -44,6 +44,7 @@ export async function previewLinks(userId: string, cardId: string, links: string
 /** Adds the chosen tracks and files to the end of the card and starts the upload. */
 export async function appendToCard(userId: string, cardId: string, picked: Found[], files: { pathname: string; name: string; size: number }[]) {
   const c = await ownCard(userId, cardId);
+  if (await (await import("./yoto-import")).isImported(cardId)) throw new (await import("./publish")).FromYotoLocked();
   if (!(await yoto.isConnected(userId))) throw new Error("צריך לחבר קודם את חשבון ה-Yoto");
   const items = [
     ...picked.filter((x) => /^https?:\/\//i.test(x.url) && !isYouTube(x.url)).map((x) => ({ title: String(x.title || "רצועה").slice(0, 120), url: x.url, duration: Math.round(Number(x.duration) || 0), bytes: Number(x.bytes) || 0, from: String(x.from || "קישור").slice(0, 120) })),

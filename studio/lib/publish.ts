@@ -13,6 +13,9 @@ const valid = (ref: string | null | undefined) => !!ref && (ref.startsWith("y:")
  * Then draws the cover with the card's background (or the user's photo) and stores everything.
  */
 export async function publishCard(userId: string, card: any, items: Item[]) {
+  // a card that came in from the person's own Yoto is never changed by the site: not its content, icons or cover
+  // (creating a new Yoto card from it, e.g. a split part, is fine: yoto_card_id is still empty then)
+  if (card.yoto_card_id && card.id && await (await import("./yoto-import")).isImported(card.id)) throw new FromYotoLocked();
   // a card brought in from the Yoto app keeps the cover it has there, unless the person picked a background or a photo
   // for it on the site: the site may not have a copy of that cover (a big photo isn't copied), and drawing a new one
   // over a family's own picture is not ours to do
@@ -50,4 +53,9 @@ export async function publishCard(userId: string, card: any, items: Item[]) {
   // whose Yoto account the card lives in (a family member's cards live in the owner's)
   await q("update cards set yoto_user=coalesce(yoto_user,$2) where id=$1", [card.id, await (await import("./family")).yotoUserOf(userId)]);
   return cardId;
+}
+
+/** Thrown when something tries to rewrite a card that came in from the person's own Yoto. */
+export class FromYotoLocked extends Error {
+  constructor() { super("כרטיס שהגיע מה-Yoto שלכם נשאר בדיוק כמו שהוא: האתר לא משנה בו תוכן, אייקונים או כריכה."); }
 }

@@ -7,6 +7,8 @@ import { YotoAuthError, deleteCard } from "@/lib/yoto";
 import { track } from "@/lib/track";
 import { shareInfo } from "@/lib/library";
 import { followableSources } from "@/lib/follow";
+import { isImported } from "@/lib/yoto-import";
+import { FromYotoLocked } from "@/lib/publish";
 
 export const maxDuration = 60;
 
@@ -24,8 +26,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!d) return fail("הכרטיס לא נמצא", 404);
   const { card, tracks } = d;
   const share = await shareInfo(u.id, card.id).catch(() => null);
-  return json({
-    follow: { on: !!card.follow, can: card.status === "done" && (await followableSources(card.id)).length > 0, added: Number(card.follow_added || 0), checked: Number(card.follow_checked || 0) },
+  const fromYoto = await isImported(card.id);
+  return json({ fromYoto,
+    follow: { on: !!card.follow, can: !fromYoto && card.status === "done" && (await followableSources(card.id)).length > 0, added: Number(card.follow_added || 0), checked: Number(card.follow_checked || 0) },
     share: share && !share.mix ? { shareable: share.shareable, privateCount: share.privateCount, youtubeCount: share.youtubeCount, shared: share.shared, pending: share.pending, rejected: share.rejected } : null,
     id: card.id, title: card.title, theme: card.theme, hasPhoto: !!card.photo, exactCover: !!(card.exact_cover && card.photo), status: card.status, updated: Number(card.updated_at || 0),
     tracks: tracks.map((t) => ({ id: t.id, title: t.title, icon: t.icon, duration: t.duration, included: t.included })),
@@ -40,6 +43,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!d) return fail("הכרטיס לא נמצא", 404);
   const { card, tracks } = d;
   if (card.status !== "done") return fail("אפשר לערוך רק כרטיס שכבר נוצר");
+  if (await isImported(card.id)) return fail(new FromYotoLocked().message, 403);
   const wrong = await (await import("@/lib/family")).wrongYoto(u.id, card);
   if (wrong) return fail(wrong, 409);
   const b = await req.json().catch(() => ({}));
@@ -66,6 +70,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     await publishCard(u.id, { ...card, title, theme, photo, exact_cover: exact }, items);
   } catch (e: any) {
     if (e instanceof YotoAuthError) return fail("החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.", 409);
+    if (e instanceof FromYotoLocked) return fail(e.message, 403);
     console.error("edit card", e);
     return fail("העדכון ב-Yoto נכשל, נסו שוב בעוד רגע");
   }
@@ -82,7 +87,8 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const keepYoto0 = new URL(req.url).searchParams.get("keepYoto") === "1";
   const wrong = keepYoto0 ? null : await (await import("@/lib/family")).wrongYoto(u.id, card);
   if (wrong) return fail(wrong, 409);
-  const keepYoto = new URL(req.url).searchParams.get("keepYoto") === "1";
+  // a card from the person's own Yoto only leaves the site: the card in Yoto isn't touched
+  const keepYoto = new URL(req.url).searchParams.get("keepYoto") === "1" || await isImported(card.id);
   if (card.yoto_card_id && !keepYoto) {
     try { await deleteCard(u.id, card.yoto_card_id); }
     catch (e: any) {
