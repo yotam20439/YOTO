@@ -212,6 +212,12 @@ export async function sendReset(userId: string): Promise<boolean> {
  */
 export async function runResetFollowups() {
   if (!mailReady() || (await import("./env")).IS_STAGING) return;
+  // help emails the admin asked for by hand (settings 'reset_help_queue': a JSON list of user ids), e.g. for an older request
+  const queued = await one("delete from settings where k='reset_help_queue' returning v").catch(() => null);
+  for (const id of queued?.v ? (JSON.parse(queued.v) as string[]).slice(0, 10) : []) {
+    const sent = await sendResetHelp(String(id)).catch((e) => { console.error("reset help", e); return false; });
+    await (await import("./track")).track("password_help_followup", { userId: String(id), meta: { sent, byAdmin: true }, visitor: null });
+  }
   const due = await q(`select e.id, e.user_id, e.ts from events e
     where e.type='password_help' and (e.meta->>'mailed')::boolean and e.ts < now() - interval '2 hours' and e.ts > now() - interval '2 days'
       and not exists (select 1 from events x where x.user_id=e.user_id and x.ts > e.ts
