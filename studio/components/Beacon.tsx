@@ -18,11 +18,15 @@ export default function Beacon() {
     } catch {}
     const send = (extra: any) => fetch("/api/t", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, lang: document.documentElement.lang, ...extra }), keepalive: true }).catch(() => {});
     send({ ref, from });
-    // while the tab is open and in front: "still here" once a minute, for the live count
+    // "still here": when the tab comes back to the front, and every 3 hours while it stays there (kept rare to save
+    // server usage); "left": once when the tab is hidden or closed, so the visit's length is known without pinging
     const ping = () => { if (document.visibilityState === "visible") send({ ping: 1 }); };
-    const t = setInterval(ping, 60_000);
-    document.addEventListener("visibilitychange", ping);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", ping); };
+    const leave = () => { try { navigator.sendBeacon("/api/t", new Blob([JSON.stringify({ path, ping: 1, leave: 1 })], { type: "application/json" })); } catch {} };
+    const vis = () => (document.visibilityState === "visible" ? ping() : leave());
+    const t = setInterval(ping, 3 * 60 * 60_000);
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("pagehide", leave);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", leave); };
   }, [path]);
   return null;
 }

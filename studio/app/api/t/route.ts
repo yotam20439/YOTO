@@ -19,7 +19,8 @@ export async function POST(req: Request) {
   // the country of this visit, from Vercel (two letters; none on local runs)
   const cc = (req.headers.get("x-vercel-ip-country") || process.env.DEMO_COUNTRY || "").toUpperCase();
   const country = /^[A-Z]{2}$/.test(cc) ? cc : null;
-  if (visitor) await q(`insert into presence(visitor,user_id,path,mobile,lang,country,ts) values($1,$2,$3,$4,$5,$6,now())
+  // "left" (the tab was hidden or closed) only ends the visit's clock below; it doesn't mean the person is on the site
+  if (visitor && !b.leave) await q(`insert into presence(visitor,user_id,path,mobile,lang,country,ts) values($1,$2,$3,$4,$5,$6,now())
       on conflict (visitor) do update set user_id=$2, path=$3, mobile=$4, lang=$5, country=$6, ts=now()`,
     [visitor, u?.id || null, path, /mobile|android|iphone/i.test(ua), b.lang === "en" ? "en" : "he", country]).catch(() => {});
   if (u && country) await q("update users set country=$2 where id=$1 and country is distinct from $2", [u.id, country]).catch(() => {});

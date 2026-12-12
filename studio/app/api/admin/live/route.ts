@@ -3,13 +3,13 @@ import { isAdmin } from "@/lib/track";
 import { q } from "@/lib/db";
 import { json, fail } from "@/lib/http";
 
-/** Who has the site open right now (a page view or a ping in the last 2 minutes). Admins only. */
+/** Who has the site open right now (a page view or a ping in the last 10 minutes; tabs no longer ping every minute). Admins only. */
 export async function GET() {
   const u = await currentUser();
   if (!u || !isAdmin(u.email)) return fail("not found", 404);
   const rows = await q(`select p.visitor, p.user_id, p.path, p.mobile, p.lang, p.country, extract(epoch from now() - p.ts)::int as ago, us.name, us.email
       from presence p left join users us on us.id=p.user_id
-      where p.ts > now() - interval '2 minutes' order by p.ts desc limit 200`);
+      where p.ts > now() - interval '10 minutes' order by p.ts desc limit 200`);
   // one row per person: someone with two tabs or devices is counted once, with the latest page
   const seen = new Set<string>(); const people: any[] = []; let guests = 0; const guestFrom: Record<string, number> = {};
   for (const r of rows) {

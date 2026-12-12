@@ -2,15 +2,17 @@ import { q } from "./db";
 import { randomBytes } from "node:crypto";
 
 /**
- * Visits grouped into sessions, for the admin page: how long people stay and how many pages they see. A page view or
- * a ping (sent once a minute while the tab is in front) continues the browser's session; after 30 minutes without
- * either, the next one starts a new session. Duration = first to last sign of life, so it's accurate to about a minute.
+ * Visits grouped into sessions, for the admin page: how long people stay and how many pages they see. A page view
+ * continues the browser's session if it came within 30 minutes of the last sign of life, otherwise it starts a new one.
+ * The other signs of life: a "left" signal when the tab is hidden or closed, and a ping when it comes back or every
+ * 3 hours while it stays in front; these only extend a session (by up to 3 hours, so reading one page for a long
+ * time still counts). Duration = first to last sign of life.
  */
 export async function touchSession(visitor: string, userId: string | null, mobile: boolean, page: boolean) {
-  await q(`with s as (select id from sessions where visitor=$1 and last_seen > now() - interval '30 minutes' order by last_seen desc limit 1),
+  await q(`with s as (select id from sessions where visitor=$1 and last_seen > now() - ($7::int * interval '1 minute') order by last_seen desc limit 1),
            u as (update sessions set last_seen=now(), pages=pages+$3, user_id=coalesce(user_id,$2) where id in (select id from s) returning id)
            insert into sessions(id, visitor, user_id, mobile, pages) select $4,$1,$2,$5,1 where not exists (select 1 from u) and $6`,
-    [visitor, userId, page ? 1 : 0, "s_" + randomBytes(9).toString("base64url"), mobile, page]).catch(() => {});
+    [visitor, userId, page ? 1 : 0, "s_" + randomBytes(9).toString("base64url"), mobile, page, page ? 30 : 185]).catch(() => {});
 }
 
 export type SessionStats = { sessions: number; visitors: number; avgMin: number; medianMin: number; avgPages: number; bounce: number; phone: { n: number; avgMin: number }; computer: { n: number; avgMin: number }; since: string | null; byDay: [string, number, number][] };
