@@ -143,6 +143,7 @@ export async function redrawCovers() {
   const { coverPng, chooseIcons } = await import("./art");
   const rows = await q(`select c.*, u.email from cards c join users u on u.id=c.user_id
       where c.status='done' and not coalesce(c.exact_cover,false) and c.icons::text like '%"p:%' and not coalesce(c.cover_redrawn,false)
+        and not exists (select 1 from jobs j where j.id=c.job_id and j.imported) -- a card from the Yoto app keeps its own cover
       order by (u.email = any($1)) desc, c.created_at limit 10`, [String(process.env.ADMIN_EMAILS || "").split(",").map((x) => x.trim().toLowerCase())]);
   const prev = String((await one("select v from settings where k='redraw_covers_result'").catch(() => null))?.v || "");
   const log: string[] = [];

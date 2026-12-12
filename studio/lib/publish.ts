@@ -13,7 +13,17 @@ const valid = (ref: string | null | undefined) => !!ref && (ref.startsWith("y:")
  * Then draws the cover with the card's background (or the user's photo) and stores everything.
  */
 export async function publishCard(userId: string, card: any, items: Item[]) {
-  if (!card.theme && !card.photo) {
+  // a card brought in from the Yoto app keeps the cover it has there, unless the person picked a background or a photo
+  // for it on the site: the site may not have a copy of that cover (a big photo isn't copied), and drawing a new one
+  // over a family's own picture is not ours to do
+  const keepYotoCover = !card.photo && !card.theme && card.yoto_card_id && card.id
+    && !!(await (await import("./db")).one("select 1 from cards c join jobs j on j.id=c.job_id where c.id=$1 and j.imported", [card.id]));
+  let keptUrl: string | undefined;
+  if (keepYotoCover) {
+    try { keptUrl = (await yoto.getContent(userId, card.yoto_card_id))?.metadata?.cover?.imageL || undefined; }
+    catch (e) { if (e instanceof yoto.YotoAuthError) throw e; }
+  }
+  if (!card.theme && !card.photo && !keptUrl) {
     card = { ...card, theme: (await autoThemes(userId, [card.title]))[0] };
     await q("update cards set theme=$2 where id=$1", [card.id, card.theme]);
   }
@@ -24,8 +34,8 @@ export async function publishCard(userId: string, card: any, items: Item[]) {
   const names = items.map((x, i) => (valid(x.icon) ? x.icon! : auto[i] ? `y:${auto[i]!.id}` : art[i]));
   const refs = new Map<string, string>();
   for (const n of new Set(names)) refs.set(n, n.startsWith("y:") ? `yoto:#${n.slice(2)}` : await yoto.uploadIcon(userId, n.startsWith("p:") ? await iconBytes(n) : iconPng(n)));
-  let cover: Buffer | null = null, coverUrl: string | undefined;
-  try {
+  let cover: Buffer | null = null, coverUrl: string | undefined = keptUrl;
+  if (!keptUrl) try {
     // a card added from the library keeps the cover its creator made, exactly as it was
     cover = card.exact_cover && card.photo ? Buffer.from(card.photo, "base64") : await coverPng(card.title, "", art, card.title, { theme: card.theme || undefined, photo: card.photo ? Buffer.from(card.photo, "base64") : null, iconRefs: names });
     coverUrl = await yoto.uploadCover(userId, cover);
