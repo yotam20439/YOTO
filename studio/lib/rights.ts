@@ -97,7 +97,7 @@ export async function scanRights(): Promise<{ cards: number; flagged: number; fr
     const { notifyAdmins } = await import("./push");
     const cardsN = new Set(fresh.map((f) => f.title)).size;
     await notifyAdmins({ title: `🛡️ ${cardsN === 1 ? "כרטיס אחד חשוד" : `${cardsN} כרטיסים חשודים`} בהפרת זכויות יוצרים`,
-      body: fresh.slice(0, 3).map((f) => `"${f.title}": ${f.detail}`).join(" · "), url: "/admin/cards?suspect=1", tag: "rights" });
+      body: fresh.slice(0, 3).map((f) => `"${f.title}": ${f.detail}`).join(" · "), url: "/admin#suspect", tag: "rights" });
   }
   return { cards: cards.length, flagged, fresh: fresh.length };
 }

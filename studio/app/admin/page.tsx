@@ -21,6 +21,8 @@ import MaintenanceAdmin from "@/components/MaintenanceAdmin";
 import PersonalAdmin from "@/components/PersonalAdmin";
 import AdminTabs from "@/components/AdminTabs";
 import ReportQueue from "@/components/ReportQueue";
+import { PendingQueue, SuspectQueue } from "@/components/ReviewQueue";
+import { pendingQueue, suspectQueue } from "@/lib/review";
 import PostsAdmin from "@/components/PostsAdmin";
 import { reportQueue } from "@/lib/moderation";
 import { q } from "@/lib/db";
@@ -56,6 +58,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const notes = await q("select title, body, url, sent, at from admin_notes order by at desc limit 25");
   const waiting = notes.filter((r: any) => !r.sent).length;
   const reported = await reportQueue();
+  const pending = await pendingQueue();
+  const suspects = await suspectQueue();
+  const lastScan = Number((await q("select v from kv where k='rights_scan'").catch(() => []))[0]?.v || 0);
+  const toCheck = pending.length + reported.length + suspects.length;
   const { SCORE_SQL, SHARES_SQL, levelOf, starsOf, founderLevel } = await import("@/lib/levels");
   const lvOf = new Map((await q(`select u.id, u.email, ${SCORE_SQL} as s, ${SHARES_SQL} as sh from users u where u.id = any($1)`, [people.map((p: any) => p.id)])).map((r: any) => [r.id, { ...(isAdmin(r.email) ? founderLevel(Number(r.s)) : levelOf(Number(r.s))), ...starsOf(Number(r.sh)) }]));
   const { describeAudience } = await import("@/lib/audience");
@@ -146,10 +152,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             <h3><Ico n="bell" />הודעה לכל המשתמשים<Tip text="פרסום שמופיע ראשון בערמת &quot;מה חדש&quot; בעמוד הבית של כולם, 30 יום או עד שכל אחד מעיף אותו. אפשר לשלוח אותו גם כהתראה לטלפון." /></h3>
             <PostsAdmin posts={JSON.parse(JSON.stringify(posts))} countries={countries} />
           </div> },
-          { id: "review", label: "דיווחים", icon: "flag", badge: reported.length || undefined, pane: <div className="panel">
-            <h3><Ico n="flag" />כרטיסים שדווחו<Tip text="כרטיסים מהספרייה שמישהו דיווח עליהם. אחרי 3 דיווחים מאנשים שונים הכרטיס מוסתר מעצמו עד שתחליט. אפשר להחזיר אותו, להוריד אותו, להוריד ולשלוח ליוצר אזהרה (התראה לטלפון והודעה באתר עד שלוחץ &quot;הבנתי&quot;), או לחסום." /></h3>
-            <ReportQueue rows={JSON.parse(JSON.stringify(reported))} />
-          </div> },
+          { id: "review", label: "לבדיקה", icon: "flag", badge: toCheck || undefined, pane: <>
+            <div className="panel reviewsec" id="pending">
+              <h3><Ico n="hourglass" />מחכים לאישור לספרייה{pending.length ? ` (${pending.length})` : ""}<Tip text="כרטיסים שמשתמשים שיתפו בספרייה. אף אחד אחר לא רואה אותם עד שתאשר. אותה החלטה אפשר לקבל גם בספרייה עצמה. כרטיס שנראה חשוד בהפרת זכויות יוצרים מסומן כאן עם הסיבות." /></h3>
+              <PendingQueue rows={JSON.parse(JSON.stringify(pending))} />
+            </div>
+            <div className="panel reviewsec" id="suspect">
+              <h3><Ico n="warn" />חשודים בהפרת זכויות יוצרים{suspects.length ? ` (${suspects.length})` : ""}<Tip text="כרטיסים שהסריקה היומית מצאה בהם סימנים לתוכן שאינו של המשתמש: שירות בתשלום, שם מסחרי, הקלטה מסחרית או תוכן שבעלי הזכויות ביקשו להוריד. &quot;תקין&quot; מסמן שבדקת, והכרטיס לא יסומן שוב מאותן סיבות." /></h3>
+              <SuspectQueue rows={JSON.parse(JSON.stringify(suspects))} lastScan={lastScan} />
+            </div>
+            <div className="panel reviewsec" id="reports">
+              <h3><Ico n="flag" />כרטיסים שדווחו{reported.length ? ` (${reported.length})` : ""}<Tip text="כרטיסים מהספרייה שמישהו דיווח עליהם. אחרי 3 דיווחים מאנשים שונים הכרטיס מוסתר מעצמו עד שתחליט. אפשר להחזיר אותו, להוריד אותו, להוריד ולשלוח ליוצר אזהרה (התראה לטלפון והודעה באתר עד שלוחץ &quot;הבנתי&quot;), או לחסום." /></h3>
+              <ReportQueue rows={JSON.parse(JSON.stringify(reported))} />
+            </div>
+          </> },
           { id: "issues", label: "תקלות", icon: "warn", badge: waiting || undefined, pane: <>
             <div className="panel" id="notes">
           <h3><Ico n="bell" />התראות<Tip text={`התראות האדמין לא נשלחות מיד: הן נאספות ונשלחות לטלפון כסיכום אחד ${SUMMARY_HOURS.map((h) => h + ":00").join(", ")}. כאן רואים את כולן, גם את אלה שעוד מחכות לסיכום הבא.`} /></h3>

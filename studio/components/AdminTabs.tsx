@@ -4,7 +4,7 @@ import Ico from "./Ico";
 
 type Tab = { id: string; label: string; icon: string; badge?: number; pane: ReactNode };
 // old links (#notes from the admin summary push) open the tab that holds them
-const ALIAS: Record<string, string> = { notes: "issues" };
+const ALIAS: Record<string, string> = { notes: "issues", pending: "review", suspect: "review", reports: "review" };
 
 /** The admin page in tabs, so each subject is one screen instead of one long scroll. The open tab is kept in the address (#users). */
 export default function AdminTabs({ tabs }: { tabs: Tab[] }) {
@@ -15,6 +15,8 @@ export default function AdminTabs({ tabs }: { tabs: Tab[] }) {
       if (!h) try { h = sessionStorage.getItem("admin_tab") || ""; } catch {}
       const id = ALIAS[h] || h;
       if (tabs.some((t) => t.id === id)) setCur(id);
+      // a link to a section inside a tab (#suspect): open its tab, then bring the section into view
+      if (ALIAS[h] && h !== id) setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start" }), 50);
     };
     read();
     addEventListener("hashchange", read);
