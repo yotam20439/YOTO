@@ -37,7 +37,7 @@ async function smtp() {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 type Card = { id: string; title: string; tracks: number };
-type Mail = { hello: string; intro: string; cta?: [string, string]; cardsIntro?: string; cards?: Card[]; ask?: string; unsub: string };
+type Mail = { hello: string; intro: string; cta?: [string, string]; cardsIntro?: string; cards?: Card[]; ask?: string; unsub: string; replyOk?: boolean };
 
 /** A short, plain email in the site's colors, right-to-left for Hebrew. */
 function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string) {
@@ -59,12 +59,12 @@ function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string)
         <td dir="ltr" style="font:800 22px Arial,sans-serif;color:#2a2140;white-space:nowrap">Yoto <span style="color:#ff5c8a">Studio</span></td>
       </tr></table>
       <p style="margin:0 0 10px;font-weight:700;font-size:18px">${esc(m.hello)}</p>
-      <p style="margin:0 0 16px">${esc(m.intro)}</p>
+      <p style="margin:0 0 16px">${esc(m.intro).replace(/\n/g, "<br>")}</p>
       ${m.cta ? `<p style="margin:0 0 20px;text-align:center">${btn(m.cta[1], m.cta[0])}</p>` : ""}
       ${m.cardsIntro ? `<p style="margin:0 0 8px">${esc(m.cardsIntro)}</p>` : ""}
       ${cards ? `<table role="presentation" style="width:100%;border-collapse:collapse">${cards}</table>` : ""}
       ${m.ask && optinUrl ? `<div style="margin:18px 0 0;padding:12px 14px;background:#fff;border:2px dashed #2a2140;border-radius:14px">${esc(m.ask)}<p style="margin:10px 0 0">${btn(optinUrl, he ? "כן, אפשר" : "Yes, that's fine", false)}</p></div>` : ""}
-      <p style="margin:22px 0 0;font-size:12px;line-height:1.5;color:#6b6080">${esc(m.unsub)} ${he ? "זהו מייל אוטומטי, אין צורך להשיב עליו." : "This is an automatic email, no need to reply."} <a href="${unsubUrl}" style="color:#6b6080">${he ? "להסרה מקבלת מיילים" : "Stop these emails"}</a></p>
+      <p style="margin:22px 0 0;font-size:12px;line-height:1.5;color:#6b6080">${esc(m.unsub)} ${m.replyOk ? "" : he ? "זהו מייל אוטומטי, אין צורך להשיב עליו." : "This is an automatic email, no need to reply."} <a href="${unsubUrl}" style="color:#6b6080">${he ? "להסרה מקבלת מיילים" : "Stop these emails"}</a></p>
     </td></tr></table></body></html>`;
   const text = [m.hello, m.intro, m.cta ? `${m.cta[0]}: ${m.cta[1]}` : "", m.cardsIntro || "", ...(m.cards || []).map((c) => `• ${c.title}: ${base()}/c/${c.id}?from=mail`),
     m.ask && optinUrl ? `${m.ask} ${optinUrl}` : "", `${m.unsub} ${unsubUrl}`].filter(Boolean).join("\n\n");
@@ -202,6 +202,70 @@ export async function sendReset(userId: string): Promise<boolean> {
   const unsubUrl = await mailLink(u.id, "unsub");
   const { html, text } = render(he ? "he" : "en", m, unsubUrl);
   await send(u, he ? "איפוס סיסמה ל-Yoto Studio" : "Reset your Yoto Studio password", html, text, unsubUrl);
+  return true;
+}
+
+/**
+ * A reset that didn't work out: 2 hours after a reset email went out, if the person still hasn't chosen a new password
+ * or signed in (with the password, through Yoto, or anywhere on the site), one more email with a fresh link and what
+ * else to try, and the admin is told. Once per request; requests older than 2 days are left alone. Run by the watch.
+ */
+export async function runResetFollowups() {
+  if (!mailReady() || (await import("./env")).IS_STAGING) return;
+  const due = await q(`select e.id, e.user_id, e.ts from events e
+    where e.type='password_help' and (e.meta->>'mailed')::boolean and e.ts < now() - interval '2 hours' and e.ts > now() - interval '2 days'
+      and not exists (select 1 from events x where x.user_id=e.user_id and x.ts > e.ts
+        and (x.type in ('password_reset','login','password_recover','signup','password_help') or (x.type='pageview')))
+      and not exists (select 1 from kv where k = 'resetfollow_' || e.id)
+    order by e.ts limit 10`);
+  for (const r of due) {
+    if (!(await one(`insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v`, [`resetfollow_${r.id}`, Date.now()]))) continue;
+    const sent = await sendResetHelp(r.user_id).catch((e) => { console.error("reset followup", e); return false; });
+    await (await import("./track")).track("password_help_followup", { userId: r.user_id, meta: { sent }, visitor: null });
+    const u = await one("select name, email from users where id=$1", [r.user_id]);
+    if (u) await (await import("./push")).notifyAdmins({ title: "🔑 איפוס סיסמה שלא הושלם",
+      body: sent ? `${u.name} (${u.email}) לא בחר/ה סיסמה חדשה תוך שעתיים, אז נשלח אליו/ה מייל נוסף עם קישור חדש ועצות.` : `${u.name} (${u.email}) לא בחר/ה סיסמה חדשה תוך שעתיים, והמייל הנוסף לא נשלח. כדאי לפנות אליו/ה.`,
+      url: `/admin/users/${r.user_id}`, tag: `resetfollow-${r.user_id}` }).catch(() => {});
+  }
+}
+
+/** The second email of a reset that didn't work out: a fresh link, where else the first one may be, and how to get help. */
+async function sendResetHelp(userId: string): Promise<boolean> {
+  const u = await one("select id, name, email, lang, email_unsub from users where id=$1 and not blocked", [userId]);
+  if (!u?.email || u.email_unsub) return false;
+  const yoto = !!(await one("select 1 from yoto_tokens where user_id=$1 and yoto_sub is not null", [u.id]).catch(() => null));
+  const { makeResetLink } = await import("./auth");
+  const link = `${base()}/reset/link/${await makeResetLink(u.id)}`;
+  const he = u.lang !== "en";
+  const name = String(u.name || "").trim();
+  const m: Mail = he ? {
+    hello: name ? `שלום ${name},` : "שלום,",
+    intro: [
+      "ראינו שביקשתם לאפס סיסמה ב-Yoto Studio, אבל עוד לא נבחרה סיסמה חדשה. אולי משהו לא עבד, אז הנה עוד ניסיון:",
+      "• הכפתור כאן למטה הוא קישור חדש, פעיל 48 שעות ולשימוש אחד. הקישור הקודם כבר לא חשוב.",
+      "• כדאי לפתוח אותו בדפדפן הרגיל של הטלפון או המחשב (Chrome או Safari), ולא מתוך אפליקציית המייל.",
+      "• בסיסמה החדשה צריך לפחות 6 תווים.",
+      yoto ? "• דרך נוספת: במסך הכניסה לוחצים \"שכחתי סיסמה\" ואז \"כניסה עם חשבון ה-Yoto\". נכנסים לחשבון ה-Yoto ובוחרים סיסמה חדשה, בלי מייל בכלל." : "",
+      "ועדיין לא מסתדר? פשוט השיבו למייל הזה וספרו מה קורה, ונעזור לכם להיכנס.",
+    ].filter(Boolean).join("\n"),
+    cta: ["לבחירת סיסמה חדשה", link],
+    unsub: "קיבלתם את המייל כי ביקשתם לאפס סיסמה באתר. זה המייל האחרון בעניין.", replyOk: true,
+  } : {
+    hello: name ? `Hi ${name},` : "Hi,",
+    intro: [
+      "You asked to reset your Yoto Studio password, but no new password has been chosen yet. In case something went wrong, here's another try:",
+      "• The button below is a fresh link. It works for 48 hours, once; the earlier link doesn't matter anymore.",
+      "• Open it in your regular browser (Chrome or Safari), not inside the email app.",
+      "• The new password needs at least 6 characters.",
+      yoto ? "• Another way: on the sign-in screen tap \"Forgot password\", then \"Sign in with Yoto\", sign in to Yoto and choose a new password, no email needed." : "",
+      "Still stuck? Just reply to this email and tell us what happens, and we'll help you get in.",
+    ].filter(Boolean).join("\n"),
+    cta: ["Choose a new password", link],
+    unsub: "You got this email because you asked to reset your password on the site. This is the last email about it.", replyOk: true,
+  };
+  const unsubUrl = await mailLink(u.id, "unsub");
+  const { html, text } = render(he ? "he" : "en", m, unsubUrl);
+  await send(u, he ? "עדיין לא הצלחתם להיכנס? הנה עזרה" : "Still can't get in? Here's some help", html, text.replace(/<br>/g, "\n"), unsubUrl);
   return true;
 }
 
