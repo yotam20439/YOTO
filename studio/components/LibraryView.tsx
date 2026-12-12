@@ -10,7 +10,8 @@ import Requests from "./Requests";
 import WhatsAppShare from "./WhatsAppShare";
 import { NotifyPrompt } from "./AppBits";
 import Ico, { IcoText } from "./Ico";
-import { ask, askText } from "./Dialog";
+import { ask, askText, askChoice } from "./Dialog";
+import { REJECT_REASONS } from "@/lib/review-reasons";
 
 type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; pending?: boolean; canShow?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
   tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
@@ -60,8 +61,13 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const off = (e: Entry) => !!e.hidden && !(admin && (e.canShow || e.pending));
   /** The admin's decision on a card waiting for approval. */
   async function review(e: Entry, approve: boolean) {
-    if (!approve && !await ask(`לא לאשר את "${e.title}"? הכרטיס לא ייכנס לספרייה, ומי ששיתף אותו יקבל הודעה. אצלו הכרטיס ממשיך לעבוד כרגיל.`, { ok: "לא לאשר", danger: true })) return;
-    const r = await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve }) });
+    let why: { id: string; note: string } | null = null;
+    if (!approve) {
+      why = await askChoice(`לא לאשר את "${e.title}"? הכרטיס לא ייכנס לספרייה, ומי ששיתף אותו יקבל הודעה עם הסיבה. אצלו הכרטיס ממשיך לעבוד כרגיל.\n\nלמה?`,
+        REJECT_REASONS.map(({ id, label }) => ({ id, label })), { ok: "לא לאשר", danger: true, other: "other" });
+      if (!why) return;
+    }
+    const r = await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve, reason: why?.id, note: why?.note }) });
     if (!r.ok) setErr((await r.json().catch(() => ({}))).error || "משהו השתבש");
     else setErr(approve ? `✅ "${e.title}" אושר ונכנס לספרייה.` : `"${e.title}" לא אושר.`);
     load();

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
-import { verifyLogin, setPassword, endSession } from "@/lib/auth";
+import { verifyLogin, setPassword, endSession, startSession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account";
 import { q } from "@/lib/db";
 import { isAge } from "@/lib/ages";
@@ -21,6 +21,7 @@ export async function PATCH(req: Request) {
   if (b.newPassword !== undefined) {
     try { await verifyLogin(u.email, String(b.password || "")); } catch { return fail("הסיסמה הנוכחית לא נכונה", 401); }
     try { await setPassword(u.id, String(b.newPassword)); } catch (e: any) { return fail(e.message); }
+    await startSession(u.id); // this device stays signed in; every other one is signed out
   }
   return json({ ok: true });
 }

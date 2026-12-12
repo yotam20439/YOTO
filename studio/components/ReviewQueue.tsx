@@ -3,7 +3,8 @@ import { useState } from "react";
 import Ico from "./Ico";
 import MessageBox from "./MessageBox";
 import BlockBtn from "./BlockBtn";
-import { ask, tell } from "./Dialog";
+import { ask, tell, askChoice } from "./Dialog";
+import { REJECT_REASONS } from "@/lib/review-reasons";
 import type { PendingRow, SuspectRow } from "@/lib/review";
 
 const when = (d: number) => new Date(d).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -18,8 +19,13 @@ const Flags = ({ flags }: { flags: { rule: string; level: string; detail: string
 export function PendingQueue({ rows }: { rows: PendingRow[] }) {
   const [list, setList] = useState(rows);
   async function review(e: PendingRow, approve: boolean) {
-    if (!approve && !await ask(`לא לאשר את "${e.title}"? הכרטיס לא ייכנס לספרייה, ומי ששיתף אותו יקבל הודעה. אצלו הכרטיס ממשיך לעבוד כרגיל.`, { ok: "לא לאשר", danger: true })) return;
-    const r = await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve }) });
+    let why: { id: string; note: string } | null = null;
+    if (!approve) {
+      why = await askChoice(`לא לאשר את "${e.title}"? הכרטיס לא ייכנס לספרייה, ומי ששיתף אותו יקבל הודעה עם הסיבה. אצלו הכרטיס ממשיך לעבוד כרגיל.\n\nלמה?`,
+        REJECT_REASONS.map(({ id, label }) => ({ id, label })), { ok: "לא לאשר", danger: true, other: "other" });
+      if (!why) return;
+    }
+    const r = await fetch(`/api/library/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve, reason: why?.id, note: why?.note }) });
     if (r.ok || r.status === 409) setList((l) => l.filter((x) => x.id !== e.id));
     if (!r.ok) tell((await r.json().catch(() => ({}))).error || "משהו השתבש");
   }

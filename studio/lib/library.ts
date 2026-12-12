@@ -48,13 +48,14 @@ export async function shareInfo(userId: string, cardId: string) {
   const items = await q("select title, url, kind, icon, duration from items where job_id=$1 and card_idx=$2 and included and status='ready' order by pos", [card.job_id, card.idx]);
   const private_ = items.filter((i) => String(i.url).startsWith("blob:")).length;
   const youtube = items.filter((i) => i.kind === "youtube" || isYtUrl(i.url)).length;
-  const entry = await one("select id, hidden, hidden_by from library where source_card=$1", [cardId]);
+  const entry = await one("select id, hidden, hidden_by, review_reason from library where source_card=$1", [cardId]);
   // a mix is the family's own collection of tracks from their cards: it stays private
   const mix = !!(await one("select 1 from jobs where id=$1 and mix", [card.job_id]));
   // files from the device and recordings can be shared too, but only when the user confirms they're theirs to share (publishCard's own)
   // a copy of a card someone shared with the user is their content, not the user's: it isn't published to the library
   const fromShared = !!card.shared_from || !!card.no_library;
-  return { card, items, mix, fromShared, shareable: !mix && !fromShared && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null, pending: entry?.hidden && entry.hidden_by === REVIEW ? entry.id : null };
+  return { card, items, mix, fromShared, shareable: !mix && !fromShared && card.status === "done" && items.length > 0 && youtube === 0, privateCount: private_, youtubeCount: youtube, shared: entry && !entry.hidden ? entry.id : null, pending: entry?.hidden && entry.hidden_by === REVIEW ? entry.id : null,
+    rejected: entry?.hidden && entry.hidden_by === "rejected" ? { why: (entry.review_reason as string) || "" } : null };
 }
 
 /** Publishes (or refreshes) a snapshot of one of the user's cards. Uploaded files and personal photos are never shared. */
@@ -96,17 +97,22 @@ export async function isPending(entryId: string) {
 }
 
 /** The admin approves a shared card (it goes into the library) or turns it down (it stays out). The owner hears either way. */
-export async function reviewEntry(adminId: string, entryId: string, approve: boolean) {
+export async function reviewEntry(adminId: string, entryId: string, approve: boolean, reason?: string | null, note?: string | null) {
   const e = await one("select id, title, owner from library where id=$1 and hidden and hidden_by=$2", [entryId, REVIEW]);
   if (!e) return false;
-  if (approve) await q("update library set hidden=false, hidden_by=null, updated_at=$2 where id=$1", [entryId, Date.now()]);
-  else await q("update library set hidden_by='rejected' where id=$1", [entryId]);
+  if (approve) await q("update library set hidden=false, hidden_by=null, review_reason=null, updated_at=$2 where id=$1", [entryId, Date.now()]);
+  const why = approve ? "" : (await import("./review-reasons")).reasonText(reason, note);
+  if (!approve) await q("update library set hidden_by='rejected', review_reason=$2 where id=$1", [entryId, why || null]);
   const { notify } = await import("./push");
+  // on the site too (the notice on the home page until "got it"), for anyone who doesn't get pushes
+  await q("insert into user_msgs(user_id, kind, text, entry_id, entry_title) values($1,'note',$2,$3,$4)", [e.owner, approve
+    ? `🎉 הכרטיס "${e.title}" אושר ונכנס לספרייה. כל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו.`
+    : `הכרטיס "${e.title}" לא אושר לספרייה${why ? `, כי ${why.replace(/[.\s]+$/, "")}` : ""}. אצלכם הוא ממשיך לעבוד כרגיל.`, entryId, e.title]).catch(() => {});
   await notify(e.owner, approve
     ? { title: "🎉 הכרטיס שלך אושר!", body: `"${e.title}" נכנס לספרייה, וכל אחד יכול עכשיו להוסיף אותו ל-Yoto שלו.`, url: `/c/${entryId}`, tag: `review-${entryId}` }
-    : { title: "הכרטיס לא נכנס לספרייה", body: `"${e.title}" לא אושר לספרייה. הוא נשאר אצלכם וממשיך לעבוד כרגיל.`, url: "/home", tag: `review-${entryId}` }).catch(() => {});
+    : { title: "הכרטיס לא נכנס לספרייה", body: `"${e.title}" לא אושר לספרייה${why ? `, כי ${why.replace(/[.\s]+$/, "")}` : ""}. הוא נשאר אצלכם וממשיך לעבוד כרגיל.`, url: "/home", tag: `review-${entryId}` }).catch(() => {});
   const { track } = await import("./track");
-  await track(approve ? "library_approve" : "library_reject", { userId: adminId, meta: { entry: entryId, title: e.title } }).catch(() => {});
+  await track(approve ? "library_approve" : "library_reject", { userId: adminId, meta: { entry: entryId, title: e.title, ...(approve ? {} : { reason: reason || null, why: why || null }) } }).catch(() => {});
   return true;
 }
 

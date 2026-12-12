@@ -810,3 +810,9 @@ label.chk input { width: auto; }
    on phones and stood out taller than the rest); the row itself wraps instead */
 #mycards .row { flex-wrap: wrap; }
 #mycards .btn { white-space: nowrap; }
+/* a popup with a choice (e.g. why a library card isn't approved) */
+.dlgopts { display: grid; gap: 4px; margin: 0 0 14px; }
+.dlgopt { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 15px; border: 2px solid #e6dccb; border-radius: 12px; background: #fff; cursor: pointer; font-weight: 600; }
+.dlgopt.on { border-color: var(--line); background: #fff6e4; }
+.dlgopt input { width: auto; margin: 0; flex: none; }
+.dlgopts textarea { margin-top: 4px; }

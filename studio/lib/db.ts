@@ -158,6 +158,10 @@ const SCHEMA = [
   `alter table library add column if not exists series_id text`,
   // 'hide': hidden by its owner (or the admin) with the hide button, and can be shown again; any other hiding leaves it null
   `alter table library add column if not exists hidden_by text`,
+  // why the admin turned a shared card down (lib/review-reasons.ts), told to the owner
+  `alter table library add column if not exists review_reason text`,
+  // when the password last changed: sign-ins from before it stop working (lib/auth currentUser)
+  `alter table users add column if not exists pw_changed_at bigint`,
   // the daily copyright look over all cards (lib/rights.ts): one row per card and reason; status 'ok' once the admin cleared it
   // visits grouped into sessions (lib/sessions.ts): a session ends after 30 minutes without a page view or a ping
   `create table if not exists sessions (id text primary key, visitor text not null, user_id text, mobile boolean, pages int not null default 1, started timestamptz not null default now(), last_seen timestamptz not null default now())`,

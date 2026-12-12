@@ -23,7 +23,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (typeof b.approve === "boolean") {
     // the admin's decision on a card waiting for approval
     if (!isLibrarian(u.email)) return fail("אין הרשאה", 403);
-    const ok = await reviewEntry(u.id, id, b.approve);
+    const ok = await reviewEntry(u.id, id, b.approve, typeof b.reason === "string" ? b.reason : null, typeof b.note === "string" ? b.note : null);
     return ok ? json({ ok: true }) : fail("הכרטיס כבר לא מחכה לאישור", 409);
   }
   if (b.hidden === false) {
