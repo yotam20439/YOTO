@@ -268,11 +268,15 @@ export async function checkNextLinks(budgetMs = 200_000): Promise<boolean> {
     if (!r) return false;
     const links: string[] = parse(r.links) || [];
     let found = 0, why = "";
+    const eps: { title: string; icon: null; duration: number }[] = [];
     for (const l of links) {
       try {
         const res = await resolveSource(l);
         if (res.kind === "youtube") found++;
-        else { found += res.items.length; if (!res.items.length) why = res.note || "לא נמצאו קבצי שמע"; }
+        else {
+          found += res.items.length; if (!res.items.length) why = res.note || "לא נמצאו קבצי שמע";
+          for (const it of res.items) if (eps.length < 30) eps.push({ title: String(it.title || "").slice(0, 120), icon: null, duration: Math.round(Number(it.duration) || 0) });
+        }
       } catch (e: any) { why = String(e?.message || e); }
       if (found) break;
     }
@@ -281,10 +285,13 @@ export async function checkNextLinks(budgetMs = 200_000): Promise<boolean> {
       const { notifyAdmins } = await import("./push");
       await notifyAdmins({ title: "📚 כרטיס ירד מהספרייה", body: `"${r.title}": הקישור לא נתן קבצי שמע (${why.slice(0, 80)})`, url: "/library", tag: `links-${r.id}` });
     } else {
-      // links-only cards get their cover drawn again, so it matches the card's current name
+      // links-only cards get their cover drawn again from the name and the episodes (so it has pictures), and keep
+      // the episode list to show on the card's page, which otherwise has no tracks to list
       const e = await one("select title, theme from library where id=$1", [r.id]);
-      const cover = e ? await drawCover(e.title, e.theme, [], [e.title]).catch(() => null) : null;
-      await q("update library set links_error=null, cover_png=coalesce($2, cover_png), updated_at=$3 where id=$1", [r.id, cover, Date.now()]);
+      const titles = eps.map((x) => x.title).filter(Boolean);
+      const cover = e ? await drawCover(e.title, e.theme, [], titles.length ? titles : [e.title]).catch(() => null) : null;
+      await q("update library set links_error=null, cover_png=coalesce($2, cover_png), preview=coalesce($4::jsonb, preview), updated_at=$3 where id=$1",
+        [r.id, cover, Date.now(), eps.length ? JSON.stringify(eps) : null]);
     }
     if (Date.now() - t0 > budgetMs) return true;
   }
