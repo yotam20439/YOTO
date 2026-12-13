@@ -1,5 +1,7 @@
 "use client";
 import PasswordInput from "./PasswordInput";
+import NewPassword from "./NewPassword";
+import { pwChecks } from "@/lib/pwrules";
 import { useState } from "react";
 import { AGES } from "@/lib/ages";
 import Ico from "./Ico";
@@ -17,7 +19,7 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
   const [mailOk, setMailOk] = useState(!!emailOk);
   const [kid, setKid] = useState(kidAge || "");
   const [nm, setNm] = useState(name), [nameMsg, setNameMsg] = useState("");
-  const [cur, setCur] = useState(""), [pw, setPw] = useState(""), [pwMsg, setPwMsg] = useState<[string, boolean] | null>(null);
+  const [cur, setCur] = useState(""), [pw, setPw] = useState(""), [pw2, setPw2] = useState(""), [pwMsg, setPwMsg] = useState<[string, boolean] | null>(null);
   // one string, so the English version can translate it whole
   const delText = `המחיקה מוחקת מהאתר את המשתמש, ${cards === 1 ? "את הכרטיס שיצרתם כאן" : cards ? `את ${cards} הכרטיסים שיצרתם כאן` : "את מה שיצרתם כאן"}${shared === 1 ? ", את הכרטיס ששיתפתם בספרייה" : shared ? `, את ${shared} הכרטיסים ששיתפתם בספרייה` : ""}, את הלבבות, הבקשות וההתראות שלכם, ואת החיבור ל-Yoto. אי אפשר לבטל את זה.`;
   const [del, setDel] = useState(false), [delPw, setDelPw] = useState(""), [delErr, setDelErr] = useState(""), [busy, setBusy] = useState(false);
@@ -63,14 +65,13 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
       <div className="panel">
         <h3><Ico n="key" />החלפת סיסמה</h3>
         {/* A real form with the email as username, so the browser offers to update the saved password */}
-        <form onSubmit={async (ev) => { ev.preventDefault(); if (!cur || pw.length < 6) return; const e = await call("PATCH", { password: cur, newPassword: pw }); setPwMsg(e ? [e, false] : ["✅ הסיסמה הוחלפה. אם הדפדפן שואל אם לעדכן את הסיסמה השמורה, כדאי לאשר.", true]); if (!e) { setCur(""); setPw(""); } }}>
+        <form onSubmit={async (ev) => { ev.preventDefault(); if (!cur || !pwChecks(pw, pw2).ok) return; const e = await call("PATCH", { password: cur, newPassword: pw }); setPwMsg(e ? [e, false] : ["✅ הסיסמה הוחלפה. אם הדפדפן שואל אם לעדכן את הסיסמה השמורה, כדאי לאשר.", true]); if (!e) { setCur(""); setPw(""); setPw2(""); } }}>
         <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
         <label>הסיסמה הנוכחית</label>
         <PasswordInput name="current-password" value={cur} onChange={(e) => setCur(e.target.value)} dir="ltr" autoComplete="current-password" />
-        <label>סיסמה חדשה <span className="muted small">(לפחות 6 תווים)</span></label>
-        <PasswordInput name="new-password" value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" autoComplete="new-password" />
+        <NewPassword pw={pw} setPw={setPw} pw2={pw2} setPw2={setPw2} label="סיסמה חדשה" name="new-password" />
         {pwMsg && <div className={pwMsg[1] ? "okbox small" : "err"}>{pwMsg[0]}</div>}
-        <button type="submit" className="btn primary" style={{ marginTop: 14 }} disabled={!cur || pw.length < 6}>החלפת סיסמה</button>
+        <button type="submit" className="btn primary" style={{ marginTop: 14 }} disabled={!cur || !pwChecks(pw, pw2).ok}>החלפת סיסמה</button>
         </form>
       </div>
 

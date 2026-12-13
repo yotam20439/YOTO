@@ -1,5 +1,7 @@
 "use client";
 import PasswordInput from "./PasswordInput";
+import NewPassword from "./NewPassword";
+import { pwChecks } from "@/lib/pwrules";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
 
@@ -8,6 +10,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -24,6 +27,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
   }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "signup" && !pwChecks(password, password2).ok) return setErr(password !== password2 ? "שתי הסיסמאות לא זהות" : "הסיסמה עוד לא עומדת בכל הדרישות");
     setErr(""); setBusy(true);
     const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, password, emailOk: mode === "signup" && mailOk }) });
     const d = await r.json().catch(() => ({}));
@@ -42,8 +46,10 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
       {mode === "signup" && (<><label>איך לקרוא לך?</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" /></>)}
       <label>מייל</label>
       <input type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
-      <label>סיסמה {mode === "signup" && <span className="muted small">(לפחות 6 תווים)</span>}</label>
-      <PasswordInput required name="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
+      {mode === "signup" ? <NewPassword pw={password} setPw={setPassword} pw2={password2} setPw2={setPassword2} /> : (<>
+        <label>סיסמה</label>
+        <PasswordInput required name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
+      </>)}
       {err && <div className="err">{err}</div>}
       {mode === "signup" && (
         <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400, marginTop: 10, cursor: "pointer" }}>
@@ -51,7 +57,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
           <span>אני רוצה לשמוע ראשון/ה על דברים גדולים באתר: אפשר לשלוח לי מייל מדי פעם, רק כשיש משהו ששווה לשמוע. בלי ניוזלטר, ומסירים בלחיצה.</span>
         </label>
       )}
-      <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy}>
+      <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy || (mode === "signup" && !pwChecks(password, password2).ok)}>
         {busy ? <span className="spin" /> : mode === "signup" ? "יוצרים משתמש ומתחילים" : "התחברות"}
       </button>
       {mode === "login" && <p className="small" style={{ marginTop: 10, textAlign: "center" }}><button type="button" className="linkbtn" onClick={() => setForgot(!forgot)}>שכחתי סיסמה</button></p>}
