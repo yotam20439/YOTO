@@ -106,13 +106,17 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           <div className="kpi c3"><Tip text="כמה מהמשתמשים הרשומים יצרו לפחות כרטיס אחד. אם האחוז נמוך, אנשים נרשמים ונתקעים לפני הכרטיס הראשון, למשל בחיבור ל-Yoto." /><b>{n(ret.made)}</b><span>יצרו כרטיס</span><small>{pct(n(ret.made), n(users.n))}% מהרשומים</small></div>
           <div className="kpi c1"><Tip text="כרטיסים שסיימו להיווצר בהצלחה ב-Yoto של מישהו, כולל כרטיסים שנוספו מהספרייה, וכמה רצועות יש בהם בסך הכול. זה המדד הכי חשוב: הוא אומר שהאתר באמת עבד בשביל מישהו." /><b>{n(kpi.cards)}</b><span>כרטיסים נוצרו</span><small>{n(kpi.tracks)} רצועות</small></div>
           {st.available && (() => {
-            const tot = st.total?.bytes ?? st.used;
-            const p = Math.round((tot / st.limit) * 100);
+            // on Pro, Vercel Blob has no 1GB ceiling: storage is paid by use (about $0.023 per GB a month, from the
+            // monthly credit). Library copies sit in Cloudflare R2 (free up to 10GB), so they're shown on their own.
+            const tot = st.total?.bytes ?? 0;
+            const usd = (tot / 1024 ** 3) * 0.023;
+            const r2p = st.r2 ? Math.round((st.used / (10 * 1024 ** 3)) * 100) : 0;
             return (
-              <div className={`kpi ${p >= 90 ? "c4" : p >= 70 ? "c3" : "c2"}`}><Tip text="כמה מתוך ה-1GB החינמי של Vercel תפוס: עותקים של כרטיסי הספרייה (עד 600MB) וקבצים שחברים מעלים כרגע מהטלפון. ירוק עד 70%, צהוב עד 90%, ואז אדום. גם כשמתמלא שום דבר לא נשבר: כרטיסים שלא נכנסו מועתקים מה-Yoto שלך." />
-                <b>{p}%</b><span>מקום ב-Vercel</span>
-                <small>{mb(tot)}MB מתוך 1GB</small>{st.r2 ? <small>{`ועוד ${mb(st.used)}MB כרטיסי ספרייה ב-Cloudflare R2`}</small> : <small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>}
-                <i className="meter"><i style={{ width: `${Math.min(100, p)}%` }} /></i>
+              <div className={`kpi ${r2p >= 90 ? "c4" : r2p >= 70 ? "c3" : "c2"}`}><Tip text="מה תופס מקום באחסון. Vercel: קבצים שחברים מעלים מהטלפון ועוד קבצים קטנים של האתר. בתוכנית Pro אין תקרה של 1GB, משלמים לפי שימוש (בערך 2 סנט ל-GB בחודש, מתוך הקרדיט החודשי). Cloudflare R2: העותקים של כרטיסי הספרייה, חינם עד 10GB. הצבע לפי R2: ירוק עד 70%, צהוב עד 90%, ואז אדום." />
+                <b>{mb(tot)}MB</b><span>אחסון ב-Vercel</span>
+                <small>{usd < 0.01 ? "פחות מסנט בחודש" : `בערך $${usd.toFixed(2)} בחודש`}</small>
+                {st.r2 ? <small>{`ועוד ${mb(st.used)}MB כרטיסי ספרייה ב-Cloudflare R2 (${r2p}% מה-10GB החינמיים)`}</small> : <small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>}
+                {st.r2 && <i className="meter"><i style={{ width: `${Math.min(100, r2p)}%` }} /></i>}
               </div>
             );
           })()}
