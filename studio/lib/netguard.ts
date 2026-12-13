@@ -6,7 +6,7 @@
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 
-const enforce = () => !!process.env.VERCEL || process.env.NETGUARD === "1";
+const enforce = () => !!process.env.VERCEL || !!process.env.RAILWAY_ENVIRONMENT || process.env.NETGUARD === "1";
 
 function privateV4(ip: string) {
   const [a, b] = ip.split(".").map(Number);

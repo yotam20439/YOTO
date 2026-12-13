@@ -50,7 +50,7 @@ async function watchRound() {
     await q("insert into posts(title, body, icon, url) values($1,$2,'grandma','/account#family')", ["חדש: חשבון משפחתי",
       "כמו באפליקציה של Yoto: מזמינים בן/בת זוג, סבא או סבתא, והכרטיסים שהם יוצרים כאן עולים ישר לנגן שלכם, בלי שיחברו Yoto בעצמם. מזמינים מעמוד החשבון."]);
   // once per deploy: open the main pages and tell the admin if one of them breaks
-  const sha = (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 12);
+  const sha = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || "").slice(0, 12);
   if (sha && process.env.SITE_URL && (await one(`insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v`, [`selfcheck_${sha}`, now]))) {
     const bad: string[] = [];
     for (const path of ["/", "/library", "/privacy", "/terms", "/manifest.webmanifest", "/api/img/icon/radio"]) {

@@ -1,3 +1,4 @@
+import { HAS_SCHEDULER, ON_RAILWAY } from "@/lib/env";
 import { currentUser } from "@/lib/auth";
 import { track, visitorId, isAdmin } from "@/lib/track";
 import { touchSession } from "@/lib/sessions";
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
   if (u && country) await q("update users set country=$2 where id=$1 and country is distinct from $2", [u.id, country]).catch(() => {});
   // On the live site the background rounds run from the cron at /api/cron/tick every minute, so a visit
   // doesn't pay for them. Vercel crons don't run on previews, so the test site (and local runs) still do them here.
-  if (process.env.VERCEL_ENV !== "production") await backgroundRound(originOf(req));
+  // background rounds ride on visits only where nothing runs them on a schedule (local, the Vercel test site);
+  // Railway before it goes live stays out of it, so nothing runs twice against the live database
+  if (!HAS_SCHEDULER && !ON_RAILWAY) await backgroundRound(originOf(req));
   // sessions (how long people stay, how many pages): every page view and ping, but not the admins' own
   const isPage = !b.ping && !b.type && !path.startsWith("/admin");
   if (visitor && (isPage || b.ping) && !(u && isAdmin(u.email))) await touchSession(visitor, u?.id || null, /mobile|android|iphone/i.test(ua), isPage);

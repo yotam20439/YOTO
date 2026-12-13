@@ -5,6 +5,8 @@ export async function register() {
   const { flushCpu } = await import("./lib/cpu");
   await flushCpu();
   setInterval(() => { flushCpu().catch(() => {}); }, 60_000).unref?.();
+  // on Railway (one long-lived server), our own clock does what Vercel's cron does
+  (await import("./lib/scheduler")).startScheduler();
 }
 
 export async function onRequestError(err: unknown, request: { path: string }) {
