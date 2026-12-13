@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 /** The old address keeps working: every visit to it moves to the same page on the new one (308 keeps POSTs as POSTs). */
 const OLD = new Set(["yoto-studio.vercel.app", "myoto-five.vercel.app"]);
 const NEW = "stud-yo.vercel.app";
+const SOON_HOSTS = new Set(["myostudio.net", "www.myostudio.net"]);
 
 // what keeps working while the site is in maintenance: signing in, files, calls the site makes to itself and scheduled jobs
 // (those check their own secret), the visit beacon (it runs the background work), audio of personal cards, podcast feeds
@@ -31,6 +32,12 @@ export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase();
   // the Android app's proof that this site owns it (Digital Asset Links), answered by /api/assetlinks
   if (req.nextUrl.pathname === "/.well-known/assetlinks.json") return NextResponse.rewrite(new URL("/api/assetlinks", req.url));
+  // the new address shows the building site until the site moves there (Railway with SITE_LIVE=1); files and the
+  // site's own calls still go through, and the Railway test address keeps showing the whole site for testing
+  if (SOON_HOSTS.has(host) && !(process.env.RAILWAY_ENVIRONMENT && process.env.SITE_LIVE === "1") && !/^\/(_next\/|favicon|icon|apple-icon|robots\.txt)/.test(req.nextUrl.pathname)) {
+    const { SOON_HTML } = await import("./lib/soon");
+    return new NextResponse(SOON_HTML, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  }
   if (!OLD.has(host)) {
     if (await closedFor(req)) {
       const { MAINTENANCE_HTML } = await import("./lib/maintenance");
