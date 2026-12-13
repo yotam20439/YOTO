@@ -34,9 +34,9 @@ export default function PersonalAdmin() {
         <div className="small" style={{ marginBottom: 10 }}>
           <b>תורמים לקהילה שעוד לא הוזמנו:</b>
           {d.candidates.map((c: any) => (
-            <div key={c.id} className="row between" style={{ gap: 6, padding: "3px 0" }}>
-              <span>{c.name} <span className="muted">· {c.shared} כרטיסים בספרייה · {c.adds} הוספות</span></span>
-              <button className="btn ghost small" onClick={async () => await ask(`להזמין את ${c.name}?`) && post({ invite: c.email }, `${c.name} הוזמנ/ה`)}>הזמנה</button>
+            <div key={c.id} className="row between" style={{ gap: 8, padding: "4px 0", flexWrap: "nowrap", alignItems: "center" }}>
+              <span style={{ flex: 1, minWidth: 0 }}><bdi>{c.name}</bdi> <span className="muted">· {c.shared} כרטיסים בספרייה · {c.adds} הוספות</span></span>
+              <button className="btn ghost small" style={{ flexShrink: 0 }} onClick={async () => await ask(`להזמין את ${c.name}?`) && post({ invite: c.email }, `${c.name} הוזמנ/ה`)}>הזמנה</button>
             </div>
           ))}
         </div>
