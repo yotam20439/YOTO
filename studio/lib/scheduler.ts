@@ -1,9 +1,10 @@
 /**
  * Our own clock for the jobs Vercel's cron runs (vercel.json), for when the site runs as one long-lived server
  * (Railway). It only starts on the live Railway site (HAS_SCHEDULER without Vercel), and calls the same routes
- * Vercel would, on this server, with CRON_SECRET. Times are UTC, like vercel.json.
+ * Vercel would, on this server, with the internal secret (derived from SESSION_SECRET). Times are UTC, like vercel.json.
  */
 import { RAILWAY_LIVE } from "./env";
+import { internalSecret } from "./auth";
 
 type Job = { path: string; every?: number; at?: [number, number][] };
 const JOBS: Job[] = [
@@ -15,11 +16,11 @@ const JOBS: Job[] = [
 
 let started = false;
 export function startScheduler() {
-  if (started || !RAILWAY_LIVE || !process.env.CRON_SECRET) return;
+  if (started || !RAILWAY_LIVE) return;
   started = true;
   const port = process.env.PORT || "3000";
   const run = (path: string) => fetch(`http://127.0.0.1:${port}${path}`, {
-    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` }, signal: AbortSignal.timeout(300_000),
+    headers: { "x-internal": internalSecret() }, signal: AbortSignal.timeout(300_000),
   }).then((r) => { if (!r.ok) console.error("scheduler", path, r.status); }).catch((e) => console.error("scheduler", path, e?.message || e));
   let last = -1;
   setInterval(() => {

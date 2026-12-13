@@ -7,13 +7,34 @@ import { q, one } from "./db";
  * VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are the site's push keys; a missing key makes every send a no-op.
  */
 export type Note = { title: string; body: string; url?: string; tag?: string };
-export const pushReady = () => !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
+export const pushReady = () => !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) || !!process.env.RAILWAY_ENVIRONMENT;
+
+/**
+ * The push keys: from the environment (Vercel), or, on Railway, a pair the site makes once and keeps in settings
+ * ('vapid_railway'), so no secret has to be copied by hand. A new address needs new subscriptions anyway.
+ */
+let kp: { pub: string; priv: string } | null = null;
+export async function vapidKeys(): Promise<{ pub: string; priv: string } | null> {
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) return { pub: process.env.VAPID_PUBLIC_KEY, priv: process.env.VAPID_PRIVATE_KEY };
+  if (!process.env.RAILWAY_ENVIRONMENT) return null;
+  if (kp) return kp;
+  let row = await one("select v from settings where k='vapid_railway'").catch(() => null);
+  if (!row) {
+    const m: any = await import("web-push"); const k = (m.default || m).generateVAPIDKeys();
+    await q("insert into settings(k, v, updated_at) values('vapid_railway', $1, $2) on conflict (k) do nothing", [JSON.stringify({ pub: k.publicKey, priv: k.privateKey }), Date.now()]);
+    row = await one("select v from settings where k='vapid_railway'");
+  }
+  kp = row ? JSON.parse(row.v) : null;
+  return kp;
+}
 
 async function lib() {
   const m: any = await import("web-push");
   const wp = m.default || m;
   const contact = process.env.CONTACT_EMAIL || (process.env.ADMIN_EMAILS || "").split(/[,\s]+/)[0] || "admin@example.com";
-  wp.setVapidDetails(`mailto:${contact}`, process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+  const k = await vapidKeys();
+  if (!k) throw new Error("no push keys");
+  wp.setVapidDetails(`mailto:${contact}`, k.pub, k.priv);
   return wp;
 }
 

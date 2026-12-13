@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
-import { saveSub, dropSub, hasSub, pushReady, notify } from "@/lib/push";
+import { saveSub, dropSub, hasSub, pushReady, notify, vapidKeys } from "@/lib/push";
 import { track } from "@/lib/track";
 
 /** The site's public push key, and whether this user already gets notifications. */
 export async function GET() {
   const u = await requireUser();
   if (u instanceof NextResponse) return u;
-  return json({ key: pushReady() ? process.env.VAPID_PUBLIC_KEY : null, on: await hasSub(u.id) });
+  return json({ key: pushReady() ? (await vapidKeys())?.pub ?? null : null, on: await hasSub(u.id) });
 }
 
 /** Turn notifications on for this device: {sub}. {test:true} sends a test. */
