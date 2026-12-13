@@ -8,7 +8,10 @@ let schemaReady: Promise<void> | null = null;
 
 async function getQuery(): Promise<Query> {
   if (queryFn) return queryFn;
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+  // a pasted address can carry invisible marks (e.g. right-to-left marks from a Hebrew screen), quotes, spaces or a
+  // "DATABASE_URL=" prefix; keep just the address so the database still connects
+  const url = (process.env.DATABASE_URL || process.env.POSTGRES_URL || "")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\s]/g, "").replace(/^DATABASE_URL=/, "").replace(/^["']|["']$/g, "");
   if (!url) throw new Error("DATABASE_URL is not set");
   if (url.startsWith("pglite:")) {
     const { PGlite } = await import("@electric-sql/pglite");
