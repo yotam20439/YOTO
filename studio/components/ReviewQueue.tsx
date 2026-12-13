@@ -48,7 +48,8 @@ export function PendingQueue({ rows }: { rows: PendingRow[] }) {
           {e.flags.length > 0 && <Flags flags={e.flags} />}
           <details className="small" style={{ margin: "6px 0" }}>
             <summary className="muted" style={{ cursor: "pointer" }}>הרצועות</summary>
-            <ol style={{ margin: "4px 0", paddingInlineStart: 22 }}>{e.tracks.slice(0, 40).map((t, i) => <li key={i} dir="auto">{t.title}</li>)}</ol>
+            <ol style={{ margin: "4px 0", paddingInlineStart: 28 }}>{e.tracks.slice(0, 40).map((t, i) => <li key={i}><bdi>{t.title}</bdi></li>)}</ol>
+            {e.tracks.length > 40 && <div className="muted">ועוד {e.tracks.length - 40} רצועות</div>}
           </details>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
             <button className="btn primary small" onClick={() => review(e, true)}><Ico n="check" />אישור לספרייה</button>
