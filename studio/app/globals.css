@@ -832,3 +832,8 @@ label.chk input { width: auto; }
 .pwcheck li.ok { color: #2f7d32; }
 .pwcheck li.no { color: #c62828; }
 .pwcheck li.wait { color: var(--muted, #6b6480); }
+/* admin: the requests panel sits right under the tiles, so it gets the same gap as the panels below it; who asked
+   and when go on their own line */
+#requests-admin { margin-top: 18px; }
+.reqlist .reqmeta { display: block; margin-top: 4px; font-size: 14px; }
+.reqlist li { padding: 10px 14px; }

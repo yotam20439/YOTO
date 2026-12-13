@@ -13,7 +13,7 @@ export default async function RequestsPanel() {
       <ul className="reqlist">
         {rows.map((r: any) => (
           <li key={r.id}>
-            <span className="reqtext"><b>{r.text}</b><small> · {r.uid ? <a href={`/admin/users/${r.uid}`}>{r.name || "משתמש"}</a> : "משתמש שנמחק"} · {ago(r.created_at)}{Number(r.votes) > 1 ? ` · ${r.votes} רוצים` : ""}</small></span>
+            <span className="reqtext"><b>{r.text}</b><small className="reqmeta">{r.uid ? <a href={`/admin/users/${r.uid}`}>{r.name || "משתמש"}</a> : "משתמש שנמחק"} · {ago(r.created_at)}{Number(r.votes) > 1 ? ` · ${r.votes} רוצים` : ""}</small></span>
           </li>
         ))}
       </ul>
