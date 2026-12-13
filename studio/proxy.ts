@@ -34,7 +34,7 @@ export async function proxy(req: NextRequest) {
   if (req.nextUrl.pathname === "/.well-known/assetlinks.json") return NextResponse.rewrite(new URL("/api/assetlinks", req.url));
   // the new address shows the building site until the site moves there (Railway with SITE_LIVE=1); files and the
   // site's own calls still go through, and the Railway test address keeps showing the whole site for testing
-  if (SOON_HOSTS.has(host) && !(process.env.RAILWAY_ENVIRONMENT && process.env.SITE_LIVE === "1") && !/^\/(_next\/|favicon|icon|apple-icon|robots\.txt)/.test(req.nextUrl.pathname)) {
+  if (SOON_HOSTS.has(host) && !(process.env.RAILWAY_ENVIRONMENT && process.env.SITE_LIVE === "1") && !/^\/(_next\/|soon\/|favicon|icon|apple-icon|robots\.txt)/.test(req.nextUrl.pathname)) {
     const { SOON_HTML } = await import("./lib/soon");
     return new NextResponse(SOON_HTML, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   }
