@@ -4,21 +4,35 @@ import { q } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import Top from "@/components/Top";
 import Ico from "@/components/Ico";
-import { partnerBySlug } from "@/lib/partners";
+import { partnerBySlug, previewOk, type Partner } from "@/lib/partners";
+import { isLibrarian } from "@/lib/track";
 import { siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 const base = () => siteUrl("https://stud-yo.vercel.app");
 const parse = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
 
-async function cards(match: string) {
-  const rows = await q("select id, title, tracks, preview, adds, updated_at from library where not hidden and position($1 in title) > 0 order by title", [match]);
+// a draft's card is hidden until the creator approves: it shows only in the preview (and to the admin)
+async function cards(match: string, draftEntry: string | null = null) {
+  const rows = await q("select id, title, tracks, preview, adds, updated_at from library where (not hidden or id=$2) and position($1 in title) > 0 order by title", [match, draftEntry]);
   return rows.map((r: any) => ({ id: r.id, title: r.title, n: (parse(r.tracks).length || parse(r.preview).length), adds: Number(r.adds || 0), v: Number(r.updated_at || 0) }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
+
+/** A draft is seen only with its preview key, or by the admin. Returns null when it may not be seen. */
+async function access(p: Partner | null, preview?: string) {
+  if (!p) return null;
+  if (!p.draft) return { draft: false, key: "" };
+  if (await previewOk(p, preview)) return { draft: true, key: preview! };
+  const u = await currentUser().catch(() => null);
+  return u && isLibrarian(u.email) ? { draft: true, key: "" } : null;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const p = partnerBySlug((await params).slug);
   if (!p) return { title: "Yoto Studio" };
+  if (p.draft) return (await access(p, (await searchParams).preview)) ? { title: `${p.name} (תצוגה מקדימה) – Yoto Studio`, robots: { index: false, follow: false } } : { title: "Yoto Studio" };
   const list = await cards(p.matchSql).catch(() => []);
   const desc = p.about[0];
   return {
@@ -30,14 +44,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 /** A podcast's own page: about it in the creator's words, a link to their site, and its cards to add. */
-export default async function PodcastPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PodcastPage({ params, searchParams }: Props) {
   const p = partnerBySlug((await params).slug);
-  if (!p) notFound();
-  const [u, list] = await Promise.all([currentUser().catch(() => null), cards(p.matchSql)]);
+  const a = await access(p, (await searchParams).preview);
+  if (!p || !a) notFound();
+  const [u, list] = await Promise.all([currentUser().catch(() => null), cards(p.matchSql, a.draft ? p.entryId || null : null)]);
+  const pv = a.key ? `preview=${a.key}` : "";
   return (
     <>
       <Top name={u?.name} />
       <div className="wrap" style={{ maxWidth: 760 }}>
+        {a.draft && <div className="note small" style={{ marginBottom: 12 }}><Ico n="lock" />תצוגה מקדימה: העמוד והכרטיס עוד לא פורסמו באתר, ורק מי שיש לו את הקישור הזה רואה אותם.</div>}
         <div className="hero podhero" style={{ paddingTop: 10, textAlign: "start" }}>
           <p className="muted small" style={{ margin: 0 }}><Ico n="mic" />פודקאסט לילדים</p>
           <h1 translate="no" style={{ marginBottom: 4 }}>{p.name}</h1>
@@ -55,8 +72,8 @@ export default async function PodcastPage({ params }: { params: Promise<{ slug: 
         {list.length ? (
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 12 }}>
             {list.map((c) => (
-              <a key={c.id} href={`/c/${c.id}?from=podcast`} className="panel" style={{ textAlign: "center", padding: 10, margin: 0, textDecoration: "none", color: "inherit", width: "min(200px, calc(50% - 8px))", boxSizing: "border-box" }}>
-                <img src={`/api/img/library/${c.id}?v=${c.v}`} alt={c.title} style={{ width: "100%", borderRadius: 10, aspectRatio: "638 / 1011", objectFit: "cover" }} />
+              <a key={c.id} href={`/c/${c.id}?from=podcast${pv ? `&${pv}` : ""}`} className="panel" style={{ textAlign: "center", padding: 10, margin: 0, textDecoration: "none", color: "inherit", width: "min(200px, calc(50% - 8px))", boxSizing: "border-box" }}>
+                <img src={`/api/img/library/${c.id}?v=${c.v}${pv ? `&${pv}` : ""}`} alt={c.title} style={{ width: "100%", borderRadius: 10, aspectRatio: "638 / 1011", objectFit: "cover" }} />
                 <b style={{ display: "block", marginTop: 8 }} translate="no">{c.title}</b>
                 <span className="muted small">{c.n ? `${c.n} פרקים` : ""}</span>
                 <span className="btn primary small" style={{ marginTop: 8, display: "inline-flex" }}><Ico n="plus" />להוספה</span>
