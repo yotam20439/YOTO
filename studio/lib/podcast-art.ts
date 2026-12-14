@@ -162,13 +162,15 @@ export async function sourceArtPass(limit = 5) {
 /* ---------- a person's own cards: offered, never changed without their press ---------- */
 
 /** Cards of this person that can take the podcast-picture cover: made on the site, in Yoto, not on it already. */
-export async function eligibleCards(userId: string): Promise<{ id: string; title: string }[]> {
+export async function eligibleCards(userId: string, onlyCard?: string): Promise<{ id: string; title: string }[]> {
   const rows = await q(`select c.id, c.title from cards c join jobs j on j.id=c.job_id
       where c.user_id=$1 and c.status='done' and c.yoto_card_id is not null and not j.imported and not coalesce(j.mix,false)
         and coalesce(c.theme,'') <> 'podcast' and (c.photo is null or coalesce(c.exact_cover,false))
-      order by c.created_at desc`, [userId]).catch(() => []);
+        and ($2::text is null or c.id=$2)
+      order by c.created_at desc`, [userId, onlyCard || null]).catch(() => []);
   const out: { id: string; title: string }[] = [];
-  for (const r of rows) if (await cardArtUrl(r.id)) out.push({ id: r.id, title: r.title });
+  // one card (its edit page): its podcast's picture is looked up right away if the background pass hasn't yet
+  for (const r of rows) if (await cardArtUrl(r.id, !!onlyCard)) out.push({ id: r.id, title: r.title });
   return out;
 }
 
@@ -194,7 +196,7 @@ export class NotEligible extends Error {}
  */
 export async function switchCover(userId: string, cardId: string) {
   const c = await one("select * from cards where id=$1 and user_id=$2", [cardId, userId]);
-  if (!c || !(await eligibleCards(userId)).some((x) => x.id === cardId)) throw new NotEligible("אי אפשר להחליף את הכריכה של הכרטיס הזה");
+  if (!c || !(await eligibleCards(userId, cardId)).length) throw new NotEligible("אי אפשר להחליף את הכריכה של הכרטיס הזה");
   const cover = await newCoverFor(cardId);
   if (!cover) throw new NotEligible("לא הצלחנו להביא את התמונה של הפודקאסט. אפשר לנסות שוב מאוחר יותר.");
   const yoto = await import("./yoto");

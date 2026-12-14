@@ -19,7 +19,7 @@ export default function CardEditor({ id }: { id: string }) {
   const [podcastCover, setPodcastCover] = useState(false);
   const [coverOffer, setCoverOffer] = useState(false);
   // a podcast card can switch to the new podcast-picture cover (offered; nothing changes without the press)
-  useEffect(() => { fetch("/api/podcast-covers").then((r) => r.json()).then((d) => setCoverOffer((d.cards || []).some((c: any) => c.id === id))).catch(() => {}); }, [id]);
+  useEffect(() => { fetch(`/api/podcast-covers?card=${encodeURIComponent(id)}`).then((r) => r.json()).then((d) => setCoverOffer((d.cards || []).some((c: any) => c.id === id))).catch(() => {}); }, [id]);
   const [picker, setPicker] = useState<string | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
