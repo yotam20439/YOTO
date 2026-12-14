@@ -8,13 +8,13 @@ import { siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 const base = () => siteUrl("https://stud-yo.vercel.app");
-const desc = "פודקאסטים לילדים שהיוצרים שלהם משתפים אותם איתנו: כל אחד הוא כרטיס Yoto בחינם, ופרקים חדשים נכנסים אליו לבד.";
+const desc = "פודקאסטים מקוריים לילדים בעברית, שהיוצרים שלהם משתפים אותם איתנו: כל אחד הוא כרטיס Yoto בחינם, ופרקים חדשים נכנסים אליו לבד.";
 
 export const metadata: Metadata = {
-  title: "יוצרי תוכן שמשתפים איתנו – Yoto Studio",
+  title: "יוצרי תוכן מקורי בעברית – Yoto Studio",
   description: desc,
   alternates: { canonical: `${base()}/podcasts` },
-  openGraph: { title: "🎧 יוצרי תוכן שמשתפים איתנו", description: desc, url: `${base()}/podcasts`, siteName: "Yoto Studio", locale: "he_IL", type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
+  openGraph: { title: "🎧 יוצרי תוכן מקורי בעברית", description: desc, url: `${base()}/podcasts`, siteName: "Yoto Studio", locale: "he_IL", type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
 };
 
 /** All the podcasts whose creators share them with the site, the newest first, each with a link to its own page. */
@@ -26,7 +26,7 @@ export default async function Podcasts() {
       <div className="wrap" style={{ maxWidth: 760 }}>
         <div className="hero podhero" style={{ paddingTop: 10, textAlign: "start" }}>
           <p className="muted small" style={{ margin: 0 }}><Ico n="mic" />פודקאסטים לילדים</p>
-          <h1 style={{ marginBottom: 4 }}>יוצרי תוכן שמשתפים איתנו</h1>
+          <h1 style={{ marginBottom: 4 }}>יוצרי תוכן מקורי בעברית</h1>
           <p className="muted" style={{ marginTop: 0, lineHeight: 1.7 }}>
             היוצרים של הפודקאסטים האלה הסכימו שהם יהיו כאן ככרטיסי Yoto. מוסיפים כרטיס לנגן בלחיצה, בחינם, וכל פרק חדש שהם מעלים נכנס לכרטיס לבד. תודה להם!
           </p>

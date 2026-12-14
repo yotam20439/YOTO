@@ -18,7 +18,7 @@ export default async function Library() {
   const partners = PARTNERS.length ? (
     <div className="wrap" style={{ paddingBottom: 0, paddingTop: 8 }}>
       <h3 style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span><Ico n="mic" />יוצרי תוכן שמשתפים איתנו</span>
+        <span><Ico n="mic" />יוצרי תוכן מקורי בעברית</span>
         <a href="/podcasts" className="small" style={{ fontWeight: 600, marginInlineStart: "auto" }}>לכל היוצרים ←</a>
       </h3>
       <PodStrips partners={PARTNERS} />

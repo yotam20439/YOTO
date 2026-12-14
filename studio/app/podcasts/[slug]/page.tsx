@@ -82,7 +82,7 @@ export default async function PodcastPage({ params, searchParams }: Props) {
           </div>
         ) : <p className="muted" style={{ textAlign: "center" }}>הכרטיסים יופיעו כאן בקרוב.</p>}
 
-        {!a.draft && <p style={{ textAlign: "start", marginTop: 24 }}><a className="btn ghost small" href="/podcasts"><Ico n="mic" />עוד יוצרי תוכן שמשתפים איתנו ←</a></p>}
+        {!a.draft && <p style={{ textAlign: "start", marginTop: 24 }}><a className="btn ghost small" href="/podcasts"><Ico n="mic" />עוד יוצרי תוכן מקורי בעברית ←</a></p>}
         <p className="muted small" style={{ textAlign: "start", marginTop: 24 }}>
           הכרטיסים נמצאים גם ב<a href="/library">ספרייה</a>. האתר לא קשור ל-Yoto Limited.
         </p>
