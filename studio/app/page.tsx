@@ -5,6 +5,7 @@ import Auth from "@/components/Auth";
 import { Parade, Px } from "@/components/Doodles";
 import { one } from "@/lib/db";
 import Ico from "@/components/Ico";
+import { MoveCard, MoveStrip } from "@/components/MoveNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const made = Number((await one("select count(*)::int as n from cards where status='done'").catch(() => null))?.n || 0);
   return (
     <>
+      <MoveStrip />
       <Top />
       <div className="wrap">
         <div className="hero">
@@ -25,6 +27,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth"><Ico n="sparkle" />מתחילים בחינם</a></p>
           {made >= 25 && <p className="small muted"><Ico n="headphones" />{`כבר ${made} כרטיסים נוצרו כאן`}</p>}
         </div>
+        <MoveCard />
         <div className="feat">
           <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>
           <div className="c2"><Px name="hands" size={44} /><h3>2. בודקים ומאשרים</h3><p className="muted small">רואים את רשימת הרצועות וכמה כרטיסים זה ייתן, ומשנים שמות אם רוצים.</p></div>

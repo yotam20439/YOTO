@@ -19,7 +19,7 @@ type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolea
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
 const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
 
-export default function HomeView() {
+export default function HomeView({ moveCard }: { moveCard?: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [cards, setCards] = useState<CardData[]>([]);
@@ -62,6 +62,7 @@ export default function HomeView() {
   return (
     <div className="wrap">
       {importBox}
+      {moveCard}
       <MailAsk show={!!me.askEmail && !imp} />
       <OwnShareAsk show={!me.askEmail && !imp && !!me.yoto} onSettled={() => setOwnDone(true)} />
       <PersonalSoon show={!me.askEmail && !imp && !!me.yoto && ownDone} onSettled={() => setSoonDone(true)} />

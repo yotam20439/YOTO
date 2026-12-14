@@ -4,6 +4,11 @@ import { NextResponse, type NextRequest } from "next/server";
 const OLD = new Set(["yoto-studio.vercel.app", "myoto-five.vercel.app"]);
 const NEW = "stud-yo.vercel.app";
 const SOON_HOSTS = new Set(["myostudio.net", "www.myostudio.net"]);
+/**
+ * The move to Railway: once MOVED_TO (e.g. https://myostudio.net) is set on Vercel, every Vercel address sends its
+ * visitors to the same page there. Off until then (the Railway copy's database isn't the live one before the move).
+ */
+const movedTo = () => (!process.env.RAILWAY_ENVIRONMENT && /^https:\/\/[a-z0-9.-]+$/i.test(process.env.MOVED_TO || "") ? process.env.MOVED_TO! : "");
 
 // what keeps working while the site is in maintenance: signing in, files, calls the site makes to itself and scheduled jobs
 // (those check their own secret), the visit beacon (it runs the background work), audio of personal cards, podcast feeds
@@ -32,6 +37,18 @@ export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase();
   // the Android app's proof that this site owns it (Digital Asset Links), answered by /api/assetlinks
   if (req.nextUrl.pathname === "/.well-known/assetlinks.json") return NextResponse.rewrite(new URL("/api/assetlinks", req.url));
+  const moved = movedTo();
+  if (moved) {
+    const p = req.nextUrl.pathname;
+    // Vercel's scheduled jobs stop here: the background work now runs on the new site
+    if (p.startsWith("/api/cron/")) return NextResponse.json({ moved: true });
+    const dest = new URL(p + req.nextUrl.search, moved);
+    // the PC helper has this address baked in and may resend a redirected POST without its body: pass its calls on as they are
+    if (p.startsWith("/api/helper")) return NextResponse.rewrite(dest);
+    // pages get a mark, so an app installed from the old address can suggest reinstalling (for notifications on iPhone)
+    if (!p.startsWith("/api/") && req.method === "GET") dest.searchParams.set("oldapp", "1");
+    return NextResponse.redirect(dest, 308);
+  }
   // the new address shows the building site until the site moves there (Railway with SITE_LIVE=1); files and the
   // site's own calls still go through, and the Railway test address keeps showing the whole site for testing
   if (SOON_HOSTS.has(host) && !(process.env.RAILWAY_ENVIRONMENT && process.env.SITE_LIVE === "1") && !/^\/(_next\/|soon\/|favicon|icon|apple-icon|robots\.txt)/.test(req.nextUrl.pathname)) {

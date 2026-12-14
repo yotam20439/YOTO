@@ -21,7 +21,7 @@ function b64ToBytes(s: string) {
 
 /** Where to unblock notifications, in words for this device. */
 function blockedHelp() {
-  if (isIOS()) return "ההתראות חסומות. באייפון: הגדרות ← התראות ← Yoto Studio ← לאפשר. אם האפליקציה נשמרה לפני שהכתובת התחלפה, מוחקים אותה ממסך הבית ושומרים מחדש מ-stud-yo.vercel.app.";
+  if (isIOS()) return "ההתראות חסומות. באייפון: הגדרות ← התראות ← Yoto Studio ← לאפשר. אם האפליקציה נשמרה לפני שהכתובת התחלפה, מוחקים אותה ממסך הבית ושומרים מחדש מ-" + location.host + ".";
   if (/android/i.test(navigator.userAgent)) return "ההתראות חסומות. באנדרואיד: לוחצים על המנעול ליד הכתובת (או בהגדרות האפליקציה) ← הרשאות ← התראות ← לאפשר.";
   return "ההתראות חסומות בדפדפן. לוחצים על המנעול ליד הכתובת ← התראות ← לאפשר, ומרעננים.";
 }
@@ -191,7 +191,7 @@ export function OldAppNotice() {
   return (
     <div className="note">
       <b><Ico n="phone" />האפליקציה שלכם הותקנה מהכתובת הישנה של האתר</b>
-      <p className="small" style={{ margin: "4px 0 8px" }}>הכול עובד, אבל באייפון התראות לא יגיעו אליה. כדי לקבל התראות: מוחקים את האייקון ממסך הבית, פותחים בספארי את <b dir="ltr">stud-yo.vercel.app</b> ומוסיפים שוב למסך הבית.</p>
+      <p className="small" style={{ margin: "4px 0 8px" }}>הכול עובד, אבל באייפון התראות לא יגיעו אליה. כדי לקבל התראות: מוחקים את האייקון ממסך הבית, פותחים בספארי את <b dir="ltr">{location.host}</b> ומוסיפים שוב למסך הבית.</p>
       <button className="btn ghost small" onClick={() => { try { localStorage.setItem("ys_oldapp_hide", "1"); } catch {} setShow(false); }}>הבנתי</button>
     </div>
   );

@@ -10,6 +10,8 @@ export const ON_RAILWAY = !!process.env.RAILWAY_ENVIRONMENT;
  * shares the live database, so before the switch it must not send pushes or emails or run the background rounds.
  */
 export const RAILWAY_LIVE = ON_RAILWAY && process.env.SITE_LIVE === "1";
-export const IS_STAGING = process.env.VERCEL_ENV === "preview" || (ON_RAILWAY && !RAILWAY_LIVE);
+/** The Vercel copy after the move (MOVED_TO set there): it only sends visitors on, and stays quiet like the test site. */
+export const MOVED_AWAY = !ON_RAILWAY && !!process.env.MOVED_TO;
+export const IS_STAGING = process.env.VERCEL_ENV === "preview" || (ON_RAILWAY && !RAILWAY_LIVE) || MOVED_AWAY;
 /** Where background work runs on a schedule by itself: Vercel's cron on the live Vercel site, our own timer on live Railway. */
-export const HAS_SCHEDULER = process.env.VERCEL_ENV === "production" || RAILWAY_LIVE;
+export const HAS_SCHEDULER = (process.env.VERCEL_ENV === "production" && !MOVED_AWAY) || RAILWAY_LIVE;
