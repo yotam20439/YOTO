@@ -120,8 +120,10 @@ async function libraryArtUrl(e: any): Promise<string | null> {
  * picture gets the podcast-picture cover on the site (its name, tracks and icons stay as they are). Copies that people
  * already added to their Yoto keep the cover they have: they're the person's own cards.
  */
-export async function libraryArtPass(limit = 3) {
-  const rows = await q("select id, title, links, source_card, tracks, preview from library where art_checked is null order by created_at limit $1", [limit]).catch(() => []);
+export async function libraryArtPass(limit = 5) {
+  // cards that can come from a podcast first, the most added first
+  const rows = await q(`select id, title, links, source_card, tracks, preview from library where art_checked is null
+      order by (links is not null or source_card is not null) desc, adds desc, created_at limit $1`, [limit]).catch(() => []);
   for (const e of rows) {
     try {
       const url = await libraryArtUrl(e);
@@ -141,7 +143,7 @@ export async function libraryArtPass(limit = 3) {
 }
 
 /** Background pass: podcast sources resolved before pictures were kept get their picture (a few feeds per round). */
-export async function sourceArtPass(limit = 3) {
+export async function sourceArtPass(limit = 5) {
   const rows = await q(`select distinct url from sources where image is null and art_checked is null and label like 'פודקאסט%' limit $1`, [limit]).catch(() => []);
   for (const r of rows) await fillSourceArt(r.url).catch((e) => console.error("source art", r.url, e));
 }
@@ -191,4 +193,25 @@ export async function switchCover(userId: string, cardId: string) {
   const metadata = { ...(card.metadata || {}), cover: { ...(card.metadata?.cover || {}), imageL: await yoto.uploadCover(owner, cover) } };
   await yoto.postContent(owner, { cardId: card.cardId, title: card.title, content: card.content || {}, metadata });
   await q("update cards set cover_png=$2, theme='podcast', photo=null, exact_cover=false, updated_at=$3 where id=$1", [cardId, cover.toString("base64"), Date.now()]);
+}
+
+/**
+ * Once, after every old podcast source has been looked at: a post at the top of the home page (no push) for the people
+ * who have cards that can take the new cover, linking to /podcast-covers. Worded and approved by the site's owner.
+ */
+export async function announceOnce() {
+  if (await one("select 1 from kv where k='podcast_cover_post'")) return;
+  const left = await one(`select 1 from sources where image is null and art_checked is null and label like 'פודקאסט%' limit 1`);
+  if (left) return;
+  if (!(await one("insert into kv(k,v) values('podcast_cover_post',$1) on conflict (k) do nothing returning v", [Date.now()]))) return;
+  const candidates = await q(`select distinct c.user_id from cards c join jobs j on j.id=c.job_id
+      where c.status='done' and c.yoto_card_id is not null and not j.imported and coalesce(c.theme,'') <> 'podcast'`);
+  const users: string[] = [];
+  for (const r of candidates) if ((await eligibleCards(r.user_id)).length) users.push(r.user_id);
+  if (!users.length) return;
+  await q("insert into posts(title, body, icon, url, audience, in_feed) values($1,$2,'palette','/podcast-covers',$3,true)", [
+    "כריכה חדשה לכרטיסי הפודקאסט שלכם",
+    "כרטיסים מפודקאסט שיש לו תמונה משלו יכולים לקבל עכשיו כריכה עם התמונה של הפודקאסט. זה לבחירתכם: רק הכריכה מתחלפת, והרצועות, האייקונים והשם נשארים כמו שהם. כרטיס שלא תחליפו לא ישתנה.",
+    JSON.stringify({ users }),
+  ]);
 }

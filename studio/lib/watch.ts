@@ -105,6 +105,7 @@ async function watchRound() {
   // podcast pictures: old podcast sources get theirs, and library cards made from a podcast get the podcast-picture cover
   await (await import("./podcast-art")).sourceArtPass().catch((e) => console.error("source art", e));
   await (await import("./podcast-art")).libraryArtPass().catch((e) => console.error("library art", e));
+  await (await import("./podcast-art")).announceOnce().catch((e) => console.error("podcast cover post", e));
   await (await import("./yoto-import")).runRestoreQueue().catch((e) => console.error("restore queue", e));
   await (await import("./yoto-import")).runRedoPijama().catch((e) => console.error("redo pijama", e));
   await (await import("./yoto-import")).runReviveCard().catch((e) => console.error("revive card", e));
