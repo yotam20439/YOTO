@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import { q, one } from "../lib/db";
+const icons = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+await q("select 1");
+for (const [id, t, tags, url] of icons) await q("insert into yoto_icons(media_id,title,tags,url,fetched) values($1,$2,$3::jsonb,$4,$5) on conflict do nothing", [id, t, JSON.stringify(tags), url, Date.now()]);
+await q("insert into users(id,email,name,pass_hash,helper_key) values('u_admin','admin@example.com','יותם','x','hk1') on conflict do nothing");
+await q("insert into users(id,email,name,pass_hash,helper_key) values('u_fam','family@example.com','משפחה','x','hk2') on conflict do nothing");
+const { arrangePartners } = await import("../lib/partners");
+await arrangePartners();
+const k = await one("select v from kv where k='partner_preview_yaldei-teva'");
+console.log("KEY", k ? Number(k.v).toString(36) : null);
+console.log(JSON.stringify(await one("select id,hidden,hidden_by,pick,jsonb_array_length(tracks) n, length(cover_png) cov, tracks->0 t0 from library where id='l_yaldei_teva'")));
+process.exit(0);
