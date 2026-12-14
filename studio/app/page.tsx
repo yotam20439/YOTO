@@ -5,7 +5,7 @@ import Auth from "@/components/Auth";
 import { Parade, Px } from "@/components/Doodles";
 import { one } from "@/lib/db";
 import Ico from "@/components/Ico";
-import { MoveCard, MoveStrip } from "@/components/MoveNotice";
+import { MoveCard } from "@/components/MoveNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,6 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const made = Number((await one("select count(*)::int as n from cards where status='done'").catch(() => null))?.n || 0);
   return (
     <>
-      <MoveStrip />
       <Top />
       <div className="wrap">
         <div className="hero">

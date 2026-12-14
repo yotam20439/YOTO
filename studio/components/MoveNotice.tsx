@@ -8,7 +8,7 @@ const SHOWN = NEW_ADDRESS.replace(/^https:\/\//, "");
 /** The move notices belong to the current (Vercel) site only, not to the new one. */
 export const moveNoticeOn = () => !process.env.RAILWAY_ENVIRONMENT;
 
-/** A colourful strip at the top of the home page that stays put and can't be closed. */
+/** A colourful strip at the top of every page that stays put and can't be closed. */
 export function MoveStrip() {
   if (!moveNoticeOn()) return null;
   return (
