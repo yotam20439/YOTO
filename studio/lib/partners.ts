@@ -154,11 +154,15 @@ async function makeFromFeed(p: Partner) {
     const tracks = items.map((x, i) => ({ title: x.title, url: x.url, duration: Math.round(x.duration || 0), kind: "online", ...(icons[i] ? { icon: `y:${icons[i]!.id}` } : {}) }));
     const { drawCover } = await import("./library");
     const { pickTheme } = await import("./art");
-    const theme = pickTheme(`${p.name} ${p.about.join(" ")}`);
-    const cover = await drawCover(p.name, theme, tracks.map((t: any) => t.icon).filter(Boolean).slice(0, 9), tracks.map((t) => t.title)).catch(() => null);
-    await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, hidden, hidden_by, pick, store_state, updated_at)
-             values($1,$2,$3,'',$4,$5,$6::jsonb,$7::jsonb,$8,$9,true,'none',$10) on conflict (id) do nothing`,
-      [p.entryId, owner.id, p.name, theme, cover, JSON.stringify(tracks), JSON.stringify([p.feed]), !!p.draft, p.draft ? "hide" : null, Date.now()]);
+    // the podcast's own picture from its feed: the podcast-picture cover, like the library's other podcast cards
+    const { artBytes } = await import("./podcast-art");
+    const artUrl = res.kind === "online" ? res.image || null : null;
+    const art = await artBytes(artUrl).catch(() => null);
+    const theme = art ? "podcast" : pickTheme(`${p.name} ${p.about.join(" ")}`);
+    const cover = await drawCover(p.name, theme, tracks.map((t: any) => t.icon).filter(Boolean).slice(0, 9), tracks.map((t) => t.title), null, art).catch(() => null);
+    await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, hidden, hidden_by, pick, store_state, art, art_checked, updated_at)
+             values($1,$2,$3,'',$4,$5,$6::jsonb,$7::jsonb,$8,$9,true,'none',$10,$11,$12) on conflict (id) do nothing`,
+      [p.entryId, owner.id, p.name, theme, cover, JSON.stringify(tracks), JSON.stringify([p.feed]), !!p.draft, p.draft ? "hide" : null, art ? artUrl : null, Date.now(), Date.now()]);
   }
   if (p.draft) {
     // the preview link's key: a random number, kept as base 36
