@@ -34,6 +34,8 @@ async function watchRound() {
   // once: sessions for the past few weeks, from the page views already recorded (lib/sessions.ts)
   if (await one(`insert into kv(k,v) values('sessions_backfill',$1) on conflict (k) do nothing returning v`, [now]))
     await (await import("./sessions")).backfillSessions().then((n) => console.log("sessions backfill", n)).catch((e) => console.error("sessions backfill", e));
+  // the move to Railway: Yoto tokens get their copy for the new server (only while SESSION_SECRET_NEXT is set)
+  await (await import("./yoto")).sealNextPass().then((n) => { if (n) console.log("seal next", n); }).catch((e) => console.error("seal next", e));
   // once: a first shelf of English cards for visitors from abroad
   await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
   // once, asked by the admin: announce the new home page (a card in everyone's stack + a push)

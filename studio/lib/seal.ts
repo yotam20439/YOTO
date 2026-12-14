@@ -30,3 +30,29 @@ export function unseal(v: string | null | undefined): string | null {
   d.setAuthTag(raw.subarray(12, 28));
   return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString("utf8");
 }
+
+/**
+ * The move to Railway: the new server has its own SESSION_SECRET. While SESSION_SECRET_NEXT (that same value) is set on
+ * the current server, every Yoto token is also kept sealed with it (yoto_tokens.access_next / refresh_next), so the
+ * new server can read the tokens in a copy of the database and nobody has to connect Yoto again.
+ */
+let nextKey: Buffer | null | undefined;
+const kNext = () => {
+  if (nextKey !== undefined) return nextKey;
+  const s = process.env.SESSION_SECRET_NEXT;
+  return (nextKey = s && s !== process.env.SESSION_SECRET ? scryptSync(s, "yoto-studio/tokens/v1", 32) : null);
+};
+export const hasNextKey = () => !!kNext();
+/** Sealed for the new server, or null when no SESSION_SECRET_NEXT is set. */
+export function sealNext(plain: string | null): string | null {
+  const key = kNext();
+  if (!key || plain == null) return null;
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", key, iv);
+  const body = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return PREFIX + Buffer.concat([iv, c.getAuthTag(), body]).toString("base64url");
+}
+/** Like unseal, but null instead of an error when the value was sealed with another server's key. */
+export function tryUnseal(v: string | null | undefined): string | null {
+  try { return unseal(v); } catch { return null; }
+}

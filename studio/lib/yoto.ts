@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { seal, unseal, isSealed } from "./seal";
+import { seal, isSealed, sealNext, tryUnseal, hasNextKey } from "./seal";
 import { q, one } from "./db";
 
 export const AUTH_SERVER = process.env.YOTO_AUTH_SERVER || "https://login.yotoplay.com";
@@ -62,19 +62,46 @@ export function yotoSub(access: string): string | null {
 }
 
 async function saveToken(userId: string, access: string, refresh: string | null, expiresAt: number) {
+  // with SESSION_SECRET_NEXT set, a copy sealed for the new server goes along (lib/seal.ts); without it, none is kept
+  const keep = hasNextKey();
   await q(
-    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at,yoto_sub) values($1,$2,$3,$4,$5)
-     on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4, yoto_sub=coalesce($5, yoto_tokens.yoto_sub)`,
-    [userId, seal(access), refresh ? seal(refresh) : null, expiresAt, yotoSub(access)],
+    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at,yoto_sub,access_next,refresh_next) values($1,$2,$3,$4,$5,$6,$7)
+     on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4, yoto_sub=coalesce($5, yoto_tokens.yoto_sub),
+       access_next=$6, refresh_next=case when $8 then coalesce($7, yoto_tokens.refresh_next) else null end`,
+    [userId, seal(access), refresh ? seal(refresh) : null, expiresAt, yotoSub(access), sealNext(access), sealNext(refresh), keep],
   );
+}
+
+/** The move to Railway: tokens saved before SESSION_SECRET_NEXT was set get their copy for the new server. Cheap once done. */
+export async function sealNextPass(): Promise<number> {
+  if (!hasNextKey()) return 0;
+  let n = 0;
+  for (const t of await q("select user_id, access_token, refresh_token from yoto_tokens where access_next is null or (refresh_token is not null and refresh_next is null)")) {
+    const a = tryUnseal(t.access_token), r = tryUnseal(t.refresh_token);
+    if (a == null) continue;
+    await q("update yoto_tokens set access_next=$2, refresh_next=$3 where user_id=$1", [t.user_id, sealNext(a), sealNext(r)]);
+    n++;
+  }
+  return n;
+}
+
+/** A saved token as plain text: this server's own copy, else the copy kept for it by the old server (then saved as its own). */
+async function readToken(row: any): Promise<{ access: string; refresh: string | null } | null> {
+  const a = tryUnseal(row.access_token);
+  if (a != null) return { access: a, refresh: tryUnseal(row.refresh_token) };
+  const an = tryUnseal(row.access_next);
+  if (an == null) return null;
+  const rn = tryUnseal(row.refresh_next);
+  await q("update yoto_tokens set access_token=$2, refresh_token=$3, access_next=null, refresh_next=null where user_id=$1", [row.user_id, seal(an), rn ? seal(rn) : null]);
+  return { access: an, refresh: rn };
 }
 
 /** The Studio account connected to this Yoto account. Older connections are matched by reading their saved token. */
 export async function userByYotoSub(sub: string): Promise<string | null> {
   const hit = await one("select user_id from yoto_tokens where yoto_sub=$1 order by expires_at desc limit 1", [sub]);
   if (hit) return hit.user_id;
-  for (const t of await q("select user_id, access_token from yoto_tokens where yoto_sub is null")) {
-    const s = yotoSub(unseal(t.access_token) || "");
+  for (const t of await q("select user_id, access_token, access_next from yoto_tokens where yoto_sub is null")) {
+    const s = yotoSub(tryUnseal(t.access_token) || tryUnseal(t.access_next) || "");
     if (s) await q("update yoto_tokens set yoto_sub=$2 where user_id=$1", [t.user_id, s]);
   }
   return (await one("select user_id from yoto_tokens where yoto_sub=$1 order by expires_at desc limit 1", [sub]))?.user_id || null;
@@ -119,7 +146,14 @@ export async function accessToken(userId: string): Promise<string> {
   };
   const row = await one("select * from yoto_tokens where user_id=$1", [userId]);
   if (!row) { await familyStuck(); throw new YotoAuthError("Yoto is not connected"); }
-  const t: any = { ...row, access_token: unseal(row.access_token)!, refresh_token: unseal(row.refresh_token) };
+  const plain = await readToken(row);
+  if (!plain) {
+    // sealed with a key this server doesn't have (a database copied from another server): connect Yoto again
+    await q("update yoto_tokens set refresh_token=null, refresh_next=null where user_id=$1", [userId]);
+    await familyStuck();
+    throw new YotoAuthError("Yoto login unreadable");
+  }
+  const t: any = { ...row, access_token: plain.access, refresh_token: plain.refresh };
   if (Number(t.expires_at) > Date.now() + 60_000) return t.access_token;
   if (!t.refresh_token) { await familyStuck(); throw new YotoAuthError("Yoto login expired"); }
   const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
@@ -129,7 +163,7 @@ export async function accessToken(userId: string): Promise<string> {
   });
   if (!r.ok) {
     if (r.status === 400 || r.status === 401 || r.status === 403) {
-      await q("update yoto_tokens set refresh_token=null where user_id=$1", [userId]);
+      await q("update yoto_tokens set refresh_token=null, refresh_next=null where user_id=$1", [userId]);
       await familyStuck();
       throw new YotoAuthError("Yoto login expired");
     }

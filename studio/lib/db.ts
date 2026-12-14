@@ -104,6 +104,8 @@ const SCHEMA = [
   `create table if not exists library_reports (entry_id text not null, user_id text not null, reason text, created_at timestamptz default now(), primary key (entry_id, user_id))`,
   `alter table users add column if not exists blocked boolean not null default false`,
   `alter table yoto_tokens add column if not exists yoto_sub text`,
+  `alter table yoto_tokens add column if not exists access_next text`,
+  `alter table yoto_tokens add column if not exists refresh_next text`,
   `create table if not exists kv (k text primary key, v bigint not null default 0)`,
   `create table if not exists families (id text primary key, owner_id text not null unique, created_at timestamptz not null default now())`,
   `create table if not exists family_members (family_id text not null, user_id text not null unique, role text not null default 'member', joined_at timestamptz not null default now(), primary key (family_id, user_id))`,
