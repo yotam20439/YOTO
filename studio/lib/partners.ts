@@ -140,7 +140,7 @@ export async function arrangePartners() {
 
 /**
  * A partner with no earlier cards: its library card is made once from the feed (all episodes, newest first, as in the feed),
- * with an official Yoto icon for each episode and a drawn cover, owned by the site's owner and shown on the home page's picks.
+ * with an official Yoto icon for each episode and a drawn cover, owned by the site's owner: a plain library card like the rest.
  * While the partner is a draft the card is hidden (hidden_by 'hide', so the clean-up of hidden cards leaves it) and a preview
  * key is made for its page. Once the draft mark is taken off in the code, the card comes out of hiding, once.
  */
@@ -168,7 +168,7 @@ async function makeFromFeed(p: Partner) {
     const theme = art ? "podcast" : pickTheme(`${p.name} ${p.about.join(" ")}`);
     const cover = await drawCover(p.name, theme, tracks.map((t: any) => t.icon).filter(Boolean).slice(0, 9), tracks.map((t) => t.title), null, art).catch(() => null);
     await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, hidden, hidden_by, pick, store_state, art, art_checked, updated_at)
-             values($1,$2,$3,'',$4,$5,$6::jsonb,$7::jsonb,$8,$9,true,'none',$10,$11,$12) on conflict (id) do nothing`,
+             values($1,$2,$3,'',$4,$5,$6::jsonb,$7::jsonb,$8,$9,false,'none',$10,$11,$12) on conflict (id) do nothing`,
       [p.entryId, owner.id, p.name, theme, cover, JSON.stringify(tracks), JSON.stringify([p.feed]), !!p.draft, p.draft ? "hide" : null, art ? artUrl : null, Date.now(), Date.now()]);
   }
   if (p.draft) {
