@@ -18,6 +18,9 @@ export type Partner = {
   order?: string[];       // the episodes in the creator's order (as on their site), by our titles
   bonus?: string[];       // tracks after the episodes
   retire?: string[];      // older library cards of the podcast, merged into entryId
+  fromFeed?: boolean;     // no earlier library cards: the card is made once from the feed itself (episodes in the feed's order)
+  draft?: boolean;        // made but not published yet (waiting for the creator's approval): the page, the card and the
+                          // library strip stay off the site, and only a preview link (or the admin) shows them
 };
 
 export const PARTNERS: Partner[] = [
@@ -50,13 +53,45 @@ export const PARTNERS: Partner[] = [
     bonus: ["\"ראיון ההשקה של הספר: \"התנשמת המופנמת", "ריאיון שני עם גיבורת הספר: \"התנשמת המופנמת\""],
     retire: ["l_Q0JyTsWIaHl2oKkX"],
   },
+  {
+    slug: "yaldei-teva",
+    name: "ילדי טבע",
+    by: "עמרי גלבר",
+    about: [
+      "ילדי טבע - פודקאסט לילדים בנושא טבע וגיאוגרפיה. בשפה פשוטה אך מאתגרת.",
+      "להאזנה משפחתית (מומלץ ברכב). נכתב לגילאי 4+ וגם להורים :)",
+    ],
+    site: "https://omryg.podbean.com/",
+    siteLabel: "לעמוד הפודקאסט ילדי טבע",
+    match: /^ילדי טבע$/,
+    matchSql: "ילדי טבע",
+    entryId: "l_yaldei_teva",
+    feed: "https://feed.podbean.com/omryg/feed.xml",
+    fromFeed: true,
+    draft: true, // until Omri approves the card and the page
+  },
 ];
 
+/** The partners shown on the site (drafts wait for the creator's approval). */
+export const LIVE_PARTNERS = PARTNERS.filter((p) => !p.draft);
+
 export const partnerBySlug = (slug: string) => PARTNERS.find((p) => p.slug === slug) || null;
-export const partnerForTitle = (title: string) => PARTNERS.find((p) => p.match.test(String(title || ""))) || null;
+export const partnerForTitle = (title: string) => LIVE_PARTNERS.find((p) => p.match.test(String(title || ""))) || null;
 
 export const partnerByEntry = (id: string) => PARTNERS.find((p) => p.entryId === id) || null;
 export const partnerByFeed = (url: string) => PARTNERS.find((p) => p.feed && p.feed === url) || null;
+
+/** A draft partner's preview link: a random key kept in the database (not in this public code), made with its card. */
+export async function previewKey(p: Partner): Promise<string | null> {
+  const { one } = await import("./db");
+  const r = await one("select v from kv where k=$1", [`partner_preview_${p.slug}`]).catch(() => null);
+  return r ? Number(r.v).toString(36) : null;
+}
+export async function previewOk(p: Partner | null, key?: string | null): Promise<boolean> {
+  if (!p?.draft || !key) return false;
+  const k = await previewKey(p);
+  return !!k && k === key;
+}
 
 const key = (t: string) => String(t || "").replace(/["'״׳`]/g, "").replace(/\s+/g, " ").trim();
 
@@ -67,6 +102,7 @@ const key = (t: string) => String(t || "").replace(/["'״׳`]/g, "").replace(/\s
  */
 export async function arrangePartners() {
   const { one, q } = await import("./db");
+  for (const p of PARTNERS) if (p.fromFeed) await makeFromFeed(p).catch((e) => console.error("partner make", p.slug, e));
   for (const p of PARTNERS) {
     if (!p.entryId || !p.order?.length) continue;
     if (!(await one("insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v", [`partner_arranged_${p.slug}_1`, Date.now()]))) continue;
@@ -95,6 +131,45 @@ export async function arrangePartners() {
   }
 }
 
+/**
+ * A partner with no earlier cards: its library card is made once from the feed (all episodes, newest first, as in the feed),
+ * with an official Yoto icon for each episode and a drawn cover, owned by the site's owner and shown on the home page's picks.
+ * While the partner is a draft the card is hidden (hidden_by 'hide', so the clean-up of hidden cards leaves it) and a preview
+ * key is made for its page. Once the draft mark is taken off in the code, the card comes out of hiding, once.
+ */
+async function makeFromFeed(p: Partner) {
+  if (!p.entryId || !p.feed) return;
+  const { one, q } = await import("./db");
+  const have = await one("select id, hidden, hidden_by from library where id=$1", [p.entryId]);
+  if (!have) {
+    const owners = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+    const owner = await one("select id from users where lower(email) = any($1::text[]) order by created_at limit 1", [owners]);
+    if (!owner) return;
+    const { resolveSource } = await import("./sources");
+    const res = await resolveSource(p.feed);
+    const items = res.kind === "online" ? res.items.filter((x) => !(p.skip && p.skip.test(x.title))).slice(0, 100) : [];
+    if (!items.length) { console.error("partner make: empty feed", p.slug); return; }
+    const { publicIcons, chooseOfficial } = await import("./yoto-icons");
+    const icons = chooseOfficial(items.map((x) => x.title), p.name, await publicIcons(owner.id).catch(() => []));
+    const tracks = items.map((x, i) => ({ title: x.title, url: x.url, duration: Math.round(x.duration || 0), kind: "online", ...(icons[i] ? { icon: `y:${icons[i]!.id}` } : {}) }));
+    const { drawCover } = await import("./library");
+    const { pickTheme } = await import("./art");
+    const theme = pickTheme(`${p.name} ${p.about.join(" ")}`);
+    const cover = await drawCover(p.name, theme, tracks.map((t: any) => t.icon).filter(Boolean).slice(0, 9), tracks.map((t) => t.title)).catch(() => null);
+    await q(`insert into library(id, owner, title, about, theme, cover_png, tracks, links, hidden, hidden_by, pick, store_state, updated_at)
+             values($1,$2,$3,'',$4,$5,$6::jsonb,$7::jsonb,$8,$9,true,'none',$10) on conflict (id) do nothing`,
+      [p.entryId, owner.id, p.name, theme, cover, JSON.stringify(tracks), JSON.stringify([p.feed]), !!p.draft, p.draft ? "hide" : null, Date.now()]);
+  }
+  if (p.draft) {
+    // the preview link's key: a random number, kept as base 36
+    await q("insert into kv(k,v) values($1,$2) on conflict (k) do nothing", [`partner_preview_${p.slug}`, Math.floor(Math.random() * 2 ** 52) + 2 ** 40]);
+  } else if (have?.hidden && have.hidden_by === "hide") {
+    // published: out of hiding, once (a later hide in the library stays)
+    if (await one("insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v", [`partner_live_${p.slug}_1`, Date.now()]))
+      await q("update library set hidden=false, hidden_by=null, created_at=now(), updated_at=$2 where id=$1", [p.entryId, Date.now()]);
+  }
+}
+
 /** Daily: each partner's library card gets the podcast's new episodes, at the top (newest first, as on their site). */
 export async function refreshPartners(): Promise<number> {
   const { one, q } = await import("./db");
@@ -102,7 +177,7 @@ export async function refreshPartners(): Promise<number> {
   let added = 0;
   for (const p of PARTNERS) {
     if (!p.entryId || !p.feed) continue;
-    const r = await one("select tracks from library where id=$1 and not hidden", [p.entryId]);
+    const r = await one("select tracks from library where id=$1 and (not hidden or $2)", [p.entryId, !!p.draft]);
     if (!r) continue;
     const tracks: any[] = (typeof r.tracks === "string" ? JSON.parse(r.tracks) : r.tracks) || [];
     const urls = new Set(tracks.map((t) => String(t.url))), titles = new Set(tracks.map((t) => key(t.title)));

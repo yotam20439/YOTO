@@ -5,7 +5,7 @@ import { isConnected } from "@/lib/yoto";
 import Top from "@/components/Top";
 import LibraryView from "@/components/LibraryView";
 import Ico from "@/components/Ico";
-import { PARTNERS } from "@/lib/partners";
+import { LIVE_PARTNERS as PARTNERS } from "@/lib/partners";
 import { q } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
