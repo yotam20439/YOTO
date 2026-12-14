@@ -5,16 +5,26 @@ import { safeFetch } from "./netguard";
  * The "podcast picture" cover: a card whose tracks come (mostly) from one podcast that has its own artwork in
  * its feed is drawn with that picture. The picture's address is kept on the source (sources.image) when the
  * feed is read; the picture itself is fetched only when a cover is drawn.
+ *
+ * - New cards made from such a podcast get it automatically (on "automatic").
+ * - Library cards made from a podcast are redrawn with it once (background pass, libraryArtPass).
+ * - A person's own existing cards are never changed by the site: they're offered the new cover, and only if they
+ *   press the button is the cover (and nothing else: not the tracks, their icons or the name) replaced (switchCover).
  */
+
+/** The source that holds the most of these tracks (at least half of them), with its picture if known. */
+async function mainSource(jobId: string, itemIds: string[]) {
+  if (!itemIds.length) return null;
+  const r = await one(
+    `select s.id, s.url, s.label, s.image, s.art_checked, count(*)::int as n from items i join sources s on s.id=i.source_id
+     where i.job_id=$1 and i.id = any($2) group by s.id order by n desc limit 1`, [jobId, itemIds]).catch(() => null);
+  return r && Number(r.n) * 2 >= itemIds.length ? r : null;
+}
 
 /** The source whose picture a set of tracks should use: it has a picture and holds at least half of them. */
 export async function artSourceFor(jobId: string, itemIds: string[]): Promise<string | null> {
-  if (!itemIds.length) return null;
-  const r = await one(
-    `select s.id, count(*)::int as n from items i join sources s on s.id=i.source_id
-     where i.job_id=$1 and i.id = any($2) and s.image is not null group by s.id order by n desc limit 1`,
-    [jobId, itemIds]).catch(() => null);
-  return r && Number(r.n) * 2 >= itemIds.length ? (r.id as string) : null;
+  const s = await mainSource(jobId, itemIds);
+  return s?.image ? (s.id as string) : null;
 }
 
 /** The picture address for one of a person's job sources (for the live preview while choosing a cover). */
@@ -23,14 +33,36 @@ export async function sourceArtUrl(sourceId: string, userId: string): Promise<st
   return (r?.image as string) || null;
 }
 
-/** The picture address for a card that already exists: the podcast most of its tracks come from. */
-export async function cardArtUrl(cardId: string): Promise<string | null> {
-  const card = await one("select job_id, idx from cards where id=$1", [cardId]).catch(() => null);
+const isPodcast = (label: any) => /^פודקאסט/.test(String(label || ""));
+
+/**
+ * Reads a podcast source's feed once more just for its picture (sources resolved before the picture was kept).
+ * Every source with the same address gets the answer, and is not asked again.
+ */
+async function fillSourceArt(url: string): Promise<string | null> {
+  let image: string | null = null;
+  try { const { resolveSource } = await import("./sources"); const r = await resolveSource(url); if (r.kind === "online") image = r.image || null; } catch {}
+  await q("update sources set image=coalesce(image,$2), art_checked=$3 where url=$1", [url, image, Date.now()]);
+  return image;
+}
+
+/**
+ * The picture address for a card that already exists: the podcast most of its tracks come from, or, for a card added
+ * from the library, the picture its library card has. `fill` reads the feed when the picture isn't known yet.
+ */
+export async function cardArtUrl(cardId: string, fill = false): Promise<string | null> {
+  const card = await one("select c.job_id, c.idx, j.lib from cards c join jobs j on j.id=c.job_id where c.id=$1", [cardId]).catch(() => null);
   if (!card) return null;
+  if (card.lib) {
+    const e = await one("select art from library where id=$1", [card.lib]).catch(() => null);
+    if (e?.art) return e.art as string;
+  }
   const ids = (await q("select id from items where job_id=$1 and card_idx=$2 and included", [card.job_id, card.idx]).catch(() => [])).map((r) => r.id as string);
-  const src = await artSourceFor(card.job_id, ids);
-  if (!src) return null;
-  return ((await one("select image from sources where id=$1", [src]))?.image as string) || null;
+  const s = await mainSource(card.job_id, ids);
+  if (!s) return null;
+  if (s.image) return s.image as string;
+  if (fill && !s.art_checked && isPodcast(s.label)) return fillSourceArt(s.url);
+  return null;
 }
 
 const MAX = 6_000_000;
@@ -62,5 +94,101 @@ export function imageType(b: Buffer): string | null {
 /** The podcast picture for a card set to the "podcast" cover, or null (the cover then falls back to a regular background). */
 export async function cardArt(card: { id?: string; theme?: string | null }): Promise<Buffer | null> {
   if (card.theme !== "podcast" || !card.id) return null;
-  return artBytes(await cardArtUrl(card.id));
+  return artBytes(await cardArtUrl(card.id, true));
+}
+
+/* ---------- the library: cards made from a podcast get its picture, once ---------- */
+
+/** The one podcast feed a library card's links point to (every link gives the same picture), and that picture. */
+async function libraryArtUrl(e: any): Promise<string | null> {
+  if (e.source_card) return cardArtUrl(e.source_card, true);
+  const links: string[] = (typeof e.links === "string" ? JSON.parse(e.links) : e.links) || [];
+  if (!links.length || links.length > 3) return null;
+  const { resolveSource } = await import("./sources");
+  let art: string | null = null;
+  for (const l of links) {
+    let img: string | null = null;
+    try { const r = await resolveSource(l); if (r.kind === "online") img = r.image || null; } catch {}
+    if (!img || (art && img !== art)) return null;
+    art = img;
+  }
+  return art;
+}
+
+/**
+ * Background pass: each round looks at a few library cards not looked at yet. A card made from a podcast with its own
+ * picture gets the podcast-picture cover on the site (its name, tracks and icons stay as they are). Copies that people
+ * already added to their Yoto keep the cover they have: they're the person's own cards.
+ */
+export async function libraryArtPass(limit = 3) {
+  const rows = await q("select id, title, links, source_card, tracks, preview from library where art_checked is null order by created_at limit $1", [limit]).catch(() => []);
+  for (const e of rows) {
+    try {
+      const url = await libraryArtUrl(e);
+      const art = await artBytes(url);
+      if (url && art) {
+        const parse = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
+        const list = parse(e.tracks).length ? parse(e.tracks) : parse(e.preview);
+        const { drawCover } = await import("./library");
+        const cover = await drawCover(e.title, "podcast", list.map((t) => t.icon || "").filter(Boolean), list.map((t) => t.title).filter(Boolean), null, art);
+        await q("update library set theme='podcast', art=$2, cover_png=$3, art_checked=$4 where id=$1", [e.id, url, cover, Date.now()]);
+      } else await q("update library set art_checked=$2 where id=$1", [e.id, Date.now()]);
+    } catch (err) {
+      console.error("library art", e.id, err);
+      await q("update library set art_checked=$2 where id=$1", [e.id, Date.now()]).catch(() => {});
+    }
+  }
+}
+
+/** Background pass: podcast sources resolved before pictures were kept get their picture (a few feeds per round). */
+export async function sourceArtPass(limit = 3) {
+  const rows = await q(`select distinct url from sources where image is null and art_checked is null and label like 'פודקאסט%' limit $1`, [limit]).catch(() => []);
+  for (const r of rows) await fillSourceArt(r.url).catch((e) => console.error("source art", r.url, e));
+}
+
+/* ---------- a person's own cards: offered, never changed without their press ---------- */
+
+/** Cards of this person that can take the podcast-picture cover: made on the site, in Yoto, not on it already. */
+export async function eligibleCards(userId: string): Promise<{ id: string; title: string }[]> {
+  const rows = await q(`select c.id, c.title from cards c join jobs j on j.id=c.job_id
+      where c.user_id=$1 and c.status='done' and c.yoto_card_id is not null and not j.imported and not coalesce(j.mix,false)
+        and coalesce(c.theme,'') <> 'podcast' and (c.photo is null or coalesce(c.exact_cover,false))
+      order by c.created_at desc`, [userId]).catch(() => []);
+  const out: { id: string; title: string }[] = [];
+  for (const r of rows) if (await cardArtUrl(r.id)) out.push({ id: r.id, title: r.title });
+  return out;
+}
+
+/** The new cover for one of the person's cards, drawn with its own name and its own icons (nothing saved). */
+export async function newCoverFor(cardId: string): Promise<Buffer | null> {
+  const c = await one("select * from cards where id=$1", [cardId]);
+  if (!c) return null;
+  const art = await artBytes(await cardArtUrl(cardId, true));
+  if (!art) return null;
+  const items = await q("select title, icon from items where job_id=$1 and card_idx=$2 and included order by pos", [c.job_id, c.idx]);
+  const names: string[] = (typeof c.icons === "string" ? JSON.parse(c.icons) : c.icons) || items.map((x: any) => x.icon).filter(Boolean);
+  const { coverPng, chooseIcons } = await import("./art");
+  const titles = items.map((x: any) => x.title);
+  return coverPng(c.title, "", chooseIcons(titles.length ? titles : [c.title], c.title), c.title, { theme: "podcast", art, iconRefs: names });
+}
+
+export class NotEligible extends Error {}
+
+/**
+ * The person pressed "switch to the new cover" for one of their cards. Only the cover changes: the card is read from
+ * Yoto and saved back exactly as it is (its chapters, tracks, icons, name and the rest of its details), with the new
+ * cover in place of the old one. On the site the card remembers the choice, so a later edit keeps the new cover.
+ */
+export async function switchCover(userId: string, cardId: string) {
+  const c = await one("select * from cards where id=$1 and user_id=$2", [cardId, userId]);
+  if (!c || !(await eligibleCards(userId)).some((x) => x.id === cardId)) throw new NotEligible("אי אפשר להחליף את הכריכה של הכרטיס הזה");
+  const cover = await newCoverFor(cardId);
+  if (!cover) throw new NotEligible("לא הצלחנו להביא את התמונה של הפודקאסט. אפשר לנסות שוב מאוחר יותר.");
+  const yoto = await import("./yoto");
+  const owner = c.yoto_user || c.user_id;
+  const card = await yoto.getContent(owner, c.yoto_card_id);
+  if (!card?.cardId) throw new NotEligible("הכרטיס לא נמצא ב-Yoto");
+  const metadata = { ...(card.metadata || {}), cover: { ...(card.metadata?.cover || {}), imageL: await yoto.uploadCover(owner, cover) } };
+  await yoto.postContent(owner, { cardId: card.cardId, title: card.title, content: card.content || {}, metadata });
+  await q("update cards set cover_png=$2, theme='podcast', photo=null, exact_cover=false, updated_at=$3 where id=$1", [cardId, cover.toString("base64"), Date.now()]);
 }

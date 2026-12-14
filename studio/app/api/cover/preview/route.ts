@@ -18,13 +18,13 @@ export async function POST(req: Request) {
   const icons = chooseIcons(Array.isArray(b.titles) ? b.titles.slice(0, 20).map(String) : [title], title);
   const photo = cleanPhoto(b.photo);
   let theme = cleanTheme(b.theme);
-  // the podcast's own picture: from one of the person's job sources (while reviewing) or one of their cards (editing)
+  // the podcast's own picture: while reviewing a new card (one of the person's job sources), or editing a card that has it
   let art: Buffer | null = null;
   if (!photo && (!theme || theme === "podcast")) {
     const pa = await import("@/lib/podcast-art");
     const url = typeof b.artSource === "string" ? await pa.sourceArtUrl(b.artSource, u.id)
-      // an existing card: only when "podcast picture" is chosen (saving it on "automatic" picks a regular background)
-      : theme === "podcast" && typeof b.artCard === "string" && (await one("select 1 from cards where id=$1 and user_id = any($2)", [b.artCard, await (await import("@/lib/family")).familyIds(u.id)])) ? await pa.cardArtUrl(b.artCard) : null;
+      // a card of theirs that already has the podcast-picture cover
+      : typeof b.artCard === "string" && (await one("select 1 from cards where id=$1 and user_id=$2 and theme='podcast'", [b.artCard, u.id])) ? await pa.cardArtUrl(b.artCard) : null;
     art = await pa.artBytes(url);
     if (art) theme = "podcast";
   }

@@ -190,6 +190,9 @@ const SCHEMA = [
   `create index if not exists personal_requests_user on personal_requests(user_id, created_at)`,
   // the podcast's own artwork (from its feed), for the "podcast picture" cover
   `alter table sources add column if not exists image text`,
+  `alter table sources add column if not exists art_checked bigint`,
+  `alter table library add column if not exists art text`,
+  `alter table library add column if not exists art_checked bigint`,
 ];
 
 export async function q(text: string, params: any[] = []): Promise<Row[]> {

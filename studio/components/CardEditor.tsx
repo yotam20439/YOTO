@@ -5,6 +5,7 @@ import IconPicker from "./IconPicker";
 import CoverPicker, { type CoverChoice } from "./CoverPicker";
 import Ico from "./Ico";
 import AddTracks from "./AddTracks";
+import PodcastCoverOffer from "./PodcastCoverOffer";
 
 type T = { id: string; title: string; icon: string | null; duration: number; included: boolean };
 const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} שעות` : `${Math.max(1, Math.round(s / 60))} דק׳`);
@@ -15,6 +16,10 @@ export default function CardEditor({ id }: { id: string }) {
   const [cover, setCover] = useState<CoverChoice>({});
   const [hasPhoto, setHasPhoto] = useState(false);
   const [exact, setExact] = useState(0);
+  const [podcastCover, setPodcastCover] = useState(false);
+  const [coverOffer, setCoverOffer] = useState(false);
+  // a podcast card can switch to the new podcast-picture cover (offered; nothing changes without the press)
+  useEffect(() => { fetch("/api/podcast-covers").then((r) => r.json()).then((d) => setCoverOffer((d.cards || []).some((c: any) => c.id === id))).catch(() => {}); }, [id]);
   const [picker, setPicker] = useState<string | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +67,7 @@ export default function CardEditor({ id }: { id: string }) {
       if (r.status === 401) return (location.href = `/?next=/cards/${id}`);
       const d = await r.json();
       if (!r.ok) return setErr(d.error || "הכרטיס לא נמצא");
-      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setHasPhoto(d.hasPhoto); setExact(d.exactCover ? d.updated || 1 : 0); setShare(d.share); setFollow(d.follow || null); setFromYoto(!!d.fromYoto); if (d.fromYoto) setAlsoYoto(false);
+      setTitle(d.title); setTracks(d.tracks); setCover({ theme: d.theme }); setPodcastCover(d.theme === "podcast"); setHasPhoto(d.hasPhoto); setExact(d.exactCover ? d.updated || 1 : 0); setShare(d.share); setFollow(d.follow || null); setFromYoto(!!d.fromYoto); if (d.fromYoto) setAlsoYoto(false);
       if (d.share && location.hash === "#share") setTimeout(() => document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     });
   }, [id]);
@@ -96,13 +101,14 @@ export default function CardEditor({ id }: { id: string }) {
       <a href="/home" className="small">→ חזרה לכרטיסים שלי</a>
       <h1 className="ttl"><Ico n="pencil" />{fromYoto ? title : "עריכת כרטיס"}</h1>
       {fromYoto ? <div className="okbox"><Ico n="lock" />הכרטיס הזה הגיע מה-Yoto שלכם, ולכן הוא נשאר בדיוק כמו שהוא: האתר לא משנה בו רצועות, אייקונים או כריכה. רוצים לשנות אותו? עושים את זה באפליקציה של Yoto.</div> : <>
+      {coverOffer && <PodcastCoverOffer cardId={id} title="כריכה חדשה עם התמונה של הפודקאסט" onDone={() => { setPodcastCover(true); setCover({ theme: "podcast" }); setHasPhoto(false); setExact(0); }} />}
       <p className="muted">משנים אייקונים, שמות, סדר וכריכה. בשמירה הכרטיס מתעדכן ב-Yoto, וגם הכרטיס הפיזי יתעדכן בפעם הבאה שהנגן יתחבר לרשת. לא צריך לקשר אותו מחדש.</p>
       <div className="panel">
         <label style={{ marginTop: 0 }}>שם הכרטיס</label>
         <input type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
         <details className="coverbox" open>
           <summary><Ico n="palette" /><b>כריכה ורקע</b></summary>
-          <CoverPicker artCard={id} title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto} exactSrc={exact ? `/api/img/cover/${id}?v=${exact}` : undefined}
+          <CoverPicker artCard={podcastCover ? id : undefined} title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto} exactSrc={exact ? `/api/img/cover/${id}?v=${exact}` : undefined}
             onChange={(c) => { setCover(c); setSaved(false); }} />
         </details>
       </div>

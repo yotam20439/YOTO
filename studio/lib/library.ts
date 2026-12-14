@@ -71,10 +71,14 @@ export async function publishCard(userId: string, cardId: string, about = "", ow
   const { card, items } = info;
   // the audio of uploads is copied for the library from the creator's Yoto card: their storage path is never kept here
   const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: String(i.url).startsWith("blob:") ? "own:" : i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
-  const theme = card.theme || (card.photo ? null : (await autoThemes(userId, [card.title]))[0]);
-  // a card on the podcast-picture cover keeps it in the library (the picture is the show's own, from its public feed)
-  const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title), null, await (await import("./podcast-art")).cardArt(card));
-  const prev = await one("select id, hidden from library where source_card=$1", [cardId]);
+  const prev = await one("select id, hidden, art from library where source_card=$1", [cardId]);
+  // podcast cards are on the podcast-picture cover in the library (the picture is the show's own, from its public feed):
+  // a card set to it, or a library card that already has it, keeps it when shared again
+  const pa = await import("./podcast-art");
+  let art = await pa.cardArt(card);
+  if (!art && prev?.art && !card.photo) art = await pa.artBytes(prev.art);
+  const theme = art ? "podcast" : card.theme || (card.photo ? null : (await autoThemes(userId, [card.title]))[0]);
+  const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title), null, art);
   const id = prev?.id || newId("l_");
   // a card shared by anyone but the library's managers waits for the admin's approval before others see it;
   // an update of a card already approved and shown stays in the library
@@ -288,9 +292,11 @@ export async function checkNextLinks(budgetMs = 200_000): Promise<boolean> {
     } else {
       // links-only cards get their cover drawn again from the name and the episodes (so it has pictures), and keep
       // the episode list to show on the card's page, which otherwise has no tracks to list
-      const e = await one("select title, theme from library where id=$1", [r.id]);
+      const e = await one("select title, theme, art from library where id=$1", [r.id]);
       const titles = eps.map((x) => x.title).filter(Boolean);
-      const cover = e ? await drawCover(e.title, e.theme, [], titles.length ? titles : [e.title]).catch(() => null) : null;
+      // a card on the podcast-picture cover keeps it
+      const art = e?.theme === "podcast" ? await (await import("./podcast-art")).artBytes(e.art).catch(() => null) : null;
+      const cover = e ? await drawCover(e.title, e.theme, [], titles.length ? titles : [e.title], null, art).catch(() => null) : null;
       await q("update library set links_error=null, cover_png=coalesce($2, cover_png), preview=coalesce($4::jsonb, preview), updated_at=$3 where id=$1",
         [r.id, cover, Date.now(), eps.length ? JSON.stringify(eps) : null]);
     }

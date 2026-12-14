@@ -18,7 +18,8 @@ async function toCoverJpeg(file: File): Promise<string> {
 
 export default function CoverPicker({ title, icons, titles, value, onChange, hasSavedPhoto, batch, slot, exactSrc, artSource, artCard }: {
   title: string; icons: string[]; titles: string[]; value: CoverChoice; onChange: (v: CoverChoice) => void; hasSavedPhoto?: boolean;
-  artSource?: string; artCard?: string; // the podcast these tracks come from has its own picture: offer it as a cover
+  artSource?: string; // a new card's tracks come from a podcast that has its own picture: offer it as a cover
+  artCard?: string; // a card that already has the podcast-picture cover: keep offering it while editing
   exactSrc?: string; // the saved cover is a finished picture (from Yoto or the library): shown as it is while it's kept
   batch?: string[]; slot?: number; // other cards created together, so "automatic" gives each its own background
 }) {
