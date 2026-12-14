@@ -21,6 +21,8 @@ export type Partner = {
   fromFeed?: boolean;     // no earlier library cards: the card is made once from the feed itself (episodes in the feed's order)
   draft?: boolean;        // made but not published yet (waiting for the creator's approval): the page, the card and the
                           // library strip stay off the site, and only a preview link (or the admin) shows them
+  since?: string;         // the day it went up on the site (YYYY-MM-DD): a "חדש!" mark on its strip for NEW_DAYS
+  announce?: string;      // when published: one home-page post (a "חדש!" card in everyone's feed) with this text
 };
 
 export const PARTNERS: Partner[] = [
@@ -68,12 +70,17 @@ export const PARTNERS: Partner[] = [
     entryId: "l_shmil_shmila",
     feed: "https://anchor.fm/s/112718118/podcast/rss",
     fromFeed: true,
-    draft: true, // until Kobi approves the card and the page
+    since: "2026-12-14", // Kobi approved the card and the page by mail on Dec 14
+    announce: "הרפתקאות של שמיל ושמילה מאת קובי בלום (סבא קובי): מדינות, תרבויות, בעלי חיים, היסטוריה ופנטזיה, לילדים בני 4 עד 10. עכשיו גם ככרטיס Yoto בספרייה, ופרקים חדשים נכנסים אליו לבד.",
   },
 ];
 
-/** The partners shown on the site (drafts wait for the creator's approval). */
-export const LIVE_PARTNERS = PARTNERS.filter((p) => !p.draft);
+/** The partners shown on the site (drafts wait for the creator's approval), the newest first. */
+export const LIVE_PARTNERS = PARTNERS.filter((p) => !p.draft).sort((a, b) => (b.since || "").localeCompare(a.since || ""));
+
+/** A "חדש!" mark for a partner that went up on the site in the last NEW_DAYS days. */
+export const NEW_DAYS = 21;
+export const isNewPartner = (p: Partner, now = Date.now()) => !!p.since && now - Date.parse(`${p.since}T00:00:00Z`) < NEW_DAYS * 864e5;
 
 export const partnerBySlug = (slug: string) => PARTNERS.find((p) => p.slug === slug) || null;
 export const partnerForTitle = (title: string) => LIVE_PARTNERS.find((p) => p.match.test(String(title || ""))) || null;
@@ -169,8 +176,12 @@ async function makeFromFeed(p: Partner) {
     await q("insert into kv(k,v) values($1,$2) on conflict (k) do nothing", [`partner_preview_${p.slug}`, Math.floor(Math.random() * 2 ** 52) + 2 ** 40]);
   } else if (have?.hidden && have.hidden_by === "hide") {
     // published: out of hiding, once (a later hide in the library stays)
-    if (await one("insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v", [`partner_live_${p.slug}_1`, Date.now()]))
+    if (await one("insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v", [`partner_live_${p.slug}_1`, Date.now()])) {
       await q("update library set hidden=false, hidden_by=null, created_at=now(), updated_at=$2 where id=$1", [p.entryId, Date.now()]);
+      // a "חדש!" card in everyone's home feed, once
+      if (p.announce && (await one("insert into kv(k,v) values($1,$2) on conflict (k) do nothing returning v", [`partner_post_${p.slug}`, Date.now()])))
+        await q("insert into posts(title, body, icon, url, audience, in_feed) values($1,$2,'headphones',$3,null,true)", [`חדש! ${p.name} בספרייה`, p.announce, `/podcasts/${p.slug}`]);
+    }
   }
 }
 
