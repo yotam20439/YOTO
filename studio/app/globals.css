@@ -757,6 +757,9 @@ label.chk input { width: auto; }
 .podstrip .podtext b { font-size: 20px; }
 .podstrip .btn { flex: none; }
 .podstrip .podabout { line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.podstrip .podcovers { display: flex; flex: none; }
+.podstrip .podcovers img { width: 52px; }
+.podstrip .podcovers img + img { margin-inline-start: -22px; transform: rotate(-6deg); }
 .newmark { display: inline-block; margin-inline-start: 8px; vertical-align: middle; background: #ff5c8a; color: #fff; font-size: 12px; font-weight: 900; padding: 2px 9px; border-radius: 99px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); animation: freshglow 2.4s ease-in-out infinite; }
 @media (max-width: 520px) { .podstrip { flex-wrap: wrap; } .podstrip .btn { width: 100%; justify-content: center; } }
 /* between pages, when the next one takes a moment: the loading radio over the page */
