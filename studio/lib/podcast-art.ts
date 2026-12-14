@@ -73,7 +73,7 @@ export async function artBytes(url: string | null | undefined): Promise<Buffer |
   const hit = cache.get(url);
   if (hit) return hit;
   try {
-    const r = await safeFetch(url, { headers: { Accept: "image/*" }, signal: AbortSignal.timeout(10000) });
+    const r = await safeFetch(url, { headers: { Accept: "image/jpeg,image/png,image/gif;q=0.9" }, signal: AbortSignal.timeout(10000) });
     if (!r.ok || Number(r.headers.get("content-length") || 0) > MAX) return null;
     const b = Buffer.from(await r.arrayBuffer());
     if (b.length > MAX || !imageType(b)) return null;
@@ -86,7 +86,7 @@ export async function artBytes(url: string | null | undefined): Promise<Buffer |
 export function imageType(b: Buffer): string | null {
   if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
   if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
-  if (b.subarray(0, 4).toString() === "RIFF" && b.subarray(8, 12).toString() === "WEBP") return "image/webp";
+  // WebP and AVIF are left out: the cover renderer doesn't draw them, and the cover would come out blank
   if (b.subarray(0, 3).toString() === "GIF") return "image/gif";
   return null;
 }
@@ -98,6 +98,14 @@ export async function cardArt(card: { id?: string; theme?: string | null }): Pro
 }
 
 /* ---------- the library: cards made from a podcast get its picture, once ---------- */
+
+/**
+ * Library cards that use another picture than their feed's, at the site owner's request. Sodot HaTeva (Ilana Dahan):
+ * the picture on her own site is newer than the one in her podcast feed (14 Dec 2026). A JPEG from her site's images.
+ */
+export const ART_OVERRIDES: Record<string, string> = {
+  "l_ZMXMGuAR_-17zXGi": "https://static.wixstatic.com/media/2a7c6e_fd37b42112d947598640ce3111d92a7b~mv2.webp/v1/fill/w_1000,h_1000,al_c,q_90/sodot.jpg",
+};
 
 /** The one podcast feed a library card's links point to (every link gives the same picture), and that picture. */
 async function libraryArtUrl(e: any): Promise<string | null> {
@@ -122,12 +130,15 @@ async function libraryArtUrl(e: any): Promise<string | null> {
  */
 export async function libraryArtPass(limit = 5) {
   // cards that can come from a podcast first, the most added first
-  const rows = await q(`select id, title, links, source_card, tracks, preview from library where art_checked is null
-      order by (links is not null or source_card is not null) desc, adds desc, created_at limit $1`, [limit]).catch(() => []);
+  const rows = await q(`select id, title, links, source_card, tracks, preview from library
+      where art_checked is null or (id = any($2::text[]) and art is distinct from ($3::jsonb ->> id))
+      order by (links is not null or source_card is not null) desc, adds desc, created_at limit $1`, [limit, Object.keys(ART_OVERRIDES), JSON.stringify(ART_OVERRIDES)]).catch(() => []);
   for (const e of rows) {
     try {
-      const url = await libraryArtUrl(e);
-      const art = await artBytes(url);
+      // a picture chosen for this card, else the feed's (also when the chosen one can't be fetched)
+      let url: string | null = ART_OVERRIDES[e.id] || null;
+      let art = await artBytes(url);
+      if (!art) { url = await libraryArtUrl(e); art = await artBytes(url); }
       if (url && art) {
         const parse = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
         const list = parse(e.tracks).length ? parse(e.tracks) : parse(e.preview);

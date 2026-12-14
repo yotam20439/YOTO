@@ -253,7 +253,7 @@ export type CoverOpts = { theme?: string; photo?: Buffer | null; iconRefs?: stri
 export const PODCAST_THEME = { id: "podcast", name: "תמונת הפודקאסט" };
 
 function imgMime(b: Buffer) {
-  return b[0] === 0x89 ? "image/png" : b.subarray(0, 4).toString() === "RIFF" ? "image/webp" : b.subarray(0, 3).toString() === "GIF" ? "image/gif" : "image/jpeg";
+  return b[0] === 0x89 ? "image/png" : b.subarray(0, 3).toString() === "GIF" ? "image/gif" : "image/jpeg";
 }
 
 /** 638x1011 cover: background (theme or the user's photo), title, and up to 9 of the card's icons. */
