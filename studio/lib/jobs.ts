@@ -93,7 +93,7 @@ async function resolvePending(jobId: string, deadline: number) {
       const r = await resolveSource(s.url);
       if (r.kind === "online") {
         const n = await addItems(jobId, s.id, "online", r.items);
-        await q("update sources set status=$2,label=$3,error=$4 where id=$1", [s.id, n ? "ready" : "error", r.label, n ? "" : r.note || "לא נמצאו קבצי שמע"]);
+        await q("update sources set status=$2,label=$3,error=$4,image=$5 where id=$1", [s.id, n ? "ready" : "error", r.label, n ? "" : r.note || "לא נמצאו קבצי שמע", r.image || null]);
       }
     } catch (e: any) {
       const blocked = e?.name === "BlockedError";
@@ -159,7 +159,11 @@ export async function approve(jobId: string, userId: string, cards: { title: str
   }
   await q("update items set included=false where job_id=$1", [jobId]);
   // cards left on "automatic" get a background of their own, different from each other and from the user's other cards
-  const autoIdx = cards.map((c, i) => (!cleanTheme(c.theme) && !cleanPhoto(c.photo) && c.items.length ? i : -1)).filter((i) => i >= 0);
+  let autoIdx = cards.map((c, i) => (!cleanTheme(c.theme) && !cleanPhoto(c.photo) && c.items.length ? i : -1)).filter((i) => i >= 0);
+  // a card made of one podcast that has its own picture gets the podcast-picture cover
+  const { artSourceFor } = await import("./podcast-art");
+  for (const ci of autoIdx) if (await artSourceFor(jobId, cards[ci].items.map((x) => x.id))) cards[ci] = { ...cards[ci], theme: "podcast" };
+  autoIdx = autoIdx.filter((ci) => cards[ci].theme !== "podcast");
   const autos = await autoThemes(userId, autoIdx.map((i) => cards[i].title));
   autoIdx.forEach((ci, k) => { cards[ci] = { ...cards[ci], theme: autos[k] }; });
   let pos = 1;
@@ -355,7 +359,7 @@ export async function recover(jobId: string) {
 export async function jobView(jobId: string, userId: string) {
   const job = await one("select id,title,status,created_at,lib,auto from jobs where id=$1 and user_id=$2", [jobId, userId]);
   if (!job) return null;
-  const sources = await q("select id,url,kind,status,label,error from sources where job_id=$1 order by created_at", [jobId]);
+  const sources = await q("select id,url,kind,status,label,error,(image is not null) as has_art from sources where job_id=$1 order by created_at", [jobId]);
   const items = await q("select id,source_id,pos,card_idx,title,kind,duration,bytes,included,status,error,icon from items where job_id=$1 order by pos", [jobId]);
   const cards = await q("select id,idx,title,status,yoto_card_id,error,icons from cards where job_id=$1 order by idx", [jobId]);
   return { job, sources, items, cards };

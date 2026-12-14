@@ -247,7 +247,14 @@ export async function iconBytes(ref: string): Promise<Buffer> {
   return iconPng("star");
 }
 
-export type CoverOpts = { theme?: string; photo?: Buffer | null; iconRefs?: string[] };
+export type CoverOpts = { theme?: string; photo?: Buffer | null; iconRefs?: string[]; art?: Buffer | null };
+
+/** The "podcast picture" cover (theme "podcast"): shown in the cover picker only for a card that has one. */
+export const PODCAST_THEME = { id: "podcast", name: "תמונת הפודקאסט" };
+
+function imgMime(b: Buffer) {
+  return b[0] === 0x89 ? "image/png" : b.subarray(0, 4).toString() === "RIFF" ? "image/webp" : b.subarray(0, 3).toString() === "GIF" ? "image/gif" : "image/jpeg";
+}
 
 /** 638x1011 cover: background (theme or the user's photo), title, and up to 9 of the card's icons. */
 export async function coverPng(title: string, subtitle: string, icons: string[], context = "", opts: CoverOpts = {}): Promise<Buffer> {
@@ -255,6 +262,8 @@ export async function coverPng(title: string, subtitle: string, icons: string[],
   return measure("cover", () => drawCover(title, subtitle, icons, context, opts));
 }
 async function drawCover(title: string, subtitle: string, icons: string[], context = "", opts: CoverOpts = {}): Promise<Buffer> {
+  // the podcast's own picture: only when the card is set to it (or nothing else was chosen) and the picture came in
+  if (opts.art && !opts.photo && (!opts.theme || opts.theme === "podcast")) return render(await podcastSvg(title, subtitle, icons, opts));
   const themeId = opts.theme && THEMES[opts.theme] ? opts.theme : pickTheme(context + " " + title);
   const th = THEMES[themeId];
   const W = 160, H = 253;
@@ -300,9 +309,57 @@ async function drawCover(title: string, subtitle: string, icons: string[], conte
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="638" height="1011" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${bg}${art}
 <g font-family="Rubik" font-weight="800" text-anchor="middle" direction="rtl">${text}</g></svg>`;
+  return render(svg);
+}
+
+async function render(svg: string): Promise<Buffer> {
   const { Resvg } = await import("@resvg/resvg-js");
   const r = new Resvg(svg, { font: { fontFiles: [await fontFile()], loadSystemFonts: false, defaultFontFamily: "Rubik" } });
   return r.render().asPng();
+}
+
+/**
+ * The podcast-picture cover: the show's artwork blurred and darkened over the whole card, the artwork itself sharp
+ * in a rounded frame, the title above it and a strip of three of the card's icons below.
+ */
+async function podcastSvg(title: string, subtitle: string, icons: string[], opts: CoverOpts): Promise<string> {
+  const W = 160, H = 253;
+  const art = `data:${imgMime(opts.art!)};base64,${opts.art!.toString("base64")}`;
+  const lines = wrapTitle(title);
+  const longest = Math.max(...lines.map((l) => l.length));
+  const size = Math.max(12, Math.min(24, Math.floor(150 / Math.max(5, longest * 0.62))));
+  let text = "";
+  lines.forEach((l, i) => {
+    const y = 30 + i * (size + 5);
+    text += `<text x="81" y="${y + 2}" font-size="${size}" fill="#000" opacity=".55">${esc(l)}</text>`;
+    text += `<text x="80" y="${y}" font-size="${size}" fill="#ffffff" stroke="#000" stroke-width="0.5">${esc(l)}</text>`;
+  });
+  let below = 30 + (lines.length - 1) * (size + 5);
+  if (subtitle) { below += 11; text += `<text x="80" y="${below}" font-size="8" fill="#ffffff">${esc(subtitle.slice(0, 40))}</text>`; }
+  // the sharp picture: as big as fits between the title and the icon strip
+  const top = below + 10, strip = H - 40;
+  const side = Math.max(80, Math.min(132, strip - 8 - top));
+  const x = Math.round((W - side) / 2);
+  const refs = [...new Set(opts.iconRefs?.length ? opts.iconRefs : icons)].slice(0, 3);
+  let strips = "";
+  for (const [i, n] of refs.entries()) {
+    const cx = Math.round(W / 2 - (refs.length * 34 - 4) / 2) + i * 34;
+    strips += `<rect x="${cx}" y="${strip}" width="30" height="30" rx="5" fill="#000" opacity=".45"/>`;
+    if (n.startsWith("y:") || n.startsWith("p:")) strips += `<image href="data:image/png;base64,${(await iconBytes(n)).toString("base64")}" x="${cx + 3}" y="${strip + 3}" width="24" height="24" image-rendering="optimizeSpeed"/>`;
+    else strips += `<g shape-rendering="crispEdges">${gridRects(n, cx + 3, strip + 3, 1.5)}</g>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="638" height="1011" viewBox="0 0 ${W} ${H}">
+<defs><filter id="blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity=".5"/></filter>
+<clipPath id="frame"><rect x="${x}" y="${top}" width="${side}" height="${side}" rx="10"/></clipPath>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".5" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs>
+<image href="${art}" x="-30" y="-30" width="${W + 60}" height="${H + 60}" preserveAspectRatio="xMidYMid slice" filter="url(#blur)"/>
+<rect width="${W}" height="${H}" fill="url(#shade)"/>
+<rect x="${x}" y="${top}" width="${side}" height="${side}" rx="10" fill="#fff" filter="url(#shadow)"/>
+<image href="${art}" x="${x}" y="${top}" width="${side}" height="${side}" preserveAspectRatio="xMidYMid slice" clip-path="url(#frame)"/>
+<rect x="${x}" y="${top}" width="${side}" height="${side}" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+${strips}
+<g font-family="Rubik" font-weight="800" text-anchor="middle" direction="rtl">${text}</g></svg>`;
 }
 
 

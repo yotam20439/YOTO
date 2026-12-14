@@ -40,7 +40,8 @@ export async function publishCard(userId: string, card: any, items: Item[]) {
   let cover: Buffer | null = null, coverUrl: string | undefined = keptUrl;
   if (!keptUrl) try {
     // a card added from the library keeps the cover its creator made, exactly as it was
-    cover = card.exact_cover && card.photo ? Buffer.from(card.photo, "base64") : await coverPng(card.title, "", art, card.title, { theme: card.theme || undefined, photo: card.photo ? Buffer.from(card.photo, "base64") : null, iconRefs: names });
+    const podcastArt = card.photo ? null : await (await import("./podcast-art")).cardArt(card);
+    cover = card.exact_cover && card.photo ? Buffer.from(card.photo, "base64") : await coverPng(card.title, "", art, card.title, { theme: card.theme || undefined, photo: card.photo ? Buffer.from(card.photo, "base64") : null, iconRefs: names, art: podcastArt });
     coverUrl = await yoto.uploadCover(userId, cover);
   } catch (e) { console.error("cover", e); }
   const cardId = await yoto.saveCard(userId, {

@@ -36,8 +36,8 @@ const row = (r: any): LibEntry => ({ id: r.id, title: r.title, about: r.about ||
   // needed for the "new" badge (the five newest cards): without it the badge went to arbitrary cards, or none
   created_at: r.created_at ? new Date(r.created_at).toISOString() : undefined });
 
-export async function drawCover(title: string, theme: string | null, icons: string[], titles: string[], photo: Buffer | null = null) {
-  const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean), photo });
+export async function drawCover(title: string, theme: string | null, icons: string[], titles: string[], photo: Buffer | null = null, art: Buffer | null = null) {
+  const png = await coverPng(title, "", chooseIcons(titles.length ? titles : [title], title), title, { theme: theme || undefined, iconRefs: icons.filter(Boolean), photo, art });
   return png.toString("base64");
 }
 
@@ -72,7 +72,8 @@ export async function publishCard(userId: string, cardId: string, about = "", ow
   // the audio of uploads is copied for the library from the creator's Yoto card: their storage path is never kept here
   const tracks: LibTrack[] = items.map((i) => ({ title: i.title, url: String(i.url).startsWith("blob:") ? "own:" : i.url, kind: i.kind, icon: i.icon, duration: Number(i.duration || 0) }));
   const theme = card.theme || (card.photo ? null : (await autoThemes(userId, [card.title]))[0]);
-  const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title));
+  // a card on the podcast-picture cover keeps it in the library (the picture is the show's own, from its public feed)
+  const cover = await drawCover(card.title, theme, tracks.map((t) => t.icon || ""), tracks.map((t) => t.title), null, await (await import("./podcast-art")).cardArt(card));
   const prev = await one("select id, hidden from library where source_card=$1", [cardId]);
   const id = prev?.id || newId("l_");
   // a card shared by anyone but the library's managers waits for the admin's approval before others see it;

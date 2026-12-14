@@ -16,8 +16,9 @@ async function toCoverJpeg(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.82).split(",")[1];
 }
 
-export default function CoverPicker({ title, icons, titles, value, onChange, hasSavedPhoto, batch, slot, exactSrc }: {
+export default function CoverPicker({ title, icons, titles, value, onChange, hasSavedPhoto, batch, slot, exactSrc, artSource, artCard }: {
   title: string; icons: string[]; titles: string[]; value: CoverChoice; onChange: (v: CoverChoice) => void; hasSavedPhoto?: boolean;
+  artSource?: string; artCard?: string; // the podcast these tracks come from has its own picture: offer it as a cover
   exactSrc?: string; // the saved cover is a finished picture (from Yoto or the library): shown as it is while it's kept
   batch?: string[]; slot?: number; // other cards created together, so "automatic" gives each its own background
 }) {
@@ -27,7 +28,8 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (!themesCache) fetch("/api/themes").then((r) => r.json()).then((d) => { themesCache = d.themes; setThemes(d.themes); }).catch(() => {}); }, []);
-  const key = JSON.stringify([title, icons.slice(0, 9), value.theme, value.photo?.length, hasSavedPhoto, batch, slot]);
+  const key = JSON.stringify([title, icons.slice(0, 9), value.theme, value.photo?.length, hasSavedPhoto, batch, slot, artSource, artCard]);
+  const hasArt = !!(artSource || artCard);
   const keepExact = !!exactSrc && !!hasSavedPhoto && value.photo === undefined;
   useEffect(() => {
     if (keepExact) return;
@@ -35,7 +37,7 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch("/api/cover/preview", { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, icons, titles: titles.slice(0, 20), theme: value.theme, photo: value.photo, batch, slot }) })
+        body: JSON.stringify({ title, icons, titles: titles.slice(0, 20), theme: value.theme, photo: value.photo, batch, slot, artSource, artCard }) })
         .then((r) => { setAutoName(decodeURIComponent(r.headers.get("X-Theme-Name") || "")); return r.ok ? r.blob() : null; }).then((b) => { if (b) setSrc((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(b); }); setBusy(false); })
         .catch(() => {});
     }, 450);
@@ -48,6 +50,11 @@ export default function CoverPicker({ title, icons, titles, value, onChange, has
       <div className="cpreview">{keepExact ? <img src={exactSrc} alt="הכריכה של הכרטיס" /> : src ? <img src={src} alt="תצוגה מקדימה של הכריכה" style={{ opacity: busy ? 0.6 : 1 }} /> : <span className="spin" />}</div>
       <div className="cthemes">
         <button className={`sw auto${!value.theme && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: null, photo: usingPhoto ? null : value.photo })} title="מתאים לתוכן, ושונה מהכרטיסים האחרים שלכם"><Ico n="sparkle" /><span>{!value.theme && !usingPhoto && autoName ? `אוטומטי: ${autoName}` : "אוטומטי"}</span></button>
+        {hasArt && (
+          <button className={`sw${value.theme === "podcast" && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: "podcast", photo: usingPhoto ? null : value.photo })} title="התמונה של הפודקאסט עצמו">
+            <Ico n="headphones" /><span>תמונת הפודקאסט</span>
+          </button>
+        )}
         {themes.map((t) => (
           <button key={t.id} className={`sw${value.theme === t.id && !usingPhoto ? " on" : ""}`} onClick={() => onChange({ theme: t.id, photo: usingPhoto ? null : value.photo })} title={t.name}>
             <i style={{ background: t.swatch }} /><span>{t.name}</span>

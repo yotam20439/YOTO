@@ -4,7 +4,7 @@ import { safeFetch } from "./netguard";
 export type FoundItem = { title: string; url: string; duration: number; bytes: number };
 export type Resolved =
   | { kind: "youtube"; label: string }
-  | { kind: "online"; label: string; items: FoundItem[]; note?: string };
+  | { kind: "online"; label: string; items: FoundItem[]; note?: string; image?: string };
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
 const AUDIO_RE = /\.(mp3|m4a|aac|ogg|oga|wav)(\?|#|$)/i;
@@ -63,7 +63,15 @@ async function headSize(url: string): Promise<number> {
   } catch { return 0; }
 }
 
-function parseFeed(xml: string): { title: string; items: FoundItem[] } | null {
+/** The show's own artwork in a feed: <itunes:image href>, else <image><url>. Only an http(s) address. */
+function feedImage(ch: any): string | undefined {
+  const pick = (v: any) => (Array.isArray(v) ? v[0] : v);
+  const it = pick(ch?.["itunes:image"]);
+  const u = String((it && typeof it === "object" ? it["@_href"] : "") || pick(ch?.image)?.url || "").trim();
+  return /^https?:\/\/\S+$/i.test(u) && u.length < 1000 ? u : undefined;
+}
+
+function parseFeed(xml: string): { title: string; items: FoundItem[]; image?: string } | null {
   if (!/<(rss|feed)[\s>]/i.test(xml.slice(0, 2000))) return null;
   const p = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#text" });
   let doc: any;
@@ -79,7 +87,7 @@ function parseFeed(xml: string): { title: string; items: FoundItem[] } | null {
     if (!url) continue;
     items.push({ title: cleanTitle(String(txt(it.title))) || titleFromUrl(url), url, duration: parseDuration(txt(it["itunes:duration"])), bytes: Number(enc?.["@_length"] || 0) });
   }
-  return { title: cleanTitle(String(txt(ch.title))), items };
+  return { title: cleanTitle(String(txt(ch.title))), items, image: feedImage(ch) };
 }
 
 /** Audio links on an HTML page, each titled by the nearest heading/link text before it. */
@@ -309,7 +317,7 @@ async function resolveAll(input: string): Promise<Resolved> {
       const one = items.filter((x) => norm(x.title) === norm(dir.episode!) || norm(x.title).includes(norm(dir.episode!)));
       if (one.length) items = one.slice(0, 1);
     }
-    return { kind: "online", label: `פודקאסט: ${feed?.title || dir.name}`, items, note: items.length ? undefined : "הפיד של הפודקאסט ריק." };
+    return { kind: "online", label: `פודקאסט: ${feed?.title || dir.name}`, items, note: items.length ? undefined : "הפיד של הפודקאסט ריק.", image: feed?.image };
   }
   if (isAudioUrl(url)) {
     return { kind: "online", label: "קובץ שמע", items: [{ title: titleFromUrl(url), url, duration: 0, bytes: await headSize(url) }] };
@@ -317,10 +325,11 @@ async function resolveAll(input: string): Promise<Resolved> {
   const first = await fetchText(url);
   if (first.final !== url && /open\.spotify\.com|podcasts\.apple\.com/.test(first.final)) return resolveAll(first.final);
   const feed = parseFeed(first.text);
-  if (feed) return { kind: "online", label: feed.title ? `פודקאסט: ${feed.title}` : "פודקאסט", items: feed.items };
+  if (feed) return { kind: "online", label: feed.title ? `פודקאסט: ${feed.title}` : "פודקאסט", items: feed.items, image: feed.image };
 
   // HTML page: collect audio across pagination; if none, follow story links on the page(s)
   let items: FoundItem[] = [];
+  let image: string | undefined; // the show's artwork, when the audio came from its feed
   let pages = [first];
   let html = first.text, cur = first.final;
   for (let p = 0; p < 9; p++) {
@@ -333,14 +342,14 @@ async function resolveAll(input: string): Promise<Resolved> {
   if (!items.length) {
     const rss = first.text.match(/<link[^>]+type=["']application\/rss\+xml["'][^>]+href=["']([^"']+)/i)?.[1];
     if (rss) {
-      try { const f = parseFeed((await fetchText(abs(rss, first.final))).text); if (f?.items.length) items = f.items; } catch {}
+      try { const f = parseFeed((await fetchText(abs(rss, first.final))).text); if (f?.items.length) { items = f.items; image = f.image; } } catch {}
     }
   }
   if (!items.length) {
     const feeds = podbeanFeeds(first.text, first.final);
     if (feeds.length && /podbean\.com\/player/i.test(first.text) || SITE_FEEDS[new URL(first.final).hostname.replace(/^www\./, "")]) {
       const all: FoundItem[] = [];
-      for (const f of feeds.slice(0, 3)) { try { all.push(...(parseFeed((await fetchText(f)).text)?.items || [])); } catch {} }
+      for (const f of feeds.slice(0, 3)) { try { const pf = parseFeed((await fetchText(f)).text); all.push(...(pf?.items || [])); image ??= pf?.image; } catch {} }
       // a page about one story: just that episode, when its name is in a feed
       const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
       const t = norm(pageTitle(first.text).split(/\s+[-–|]\s+/)[0] || "");
@@ -359,7 +368,7 @@ async function resolveAll(input: string): Promise<Resolved> {
   await mapLimit(items.filter((x) => !x.bytes && !x.duration).slice(0, 80), 8, async (x) => { x.bytes = await headSize(x.url); });
   const label = pageTitle(first.text) || new URL(url).host;
   if (!items.length) return { kind: "online", label, items, note: "לא מצאתי קבצי שמע בעמוד הזה. נסו קישור לעמוד של פרק/סיפור, לפיד ה-RSS של הפודקאסט, או לקובץ עצמו." };
-  return { kind: "online", label, items };
+  return { kind: "online", label, items, image };
 }
 
 /** Rough seconds for planning when a duration is unknown (assumes ~128 kbps). */

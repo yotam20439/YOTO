@@ -188,6 +188,8 @@ const SCHEMA = [
   // small text settings the admin changes from the site (the donation link)
   `create table if not exists settings (k text primary key, v text not null, updated_at bigint default 0)`,
   `create index if not exists personal_requests_user on personal_requests(user_id, created_at)`,
+  // the podcast's own artwork (from its feed), for the "podcast picture" cover
+  `alter table sources add column if not exists image text`,
 ];
 
 export async function q(text: string, params: any[] = []): Promise<Row[]> {

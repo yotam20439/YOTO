@@ -102,7 +102,7 @@ export default function CardEditor({ id }: { id: string }) {
         <input type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
         <details className="coverbox" open>
           <summary><Ico n="palette" /><b>כריכה ורקע</b></summary>
-          <CoverPicker title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto} exactSrc={exact ? `/api/img/cover/${id}?v=${exact}` : undefined}
+          <CoverPicker artCard={id} title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto} exactSrc={exact ? `/api/img/cover/${id}?v=${exact}` : undefined}
             onChange={(c) => { setCover(c); setSaved(false); }} />
         </details>
       </div>

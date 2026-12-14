@@ -22,7 +22,7 @@ function JobSimilar({ jobId, where, onSkip, onFound }: { jobId: string; where: "
   return <Similar matches={m} where={where} onSkip={onSkip || (where === "job" ? () => setHide(true) : undefined)} skipLabel={where === "job" ? "לא תודה, ממשיכים ליצור כרטיס משלי" : undefined} />;
 }
 
-type Source = { id: string; url: string; kind: string; status: string; label: string; error: string };
+type Source = { id: string; url: string; kind: string; status: string; label: string; error: string; has_art?: boolean };
 type Item = { id: string; source_id: string; pos: number; card_idx: number; title: string; kind: string; duration: number; bytes: number; included: boolean; status: string; error: string; icon: string | null };
 type Card = { id: string; idx: number; title: string; status: string; error: string };
 type View = { job: { id: string; title: string; status: string; auto?: boolean }; sources: Source[]; items: Item[]; cards: Card[] };
@@ -147,6 +147,13 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
     onDrop: (e: React.DragEvent) => { e.preventDefault(); if (drag) move(drag, g, i); setDrag(null); setOver(null); },
   });
   const bad = groups.some(tooBig);
+  // the podcast (with its own picture) that at least half of a card's tracks come from: the server gives that card its picture
+  const artOf = (ids: string[]) => {
+    const n = new Map<string, number>();
+    for (const id of ids) { const sid = byId[id]?.source_id; if (sid && v.sources.find((s) => s.id === sid)?.has_art) n.set(sid, (n.get(sid) || 0) + 1); }
+    const best = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] * 2 >= ids.length ? best[0] : undefined;
+  };
   // cards left on "automatic", in order: the server gives each of them a different background
   const autoGroups = groups.filter((g) => !g.cover?.theme && !g.cover?.photo);
   const autoKeys = autoGroups.map((g) => g.key);
@@ -183,7 +190,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
             </div>
             <details className="coverbox">
               <summary><Ico n="palette" /><b>כריכה ורקע</b> <span className="muted small">{g.cover?.photo ? "· תמונה שלי" : g.cover?.theme ? "· נבחר ידנית" : "· אוטומטי: מתאים לתוכן ושונה משאר הכרטיסים"}</span></summary>
-              <CoverPicker batch={autoTitles} slot={Math.max(0, autoKeys.indexOf(g.key))} title={g.title ?? defTitle(gi)} icons={g.ids.map(iconOf).filter(Boolean) as string[]} titles={g.ids.map((id) => byId[id].title)}
+              <CoverPicker artSource={artOf(g.ids)} batch={autoTitles} slot={Math.max(0, autoKeys.indexOf(g.key))} title={g.title ?? defTitle(gi)} icons={g.ids.map(iconOf).filter(Boolean) as string[]} titles={g.ids.map((id) => byId[id].title)}
                 value={g.cover || {}} onChange={(c) => setCover(g.key, c)} />
             </details>
             <ul className="tracks" style={{ marginTop: 10 }}>
