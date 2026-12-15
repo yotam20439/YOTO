@@ -23,6 +23,13 @@ export async function r2Get(key: string): Promise<Buffer> {
   if (!r.ok) throw new Error(r.status === 404 ? "העותק השמור של הרצועה לא נמצא" : `R2 ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
+/** A short-lived link straight to one stored file, so a browser can play it from R2 (with byte ranges, any size). */
+export async function r2SignedUrl(key: string, seconds = 900): Promise<string> {
+  const u = new URL(url(key));
+  u.searchParams.set("X-Amz-Expires", String(seconds));
+  const signed = await c().sign(u.toString(), { method: "GET", aws: { signQuery: true } });
+  return signed.url;
+}
 export async function r2Del(key: string) {
   const r = await c().fetch(url(key), { method: "DELETE" });
   if (!r.ok && r.status !== 404) throw new Error(`R2 ${r.status}`);
