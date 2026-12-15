@@ -72,6 +72,22 @@ export const PARTNERS: Partner[] = [
     fromFeed: true,
     since: "2026-12-14", // Kobi approved the card and the page by mail on Dec 14
     announce: "הרפתקאות של שמיל ושמילה מאת קובי בלום (סבא קובי): מדינות, תרבויות, בעלי חיים, היסטוריה ופנטזיה, לילדים בני 4 עד 10. עכשיו גם ככרטיס Yoto בספרייה, ופרקים חדשים נכנסים אליו לבד.",
+  },  {
+    slug: "yaldei-teva",
+    name: "ילדי טבע",
+    by: "עמרי גלבר",
+    about: [
+      "ילדי טבע - פודקאסט לילדים בנושא טבע וגיאוגרפיה. בשפה פשוטה אך מאתגרת.",
+      "להאזנה משפחתית (מומלץ ברכב). נכתב לגילאי 4+ וגם להורים :)",
+    ],
+    site: "https://omryg.podbean.com/",
+    siteLabel: "לעמוד הפודקאסט ילדי טבע",
+    match: /^ילדי טבע$/,
+    matchSql: "ילדי טבע",
+    entryId: "l_yaldei_teva",
+    feed: "https://feed.podbean.com/omryg/feed.xml",
+    fromFeed: true,
+    draft: true, // until Omri approves the card and the page
   },
 ];
 
