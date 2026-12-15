@@ -10,13 +10,14 @@ import Ico from "@/components/Ico";
 import { siteUrl } from "@/lib/site";
 import { partnerForTitle, partnerByEntry, previewOk } from "@/lib/partners";
 import { isLibrarian } from "@/lib/track";
+import { hasPreview } from "@/lib/library";
 
 export const dynamic = "force-dynamic";
 const base = () => siteUrl("https://stud-yo.vercel.app");
 const parse = (v: any) => (v == null ? [] : typeof v === "string" ? JSON.parse(v) : v) as any[];
 
 async function entry(id: string) {
-  return one("select id, title, about, tracks, preview, likes, adds, updated_at from library where id=$1 and not hidden", [id]);
+  return one("select id, title, about, tracks, preview, links, (stored is not null and stored::text <> '[]') as has_stored, likes, adds, updated_at from library where id=$1 and not hidden", [id]);
 }
 /** A draft partner's card (hidden until the creator approves): seen only with the page's preview key, or by the admin. */
 async function draftEntry(id: string, preview?: string) {
@@ -68,7 +69,7 @@ export default async function SharedCard({ params, searchParams }: Props) {
     <>
       <Top name={u?.name} />
       <CardLanding id={e.id} title={e.title} about={e.about || ""} tracks={tracks} likes={Number(e.likes || 0)} adds={Number(e.adds || 0)} v={Number(e.updated_at || 0)}
-        loggedIn={!!u} yoto={u ? await isConnected(u.id) : false} />
+        loggedIn={!!u} yoto={u ? await isConnected(u.id) : false} listen={!!u && hasPreview({ tracks: parse(e.tracks), links: parse(e.links), hasStored: !!e.has_stored })} />
       {(() => { const pp = partnerForTitle(e.title); return pp ? <div className="wrap" style={{ paddingTop: 0, textAlign: "center" }}><a className="btn ghost" href={`/podcasts/${pp.slug}`}>{`על הפודקאסט ${pp.name} ←`}</a></div> : null; })()}
       {!u && <div className="wrap" style={{ paddingTop: 0 }}><p className="muted small" style={{ textAlign: "center" }}>נרשמים בחינם, מחברים את חשבון ה-Yoto, והכרטיס אצלכם.</p><Auth next={`/c/${id}`} start="signup" /></div>}
     </>

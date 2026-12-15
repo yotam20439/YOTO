@@ -3,7 +3,7 @@ import { requireUser, json, fail, originOf } from "@/lib/http";
 import { kickStore } from "@/lib/shelf-store";
 import { currentUser } from "@/lib/auth";
 import { isAdmin, isLibrarian, track } from "@/lib/track";
-import { listLibrary, publishCard, publishLinks, myLikes, isPending, REVIEW } from "@/lib/library";
+import { listLibrary, publishCard, publishLinks, myLikes, isPending, REVIEW, hasPreview } from "@/lib/library";
 import { cleanTheme } from "@/lib/jobs";
 import { guessAges, isAge } from "@/lib/ages";
 import { guessTags, isTag } from "@/lib/tags";
@@ -57,8 +57,7 @@ export async function GET(req: Request) {
       hidden: e.hidden, pending: e.hidden && e.hiddenBy === REVIEW && (admin || e.owner === u.id), canShow: e.hidden && e.hiddenBy === "hide" && (admin || e.owner === u.id), links: admin ? e.links || [] : undefined,
       ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, fresh: fresh.has(e.id), reports: admin ? e.reports || 0 : undefined,
       // a podcast card made of links has no tracks of its own: its preview is the feed's first episode
-      preview: !!e.hasStored || !!(e.tracks?.[0]?.url && /^https?:\/\//.test(e.tracks[0].url) && !/youtu/.test(e.tracks[0].url))
-        || (!e.tracks?.length && (e.links || []).some((l) => /^https?:\/\//.test(l) && !/youtu/.test(l))),
+      preview: hasPreview(e),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
     })),

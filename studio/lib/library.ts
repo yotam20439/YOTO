@@ -96,6 +96,13 @@ export async function publishCard(userId: string, cardId: string, about = "", ow
   return id;
 }
 
+/** Whether a library card can play a short taste before adding it (see /api/library/[id]/preview). */
+export function hasPreview(e: { tracks?: { url?: string }[] | null; links?: string[] | null; hasStored?: boolean }) {
+  const t0 = e.tracks?.[0]?.url;
+  return !!e.hasStored || !!(t0 && /^https?:\/\//.test(t0) && !/youtu/.test(t0))
+    || (!e.tracks?.length && (e.links || []).some((l) => /^https?:\/\//.test(l) && !/youtu/.test(l)));
+}
+
 /** Is this library card waiting for the admin's approval? */
 export async function isPending(entryId: string) {
   return !!(await one("select 1 from library where id=$1 and hidden and hidden_by=$2", [entryId, REVIEW]));
