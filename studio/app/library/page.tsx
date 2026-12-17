@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { isAdmin, isLibrarian } from "@/lib/track";
 import { isConnected } from "@/lib/yoto";
@@ -13,7 +12,6 @@ export const metadata = { title: "ספריית כרטיסים מוכנים – M
 
 export default async function Library() {
   const u = await currentUser().catch(() => null);
-  if (!u) redirect("/?next=/library");
   // podcasts whose creators share with the site: one link at the top of the library, to their own page (/podcasts)
   const covers = (await q("select id, updated_at from library where id = any($1::text[]) and not hidden", [PARTNERS.map((p) => p.entryId).filter(Boolean)]).catch(() => [])) as any[];
   const byId = new Map(covers.map((r) => [r.id, r.updated_at]));
@@ -32,5 +30,15 @@ export default async function Library() {
       </a>
     </div>
   ) : null;
-  return (<><Top name={u?.name} admin={u ? isAdmin(u.email) : false} />{partners}<LibraryView loggedIn={!!u} yoto={u ? await isConnected(u.id) : false} admin={u ? isLibrarian(u.email) : false} /></>);
+  // a visitor who isn't signed in sees the whole shelf; adding a card asks them to sign up first
+  const visitor = !u ? (
+    <div className="wrap" style={{ paddingBottom: 0, paddingTop: 8 }}>
+      <div className="note visitornote">
+        <b><Ico n="gift" />אפשר להסתכל בלי להירשם</b>
+        <span className="small">כדי להוסיף כרטיס לנגן צריך משתמש חינמי וחיבור לחשבון ה-Yoto שלכם (את החיבור אפשר לעשות גם אחר כך).</span>
+        <a className="btn primary small" href="/#auth">הרשמה בחינם</a>
+      </div>
+    </div>
+  ) : null;
+  return (<><Top name={u?.name} admin={u ? isAdmin(u.email) : false} />{visitor}{partners}<LibraryView loggedIn={!!u} yoto={u ? await isConnected(u.id) : false} admin={u ? isLibrarian(u.email) : false} /></>);
 }

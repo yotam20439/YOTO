@@ -7,6 +7,8 @@ import Stars from "./Stars";
 import Ico, { IcoText } from "./Ico";
 import { NotifyMenuItem } from "./AppBits";
 
+/** The "who I am and why I built it" page: its link shows once the page is published. */
+const ABOUT = false;
 type Lvl = { name: string; icon: string; pct: number; next: { name: string; left: number } | null; stars?: number };
 export default function TopBar({ name, seed, admin, level, support }: { name?: string; seed?: string; admin?: boolean; level?: Lvl | null; support?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -40,6 +42,14 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
       {showBack && <button className="backbtn" onClick={goBack} aria-label="חזרה" title="חזרה"><span className="arr">→</span><span className="bt">חזרה</span></button>}
       <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Myo<b>studio</b></span></a>
       </div>
+      {!name && (
+        <nav className="topnav" aria-label="ניווט">
+          <a className={here === "/library" ? "on" : ""} href="/library"><Ico n="books" />ספרייה</a>
+          <a className={here.startsWith("/guide") ? "on" : ""} href="/guide/podcast-to-yoto"><Ico n="book" />מדריך</a>
+          {ABOUT && <a className={here === "/about" ? "on" : ""} href="/about"><Ico n="user" />מי אני</a>}
+          <a className="navlogin" href="/#auth">כניסה</a>
+        </nav>
+      )}
       {!name && <button className="langbtn" translate="no" onClick={() => switchLang(other)} aria-label={other === "en" ? "English" : "עברית"}>{other === "en" ? "EN" : "עב"}</button>}
       {name && (
         <div className="usermenu" ref={box}>
@@ -58,6 +68,8 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
               {item("/home#mycards", "🧰 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}
               {item("/library", "📚 ספרייה")}
+              {item("/guide/podcast-to-yoto", "📖 מדריך")}
+              {ABOUT && item("/about", "🙋 מי אני ולמה בניתי")}
               {admin && item("/admin", "🔒 אדמין")}
               {item("/account", "👤 החשבון שלי")}
               {support && <a className="menuitem" role="menuitem" href="/support"><Ico n="heart" />תמיכה באתר</a>}

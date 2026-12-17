@@ -14,7 +14,9 @@ import { ask, askText, askChoice } from "./Dialog";
 import { REJECT_REASONS } from "@/lib/review-reasons";
 
 type Entry = { fresh?: boolean; tags: string[]; tagsSet?: boolean; original?: boolean; reports?: number; preview?: boolean; pick?: boolean; ages: string[]; agesSet?: boolean; hidden?: boolean; pending?: boolean; canShow?: boolean; links?: string[]; id: string; title: string; about: string; adds: number; likes: number; liked: boolean; updated_at: number; mine: boolean; kind: "ready" | "links"; youtube: boolean;
-  tracks: { title: string; icon: string | null; duration: number }[]; sources: string[] };
+  tracks: { title: string; icon: string | null; duration: number }[]; sources: string[]; creator?: { name: string; partner?: string } | null };
+
+const day = (ms: number) => { const d = new Date(ms); return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
 
 export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boolean; yoto: boolean; admin: boolean }) {
   const [list, setList] = useState<Entry[] | null>(null);
@@ -32,6 +34,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   /** The kid's age: saved in the account, so it's there next time and on other devices. */
   function chooseAge(a: string | null) {
     setKid(a);
+    if (!loggedIn) return;
     fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kidAge: a || "" }) }).catch(() => {});
   }
   const fits = (e: Entry) => !!kid && e.ages.includes(kid);
@@ -104,7 +107,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
 
   const [picker, setPicker] = useState<{ e: Entry; on: boolean[] } | null>(null);
   async function add(e: Entry, only?: number[]) {
-    if (!loggedIn) return (location.href = "/?next=/library");
+    // a visitor: sign up (free), then connect Yoto, then back to this card's page to add it
+    if (!loggedIn) return (location.href = `/?next=${encodeURIComponent(`/c/${e.id}`)}#auth`);
     if (!yoto) return (location.href = "/api/yoto/connect?back=/library");
     // a ready card with several tracks: choose which to take first
     if (!only && e.kind === "ready" && e.tracks.length > 1) return setPicker({ e, on: e.tracks.map(() => true) });
@@ -116,6 +120,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     location.href = `/jobs/${d.jobId}`;
   }
   async function like(e: Entry) {
+    if (!loggedIn) return (location.href = "/?next=/library#auth");
     const on = !e.liked;
     setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) } : x)));
     if (on) { setBurst(e.id); setTimeout(() => setBurst((b) => (b === e.id ? null : b)), 700); }
@@ -124,7 +129,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     if (r.ok) setList((l) => (l || []).map((x) => (x.id === e.id ? { ...x, liked: d.liked, likes: d.likes } : x)));
   }
   // "most loved" shows only cards with hearts, "most added" only cards someone added
-  const shown = (list || []).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!b.pending && admin) - Number(!!a.pending && admin) || Number(off(a)) - Number(off(b)) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
+  // a chosen age shows only the cards marked for that age (cards nobody marked stay out until they are)
+  const shown = (list || []).filter((e) => !kid || e.ages.includes(kid)).filter((e) => !topic || e.tags.includes(topic)).filter((e) => sort === "likes" ? e.likes > 0 : sort === "adds" ? e.adds > 0 : true).sort((a, b) => Number(!!b.pending && admin) - Number(!!a.pending && admin) || Number(off(a)) - Number(off(b)) || Number(fits(b)) - Number(fits(a)) || (sort === "new" ? Number(!!b.pick) - Number(!!a.pick) : 0) ||
     (sort === "likes" ? b.likes - a.likes || b.adds - a.adds : sort === "adds" ? b.adds - a.adds || b.likes - a.likes : b.updated_at - a.updated_at));
   /** Share a card: the phone's share sheet, or WhatsApp on a computer. The link opens a page with the card's cover. */
   async function share(e: Entry) {
@@ -265,8 +271,8 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         </div>
       ) : !shown.length ? (
         <div className="panel" style={{ textAlign: "center" }}>
-          <p><b>{topic && !(list || []).some((e) => e.tags.includes(topic)) ? "עוד אין כרטיסים בנושא הזה." : sort === "likes" ? "עוד אף כרטיס לא קיבל ❤️." : "עוד אף כרטיס לא נוסף."}</b></p>
-          <p className="muted small">{sort === "likes" ? "לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן." : "כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן."} <button className="linkbtn" onClick={() => { setSort("new"); setTopic(null); }}>לכל הכרטיסים</button></p>
+          <p><b>{kid && !(list || []).some((e) => e.ages.includes(kid)) ? "עוד אין כרטיסים שסומנו לגיל הזה." : topic && !(list || []).some((e) => e.tags.includes(topic)) ? "עוד אין כרטיסים בנושא הזה." : sort === "likes" ? "עוד אף כרטיס לא קיבל ❤️." : "עוד אף כרטיס לא נוסף."}</b></p>
+          <p className="muted small">{sort === "likes" ? "לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן." : "כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן."} <button className="linkbtn" onClick={() => { setSort("new"); setTopic(null); chooseAge(null); }}>לכל הכרטיסים</button></p>
         </div>
       ) : (
         <div className="gallery libgrid">
@@ -278,6 +284,11 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
               footer={
                 <div className="libfoot">
                   {e.about && <p className="small muted" style={{ margin: "2px 0 8px" }}>{e.about}</p>}
+                  <div className="libmeta small">
+                    {e.ages.length > 0 && <span className="agebadge"><Ico n="baby" />{`גילאי ${[...e.ages].sort().join(", ")}`}</span>}
+                    {e.creator && <span className="by" translate="no">{e.creator.partner ? <a href={`/podcasts/${e.creator.partner}`}>{`מאת ${e.creator.name}`}</a> : `מקור: ${e.creator.name}`}</span>}
+                    {e.updated_at > 0 && <span className="muted">{`עודכן ${day(e.updated_at)}`}</span>}
+                  </div>
                   <div className="row" style={{ justifyContent: "center", gap: 6, marginBottom: 8 }}>
                     {e.pending && <span className="pill wait" title={admin ? "רק אתה רואה אותו עד שתאשר." : "הכרטיס יופיע לכולם אחרי שנאשר אותו."}><Ico n="lock" />מחכה לאישור</span>}
                     {admin && e.hidden && e.canShow && <span className="pill wait" title="רק אתה רואה אותו. לכל השאר הוא לא בספרייה."><Ico n="lock" />מוסתר</span>}
@@ -290,10 +301,10 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                       <span className="h">{e.liked ? <Ico n="heart" /> : <Ico n="heart_empty" />}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
                     {playBtn(e)}
-                    {!e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס"><Ico n="flag" /></button>}
+                    {loggedIn && !e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס"><Ico n="flag" /></button>}
                     {!off(e) && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!off(e) && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <Ico n="share" />}</button>}
                   </div>
-                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || off(e)}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</>}</button>
+                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || off(e)}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{loggedIn ? "להוסיף ל-Yoto שלי" : "אני רוצה את הכרטיס הזה"}</>}</button>
                   {(e.mine || admin) && (
                     <details className="cardtools" open={off(e) || (admin && e.pending) || undefined}>
                       <summary><Ico n="gear" />ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>

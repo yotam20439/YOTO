@@ -33,8 +33,8 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(d.error || "משהו השתבש, נסו שוב");
-    // a new user connects Yoto right away, then lands where they were going
-    location.href = mode === "signup" ? `/api/yoto/connect?back=${encodeURIComponent(next)}` : next;
+    // a new user first sees what connecting Yoto means (and can skip it for now), then lands where they were going
+    location.href = mode === "signup" ? `/connect?back=${encodeURIComponent(next)}` : next;
   }
   return (
     <form className="panel" onSubmit={submit} style={{ maxWidth: 440, margin: "0 auto" }}>
@@ -75,7 +75,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
             </div>)}
         </div>
       )}
-      <p className="muted small" style={{ marginTop: 10 }}>{mode === "signup" ? "מיד אחרי ההרשמה נחבר את חשבון ה-Yoto שלכם, כדי שהכרטיסים יגיעו ישר לנגן." : "כל הכרטיסים שתיצרו נשמרים במשתמש שלכם."}</p>
+      <p className="muted small" style={{ marginTop: 10 }}>{mode === "signup" ? "אחרי ההרשמה נציע לחבר את חשבון ה-Yoto שלכם, כדי שהכרטיסים יגיעו ישר לנגן. אפשר גם לדלג ולחבר אחר כך." : "כל הכרטיסים שתיצרו נשמרים במשתמש שלכם."}</p>
       {mode === "signup" && <p className="muted small" style={{ marginTop: 4 }}>בהרשמה אתם מסכימים ל<a href="/terms" target="_blank">תנאי השימוש</a> ול<a href="/privacy" target="_blank">מדיניות הפרטיות</a>.</p>}
     </form>
   );

@@ -3,7 +3,7 @@ import { currentUser } from "@/lib/auth";
 import Top from "@/components/Top";
 import Auth from "@/components/Auth";
 import { Parade, Px } from "@/components/Doodles";
-import { one } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import Ico from "@/components/Ico";
 import { MoveCard } from "@/components/MoveNotice";
 
@@ -15,6 +15,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   if (await currentUser()) redirect(next);
   // a real count of cards made here, shown once there are enough to mean something
   const made = Number((await one("select count(*)::int as n from cards where status='done'").catch(() => null))?.n || 0);
+  // a taste of the library, open to everyone: the cards families add most
+  const shelf = ((await q("select id, title, updated_at from library where not hidden order by pick desc, adds desc, likes desc limit 8").catch(() => [])) as any[]);
   return (
     <>
       <Top />
@@ -23,10 +25,19 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <Parade names={["sheep", "star", "rainbow", "frog", "moon", "bear", "balloon"]} />
           <h1>מדביקים קישור – מקבלים כרטיס Yoto מוכן</h1>
           <p className="muted">פודקאסטים, סיפורים ושירים: אנחנו מורידים, מעלים לחשבון ה-Yoto שלכם, ומציירים אייקון לכל רצועה וכריכה לכרטיס.</p>
-          <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth"><Ico n="sparkle" />מתחילים בחינם</a></p>
+          <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth"><Ico n="sparkle" />מתחילים בחינם</a> <a className="btn ghost big" href="/library"><Ico n="books" />להציץ בספרייה</a></p>
           {made >= 25 && <p className="small muted"><Ico n="headphones" />{`כבר ${made} כרטיסים נוצרו כאן`}</p>}
         </div>
         <MoveCard />
+        {shelf.length > 0 && (
+          <div className="homeshelf">
+            <div className="row between"><h2 style={{ margin: 0 }}><Ico n="books" />כרטיסים מוכנים שמשפחות כבר מוסיפות</h2><a className="small" href="/library">לכל הספרייה ←</a></div>
+            <p className="muted small" style={{ margin: "4px 0 10px" }}>אפשר להסתכל בלי להירשם. לחיצה על כרטיס מראה מה יש בו.</p>
+            <div className="shelfrow">
+              {shelf.map((e) => <a key={e.id} href={`/c/${e.id}`} className="exitem"><img src={`/api/img/library/${e.id}?v=${e.updated_at}`} alt={e.title} loading="lazy" /><b translate="no">{e.title}</b></a>)}
+            </div>
+          </div>
+        )}
         <div className="feat">
           <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>
           <div className="c2"><Px name="hands" size={44} /><h3>2. בודקים ומאשרים</h3><p className="muted small">רואים את רשימת הרצועות וכמה כרטיסים זה ייתן, ומשנים שמות אם רוצים.</p></div>
@@ -34,8 +45,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </div>
         <div id="auth"><Auth next={next} /></div>
         <div className="sharebox">
-          <div><b><Ico n="books" />רוצים משהו מוכן?</b><p className="muted small" style={{ margin: "2px 0 0" }}>אחרי ההרשמה מחכה לכם ספריית כרטיסים שחברים כבר הכינו. מוסיפים ל-Yoto שלכם בלחיצה.</p></div>
-          <a className="btn primary" href="#auth">להרשמה ↑</a>
+          <div><b><Ico n="books" />רוצים משהו מוכן?</b><p className="muted small" style={{ margin: "2px 0 0" }}>בספרייה יש כרטיסים שמשפחות כבר הכינו. מסתכלים בלי להירשם, ומוסיפים ל-Yoto שלכם בלחיצה.</p></div>
+          <a className="btn primary" href="/library">לספרייה ←</a>
         </div>
       </div>
     </>

@@ -87,6 +87,12 @@ html[dir=ltr] .step::before { right: auto; left: -50%; }
 .flip .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; overflow: hidden; overflow: clip; box-shadow: 0 14px 30px rgba(40, 20, 0, .18); }
 .flip .front img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
 .flip .back { transform: rotateY(180deg); background: #221d30; color: #fff; padding: 14px 12px; display: flex; flex-direction: column; }
+/* only one side is ever shown, swapped half-way through the turn. Some browsers (and screenshots / link previews)
+   ignore backface-visibility, and then the back's list showed through mirrored, Hebrew and numbers backwards. */
+.flip .back { visibility: hidden; transition: visibility 0s linear .3s; }
+.flip.on .back { visibility: visible; }
+.flip .front { visibility: visible; transition: visibility 0s linear .3s; }
+.flip.on .front { visibility: hidden; }
 .flip .back h4 { margin: 0 0 8px; font-size: 15px; }
 .flip .back ol { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex: 1; scrollbar-width: thin; }
 .flip .back li { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); }
@@ -236,8 +242,16 @@ input:focus, textarea:focus { border-color: var(--grape); box-shadow: 0 0 0 4px 
 .feed { list-style: none; margin: 0; padding: 0; }
 .feed li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-bottom: 1.5px dashed #eadbc2; font-size: 14px; }
 .feed .t { color: var(--muted); font-size: 13px; min-width: 92px; direction: ltr; text-align: right; }
-/* the site is always light, even when the phone is in dark mode */
-:root { color-scheme: light; }
+/* the site is always light, even when the phone is in dark mode.
+   "only light" also stops browsers that darken pages by themselves (Chrome's auto dark mode, Samsung Internet's dark mode),
+   which turned the cream background black and left the dark purple text on it unreadable. */
+:root { color-scheme: only light; }
+html, body { background-color: var(--bg); color: var(--ink); }
+@media (prefers-color-scheme: dark) {
+  /* the same light colors on purpose: a browser that sees the site answer dark mode itself leaves it alone */
+  :root { color-scheme: only light; }
+  html, body { background-color: var(--bg); color: var(--ink); }
+}
 .bcol { min-width: 0; }
 @media (max-width: 600px) { .bars { gap: 3px; } .bcol .bd { font-size: 8px; } .bcol:nth-child(odd) .bd { visibility: hidden; } }
 
@@ -854,3 +868,25 @@ label.chk input { width: auto; }
 .movecard .movebody { flex: 1; min-width: 220px; }
 .movecard h2 { margin: 0 0 4px; font-family: "Secular One", "Rubik", sans-serif; }
 .movecard p { margin: 0; color: #4a3f60; }
+
+/* header links for visitors who aren't signed in */
+.topnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-inline-start: auto; }
+.topnav a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 99px; font-weight: 700; font-size: 14px; text-decoration: none; color: var(--ink); }
+.topnav a:hover, .topnav a.on { background: #fff1dc; }
+.topnav a.navlogin { border: 2.5px solid var(--line); background: #fff; box-shadow: 3px 3px 0 var(--line); }
+@media (max-width: 560px) { .topnav { order: 3; width: 100%; justify-content: center; margin: 0; } .topnav a { font-size: 13px; padding: 5px 8px; } }
+.visitornote { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin: 0; }
+.visitornote span { flex: 1 1 260px; }
+/* the library's taste on the home page */
+.homeshelf { margin: 22px 0 6px; }
+.shelfrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
+.shelfrow .exitem b { font-size: 14px; }
+@media (max-width: 520px) { .shelfrow { grid-template-columns: repeat(3, 1fr); gap: 10px; } .shelfrow .exitem b { font-size: 12px; } .shelfrow .exitem img { border-width: 2px; border-radius: 12px; box-shadow: 3px 3px 0 var(--ink, #2a2140); } }
+/* a library card's details: ages, who made it, when it was updated */
+.libmeta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 0 0 8px; }
+.libmeta .agebadge { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; background: #e6f7ef; border-radius: 99px; padding: 1px 8px; }
+.libmeta .by a { font-weight: 700; }
+/* before Yoto's sign-in: what connecting does */
+.connectbox h1 { display: flex; align-items: center; gap: 8px; }
+.connectlist { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+.connectlist li { display: flex; gap: 10px; align-items: flex-start; }

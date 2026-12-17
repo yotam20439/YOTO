@@ -22,7 +22,8 @@ export const metadata: Metadata = {
   openGraph: { title: "Myostudio – פודקאסטים, שירים וסיפורים לכרטיסי Yoto", description: "מדביקים קישור, והכרטיס בנגן. עם אייקונים וכריכה, ופרקים חדשים מתעדכנים לבד. בחינם.", siteName: "Myostudio", locale: "he_IL", type: "website", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Myostudio" }] },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
-export const viewport = { themeColor: "#ff5c8a" };
+// "only light": the site has one light look, and phones in dark mode must not repaint it dark by themselves
+export const viewport = { themeColor: "#ff5c8a", colorScheme: "only light" as const };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { lang, user, saved, cookie } = await pageLang();

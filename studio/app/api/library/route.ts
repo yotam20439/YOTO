@@ -10,22 +10,40 @@ import { guessTags, isTag } from "@/lib/tags";
 import { overLimit } from "@/lib/limits";
 import { one } from "@/lib/db";
 import { hideHebrew, isHebrewContent } from "@/lib/region";
+import { partnerForTitle } from "@/lib/partners";
+
+/** Where a card's audio comes from, for "from:" on the card: the creator we work with, or the sites its tracks and links point to. */
+function creatorOf(e: any): { name: string; partner?: string } | null {
+  const p = partnerForTitle(e.title);
+  if (p) return { name: p.name, partner: p.slug };
+  const hosts = new Set<string>();
+  for (const u of [...(e.links || []), ...(e.tracks || []).map((t: any) => t.url).filter(Boolean)]) {
+    try {
+      const h = new URL(String(u)).hostname.replace(/^www\./, "");
+      // our own storage and Yoto's are not where the content comes from
+      if (/r2\.|cloudflarestorage|blob\.vercel|vercel-storage|yotoplay|yoto\.io|myostudio|stud-yo/.test(h)) continue;
+      hosts.add(h);
+    } catch {}
+    if (hosts.size >= 2) break;
+  }
+  return hosts.size ? { name: [...hosts].join(" · ") } : null;
+}
 
 export const maxDuration = 60;
 
 /** Public: the ready-made cards anyone can add to their Yoto. */
 export async function GET(req: Request) {
   const text = new URL(req.url).searchParams.get("q") || "";
+  // anyone may look: a visitor sees the shelf before signing up (adding a card still needs an account and Yoto)
   const u = await currentUser().catch(() => null);
-  if (!u) return fail("צריך להתחבר כדי לראות את הספרייה", 401);
   const admin = !!u && isLibrarian(u.email);
   // once, on the admin's next library visit (asked for on 2 Dec): hidden cards go
   let purged = 0;
-  if (isAdmin(u.email) && (await one("insert into kv(k,v) values('purge_hidden_2dec',1) on conflict (k) do nothing returning v"))) {
+  if (u && isAdmin(u.email) && (await one("insert into kv(k,v) values('purge_hidden_2dec',1) on conflict (k) do nothing returning v"))) {
     const { purgeHidden } = await import("@/lib/library");
     purged = await purgeHidden();
   }
-  const all = await listLibrary(text, admin, u.id);
+  const all = await listLibrary(text, admin, u?.id || "");
   // from abroad, in English: only cards in the visitor's language (the admin still sees everything)
   const asAbroad = admin && new URL(req.url).searchParams.get("abroad") === "1";
   const foreign = asAbroad || (!admin && (await hideHebrew()));
@@ -36,9 +54,9 @@ export async function GET(req: Request) {
   const joined = u ? +new Date((await one("select created_at from users where id=$1", [u.id]))?.created_at || 0) : Date.now();
   const fresh = new Set([...list].filter((e) => !e.hidden).sort((a, b) => +new Date(b.created_at || 0) - +new Date(a.created_at || 0)).slice(0, 5)
     .filter((e) => Date.now() - Math.max(+new Date(e.created_at || 0), joined) < 7 * 864e5).map((e) => e.id));
-  const liked = await myLikes(u.id);
+  const liked = u ? await myLikes(u.id) : new Set<string>();
   kickStore(originOf(req));
-  const kid = (await one("select kid_age from users where id=$1", [u.id]))?.kid_age;
+  const kid = u ? (await one("select kid_age from users where id=$1", [u.id]))?.kid_age : null;
   const agesOf = (e: any): string[] => {
     const set = Array.isArray(e.ages) ? e.ages.filter(isAge) : null;
     return set ?? guessAges([e.title, e.about, ...(e.tracks || e.preview || []).slice(0, 12).map((t: any) => t.title), ...(e.links || [])].join(" ").replace(/%[0-9a-f]{2}/gi, (m: string) => { try { return decodeURIComponent(m); } catch { return m; } }));
@@ -54,10 +72,11 @@ export async function GET(req: Request) {
       id: e.id, title: e.title, about: e.about, adds: e.adds, likes: e.likes, liked: liked.has(e.id), updated_at: e.updated_at, mine: !!u && e.owner === u.id,
       kind: e.tracks?.length || (e.hasStored && !e.links?.length) ? "ready" : "links",
       youtube: (e.tracks || []).some((t) => t.kind === "youtube") || (e.links || []).some((l) => /youtu/.test(l)),
-      hidden: e.hidden, pending: e.hidden && e.hiddenBy === REVIEW && (admin || e.owner === u.id), canShow: e.hidden && e.hiddenBy === "hide" && (admin || e.owner === u.id), links: admin ? e.links || [] : undefined,
+      hidden: e.hidden, pending: e.hidden && e.hiddenBy === REVIEW && (admin || (!!u && e.owner === u.id)), canShow: e.hidden && e.hiddenBy === "hide" && (admin || (!!u && e.owner === u.id)), links: admin ? e.links || [] : undefined,
       ages: agesOf(e), agesSet: Array.isArray((e as any).ages), tags: tagsOf(e), tagsSet: Array.isArray((e as any).tags), original: !!e.original, pick: !!e.pick, fresh: fresh.has(e.id), reports: admin ? e.reports || 0 : undefined,
       // a podcast card made of links has no tracks of its own: its preview is the feed's first episode
-      preview: hasPreview(e),
+      preview: !!u && hasPreview(e),
+      creator: creatorOf(e),
       tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
     })),
