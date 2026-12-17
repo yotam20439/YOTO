@@ -1,4 +1,4 @@
-// Tiny database layer: Neon Postgres in production, PGlite (in-process) for local testing.
+// Tiny database layer: Neon Postgres (Vercel), ordinary Postgres (Railway), PGlite (in-process) for local testing.
 // Set DATABASE_URL (Vercel's Neon integration does this). "pglite:<dir>" uses PGlite.
 type Row = Record<string, any>;
 type Query = (text: string, params?: any[]) => Promise<Row[]>;
@@ -18,10 +18,18 @@ async function getQuery(): Promise<Query> {
     const g = globalThis as any; // one shared local DB per process (pages and API routes are separate bundles)
     const db = (g.__pglite ??= new PGlite(url.slice("pglite:".length) || undefined));
     queryFn = async (text, params = []) => (await db.query(text, params)).rows as Row[];
-  } else {
+  } else if (/\.neon\.tech(?::\d+)?\//.test(url)) {
     const { neon } = await import("@neondatabase/serverless");
     const sql = neon(url);
     queryFn = async (text, params = []) => (await sql.query(text, params)) as Row[];
+  } else {
+    // any other Postgres (Railway's own database): a small pool of ordinary connections on this long-lived server
+    const { Pool } = (await import("pg")).default as typeof import("pg");
+    const g = globalThis as any; // one pool per process (pages and API routes are separate bundles)
+    const internal = /\.railway\.internal(?::\d+)?\//.test(url) || /sslmode=disable/.test(url);
+    const pool: import("pg").Pool = (g.__pgpool ??= new Pool({ connectionString: url, max: 8, idleTimeoutMillis: 30_000,
+      ssl: internal ? undefined : { rejectUnauthorized: false } }));
+    queryFn = async (text, params = []) => (await pool.query(text, params)).rows as Row[];
   }
   return queryFn;
 }
