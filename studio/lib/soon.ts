@@ -5,13 +5,15 @@
  * served by proxy.ts, so it needs nothing else from the site.
  */
 
-/** The pictures are drawn by scripts/soon-art.mjs into public/soon/ (320x236, isometric pixel art); this lays them out
- *  and moves them: the hook cables shorten and the cards rise, the excavator digs, the truck drives along the road. */
-const img = (n: string, cls = "") => `<image href="/soon/${n}.png" x="0" y="0" width="320" height="236" class="${cls}"/>`;
+/** The pictures are drawn by scripts/player-art.mjs into public/soon/player-*.png (320x236, isometric pixel art): a card
+ *  player that is almost finished. Its last panel comes down on a hook, a hammer taps the top, a wrench turns a knob
+ *  and a screwdriver works on the speaker. Frames that swap are separate images, shown in turn. */
+const img = (n: string, cls = "") => `<image href="/soon/player-${n}.png" x="0" y="0" width="320" height="236" class="${cls}"/>`;
 function scene(): string {
-  return `<svg class="site" viewBox="0 0 320 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="אתר בנייה בפיקסלים: שלושה מנופים צהובים, אחד מרים כרטיס יוטו, בניין בבנייה, משטחים של כרטיסי יוטו, מחפר חופר, משאית נוסעת בכביש ופועלים עם פטישי אוויר">`
-    + img("base") + img("truck", "truck") + img("dig0", "dig d0") + img("dig1", "dig d1") + img("dig2", "dig d2") + img("workers", "workers")
-    + `<rect class="cable hoist1c" x="132" y="74" width="1" height="48" fill="#181425"/><rect class="cable hoist3c" x="228" y="90" width="1" height="28" fill="#181425"/><rect class="cable hoist2c" x="248" y="52" width="1" height="36" fill="#181425"/>` + img("hoist1", "load hoist1") + img("hoist3", "load hoist3") + img("hoist2", "load hoist2") + `</svg>`;
+  return `<svg class="site" viewBox="0 0 320 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="נגן כרטיסים בפיקסלים כמעט גמור: הלוח האחרון יורד על וו, פטיש דופק על הגג, מפתח ברגים מסובב כפתור ומברג עובד על הרמקול">`
+    + img("base") + `<rect class="cable" x="180" y="0" width="1" height="72" fill="#181425"/>` + img("panel", "panel")
+    + img("hammer0", "fr h0") + img("hammer1", "fr h1") + img("wrench0", "fr w0") + img("wrench1", "fr w1") + img("wrench2", "fr w2")
+    + img("screw0", "fr s0") + img("screw1", "fr s1") + `</svg>`;
 }
 
 /** When the site opens here (tonight's move, 21:00 Israel); SOON_OPEN_AT on the service can move it. */
@@ -37,33 +39,22 @@ svg.site{display:block;width:100%;height:auto;image-rendering:pixelated}
 .sign{display:inline-flex;gap:8px;align-items:center;background:#fadc3c;border:3px solid #181425;border-radius:10px;padding:6px 14px;font-weight:800;box-shadow:4px 4px 0 #181425;transform:rotate(-2deg)}
 /* the building site moves in small pixel steps */
 svg.site image{image-rendering:pixelated;image-rendering:crisp-edges}
-.cable{transform-box:fill-box;transform-origin:top}
-.hoist1c{animation:hoist1c 7s steps(29) infinite alternate}@keyframes hoist1c{from{transform:scaleY(1)}to{transform:scaleY(0.396)}}
-.load.hoist1{animation:hoist1l 7s steps(29) infinite alternate}@keyframes hoist1l{from{transform:translateY(0)}to{transform:translateY(-29px)}}
-.hoist3c{animation:hoist3c 5s steps(14) infinite alternate}@keyframes hoist3c{from{transform:scaleY(1)}to{transform:scaleY(0.500)}}
-.load.hoist3{animation:hoist3l 5s steps(14) infinite alternate}@keyframes hoist3l{from{transform:translateY(0)}to{transform:translateY(-14px)}}
-.hoist2c{animation:hoist2c 6s steps(20) infinite alternate}@keyframes hoist2c{from{transform:scaleY(1)}to{transform:scaleY(0.444)}}
-.load.hoist2{animation:hoist2l 6s steps(20) infinite alternate}@keyframes hoist2l{from{transform:translateY(0)}to{transform:translateY(-20px)}}
-.truck{animation:truck 11s steps(42) infinite alternate}@keyframes truck{from{transform:translate(0,0)}to{transform:translate(-84px,42px)}}
-.dig{opacity:0;animation:dig 1.8s steps(1) infinite}.d1{animation-delay:-1.2s}.d2{animation-delay:-.6s}
-@keyframes dig{0%{opacity:1}33.4%{opacity:0}100%{opacity:0}}
-.workers{animation:jack .18s steps(2) infinite}@keyframes jack{50%{transform:translateY(-1px)}}
-.count{display:flex;justify-content:center;gap:12px;margin:4px 0 20px;direction:ltr}
-.cell{background:#fff;border:3px solid #181425;border-radius:12px;box-shadow:4px 4px 0 #181425;padding:8px 10px 6px;min-width:78px}
-.cell b{display:block;font-size:clamp(30px,7vw,46px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.cell span{display:block;font-size:14px;color:#6f6680;margin-top:4px}
-.cell:nth-child(1){background:#ffd6e0}.cell:nth-child(3){background:#d8f3e8}.cell:nth-child(5){background:#dbe8ff}
-.colon{font-size:38px;font-weight:800;align-self:center;color:#181425}
-.when{font-weight:700;margin:0 0 8px;font-size:18px}
-.now{display:none;font-size:clamp(20px,4.6vw,28px);font-weight:800;margin:4px 0 20px}
-body.open .count,body.open .when,body.open .wait{display:none}body.open .now{display:block}body:not(.open) .after{display:none}
+.cable{transform-box:fill-box;transform-origin:top;animation:cable 4s steps(16) infinite alternate}@keyframes cable{from{transform:scaleY(1)}to{transform:scaleY(1.222)}}
+.panel{animation:panel 4s steps(16) infinite alternate}@keyframes panel{from{transform:translateY(0)}to{transform:translateY(16px)}}
+.fr{opacity:0}
+.h0,.h1{animation:two .7s steps(1) infinite}.h1{animation-delay:-.35s}
+.s0,.s1{animation:two .4s steps(1) infinite}.s1{animation-delay:-.2s}
+@keyframes two{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.w0,.w1,.w2{animation:three 1.5s steps(1) infinite}.w1{animation-delay:-1s}.w2{animation-delay:-.5s}
+@keyframes three{0%{opacity:1}33.4%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fr.h1,.fr.w0,.fr.s0{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div class="tape" aria-hidden="true"></div>
 <main>
 <span class="sign">🚧 בעבודה</span>
 <h1>בונים ל-Yoto Studio בית חדש</h1>
-<p class="sub">הכרטיסים מחכים בערימה, המנופים כבר מרימים. בקרוב ממש האתר יעבור לכאן, לכתובת החדשה שלו.</p>
+<p class="sub">הנגן כמעט מוכן: הכלים מהדקים את הברגים האחרונים והכרטיסים כבר מחכים. בקרוב ממש האתר עובר לכאן, לכתובת החדשה שלו.</p>
 <p class="when">פותחים כאן הערב ב-21:00</p>
 <div class="count" id="count" data-at="${OPEN_AT}" aria-live="off"><div class="cell"><b id="h">--</b><span>שעות</span></div><div class="colon">:</div><div class="cell"><b id="m">--</b><span>דקות</span></div><div class="colon">:</div><div class="cell"><b id="s">--</b><span>שניות</span></div></div>
 <p class="now">🎉 פותחים בכל רגע! הדף יתרענן לבד.</p>
