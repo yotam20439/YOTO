@@ -12,18 +12,19 @@ import { one } from "@/lib/db";
 import { hideHebrew, isHebrewContent } from "@/lib/region";
 import { partnerForTitle } from "@/lib/partners";
 
-/** Where a card's audio comes from, for "from:" on the card: the creator we work with, or the sites its tracks and links point to. */
+/** Where a card's audio comes from, for "from:" on the card: the creator we work with, or the site its tracks and links come from. */
+// podcast hosts, analytics redirects and storage name nobody: they aren't where the content is from
+const NOT_A_SOURCE = /(^|\.)(megaphone\.fm|art19\.com|libsyn\.com|podtrac\.com|pdst\.fm|chtbl\.com|chrt\.fm|podscribe\.com|anchor\.fm|spotify\.com|buzzsprout\.com|simplecast\.com|omny\.fm|omnycontent\.com|acast\.com|podbean\.com|transistor\.fm|captivate\.fm|soundcloud\.com|sndcdn\.com|cloudfront\.net|amazonaws\.com|r2\.dev|r2\.cloudflarestorage\.com|vercel-storage\.com|vercel\.app|yotoplay\.com|yoto\.io|myostudio\.net|googleusercontent\.com|youtube\.com|youtu\.be|archive\.org|feedburner\.com|rss\.com|podcasts\.apple\.com)$/;
+const baseDomain = (h: string) => { const p = h.split("."); return p.length > 2 && /^(co|org|ac|gov|net)$/.test(p[p.length - 2]) ? p.slice(-3).join(".") : p.slice(-2).join("."); };
 function creatorOf(e: any): { name: string; partner?: string } | null {
   const p = partnerForTitle(e.title);
   if (p) return { name: p.name, partner: p.slug };
   const hosts = new Set<string>();
   for (const u of [...(e.links || []), ...(e.tracks || []).map((t: any) => t.url).filter(Boolean)]) {
-    try {
-      const h = new URL(String(u)).hostname.replace(/^www\./, "");
-      // our own storage and Yoto's are not where the content comes from
-      if (/r2\.|cloudflarestorage|blob\.vercel|vercel-storage|yotoplay|yoto\.io|myostudio|stud-yo/.test(h)) continue;
-      hosts.add(h);
-    } catch {}
+    let h = "";
+    try { h = new URL(String(u)).hostname.toLowerCase(); } catch {}
+    if (!h || !h.includes(".") || NOT_A_SOURCE.test(h)) continue;
+    hosts.add(baseDomain(h));
     if (hosts.size >= 2) break;
   }
   return hosts.size ? { name: [...hosts].join(" · ") } : null;

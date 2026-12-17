@@ -8,6 +8,7 @@ import Ico from "@/components/Ico";
 import { MoveCard } from "@/components/MoveNotice";
 
 export const dynamic = "force-dynamic";
+const js = (v: any) => { try { return typeof v === "string" ? JSON.parse(v) : v; } catch { return null; } };
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const raw = (await searchParams).next || "";
@@ -16,7 +17,10 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   // a real count of cards made here, shown once there are enough to mean something
   const made = Number((await one("select count(*)::int as n from cards where status='done'").catch(() => null))?.n || 0);
   // a taste of the library, open to everyone: the cards families add most
-  const shelf = ((await q("select id, title, updated_at from library where not hidden order by pick desc, adds desc, likes desc limit 8").catch(() => [])) as any[]);
+  const { hideHebrew, isHebrewContent } = await import("@/lib/region");
+  const abroad = await hideHebrew().catch(() => false);
+  const shelf = ((await q("select id, title, about, tracks, preview, links, updated_at from library where not hidden order by pick desc, adds desc, likes desc limit 40").catch(() => [])) as any[])
+    .filter((e) => !abroad || !isHebrewContent({ title: e.title, tracks: js(e.tracks), preview: js(e.preview) })).slice(0, 8);
   return (
     <>
       <Top />
