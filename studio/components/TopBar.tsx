@@ -69,7 +69,7 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
               {item("/new", "➕ כרטיס חדש")}
               {item("/library", "📚 ספרייה")}
               {item("/guide/podcast-to-yoto", "📖 מדריך")}
-              {ABOUT && item("/about", "🙋 מי אני ולמה בניתי")}
+              {ABOUT && item("/about", "🙋 מי אני")}
               {admin && item("/admin", "🔒 אדמין")}
               {item("/account", "👤 החשבון שלי")}
               {support && <a className="menuitem" role="menuitem" href="/support"><Ico n="heart" />תמיכה באתר</a>}
