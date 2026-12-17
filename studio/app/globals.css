@@ -893,4 +893,4 @@ label.chk input { width: auto; }
 /* who I am */
 .aboutbox { text-align: start; line-height: 1.8; }
 .aboutbox h1 { text-align: center; }
-.aboutme { display: block; margin: 0 auto 8px; width: 160px; height: 160px; image-rendering: pixelated; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 5px 5px 0 var(--ink); background: #fff1dc; }
+.aboutme { display: block; margin: 0 auto 8px; width: 64px; height: 64px; image-rendering: pixelated; border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); background: #fff1dc; }

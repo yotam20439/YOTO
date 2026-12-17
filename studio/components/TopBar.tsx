@@ -8,7 +8,7 @@ import Ico, { IcoText } from "./Ico";
 import { NotifyMenuItem } from "./AppBits";
 
 /** The "who I am and why I built it" page: its link shows once the page is published. */
-const ABOUT = false;
+const ABOUT = true;
 type Lvl = { name: string; icon: string; pct: number; next: { name: string; left: number } | null; stars?: number };
 export default function TopBar({ name, seed, admin, level, support }: { name?: string; seed?: string; admin?: boolean; level?: Lvl | null; support?: boolean }) {
   const [open, setOpen] = useState(false);
