@@ -16,7 +16,7 @@ export default function UserNotice({ msgs }: { msgs: Msg[] }) {
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className={`modalbox notice ${m.kind}`}>
-        <h3>{m.kind === "warning" ? <><Ico n="warn" />הודעה חשובה מצוות Yoto Studio</> : <><Ico n="mail" />הודעה מצוות Yoto Studio</>}</h3>
+        <h3>{m.kind === "warning" ? <><Ico n="warn" />הודעה חשובה מצוות Myostudio</> : <><Ico n="mail" />הודעה מצוות Myostudio</>}</h3>
         {m.entry_title && <p className="small muted">לגבי הכרטיס <b translate="no" dir="auto">"{m.entry_title}"</b></p>}
         <p dir="auto" translate="no" style={{ whiteSpace: "pre-wrap" }}>{m.text}</p>
         <div className="row"><button className="btn primary" onClick={ok}>הבנתי</button></div>

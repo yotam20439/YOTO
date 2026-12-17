@@ -21,7 +21,7 @@ export default function SupportAsk({ show }: { show: boolean }) {
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sask-t">
       <div className="modalbox" style={{ width: "min(440px, 100%)", textAlign: "center" }}>
         <h3 id="sask-t" style={{ justifyContent: "center" }}><Ico n="heart" size={30} />כבר יצרתם {n} כרטיסים!</h3>
-        <p style={{ margin: "6px 0 12px" }}>איזה כיף שהאתר עוזר לכם. Yoto Studio חינמי ונשאר חינמי, אבל יש לו עלויות של שרתים, אחסון והקראה. אם בא לכם לעזור לו להמשיך ולגדול, אפשר להעביר כל סכום ב-Bit. <b>לגמרי בהתנדבות.</b></p>
+        <p style={{ margin: "6px 0 12px" }}>איזה כיף שהאתר עוזר לכם. Myostudio חינמי ונשאר חינמי, אבל יש לו עלויות של שרתים, אחסון והקראה. אם בא לכם לעזור לו להמשיך ולגדול, אפשר להעביר כל סכום ב-Bit. <b>לגמרי בהתנדבות.</b></p>
         <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <SupportButton label="לתמוך ב-Bit" from="ask" onDone={seen} />
           <button className="btn ghost" onClick={seen}>לא עכשיו</button>

@@ -3,7 +3,7 @@ import Top from "@/components/Top";
 import Guide from "@/components/Guide";
 
 export const metadata: Metadata = {
-  title: "איך הופכים פודקאסט לכרטיס Yoto (MYO) – Yoto Studio",
+  title: "איך הופכים פודקאסט לכרטיס Yoto (MYO) – Myostudio",
   description: "מדריך קצר: מדביקים קישור לפודקאסט מספוטיפיי, אפל פודקאסטים או RSS, והוא נהיה כרטיס Make Your Own בנגן ה-Yoto. בחינם.",
   alternates: { canonical: "/guide/podcast-to-yoto", languages: { en: "/en/guide/podcast-to-yoto", he: "/guide/podcast-to-yoto" } },
 };

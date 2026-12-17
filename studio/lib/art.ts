@@ -384,7 +384,7 @@ export async function ogPng(title: string, coverB64: string | null, line2 = "×›×
   <g font-family="Rubik" font-weight="800" text-anchor="middle" direction="rtl">${text}
     <text x="766" y="445" font-size="34" fill="#6b6280">${esc(line2)}</text>
     <rect x="596" y="500" width="340" height="76" rx="38" fill="#ff5c8a" stroke="#2b2140" stroke-width="5"/>
-    <text x="766" y="551" font-size="36" fill="#fff" direction="ltr">Yoto Studio</text>
+    <text x="766" y="551" font-size="36" fill="#fff" direction="ltr">Myostudio</text>
   </g></svg>`;
   const { Resvg } = await import("@resvg/resvg-js");
   const r = new Resvg(svg, { font: { fontFiles: [await fontFile()], loadSystemFonts: false, defaultFontFamily: "Rubik" } });

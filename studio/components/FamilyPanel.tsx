@@ -38,7 +38,7 @@ export default function FamilyPanel() {
   }
   if (!d) return null;
   const f = d.family;
-  const text = `הצטרפו לחשבון המשפחתי שלנו ב-Yoto Studio, וכל כרטיס שתיצרו יעלה ישר לנגן ה-Yoto שלנו: ${link}`;
+  const text = `הצטרפו לחשבון המשפחתי שלנו ב-Myostudio, וכל כרטיס שתיצרו יעלה ישר לנגן ה-Yoto שלנו: ${link}`;
   return (
     <div className="panel" id="family" ref={box}>
       <h3><Ico n="grandma" />חשבון משפחתי</h3>

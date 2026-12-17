@@ -1,7 +1,7 @@
 import { one } from "@/lib/db";
 
 /**
- * /.well-known/assetlinks.json (through proxy.ts): tells Android that the Yoto Studio app may show this site full
+ * /.well-known/assetlinks.json (through proxy.ts): tells Android that the Myostudio app may show this site full
  * screen, without the address bar. It lists the SHA-256 fingerprints of the app's signing certificates: the upload key's,
  * and Google Play's app signing key's once the app is in Play. They're kept in settings 'android_sha256' (comma-separated),
  * so a new one can be added without a new version of the site. These fingerprints are public by design.

@@ -5,7 +5,7 @@ import { q } from "@/lib/db";
 
 export const revalidate = 1800;
 export const metadata: Metadata = {
-  title: "כרטיסי Yoto מוכנים: פודקאסטים, שירים וסיפורים לילדים – Yoto Studio",
+  title: "כרטיסי Yoto מוכנים: פודקאסטים, שירים וסיפורים לילדים – Myostudio",
   description: "ספרייה של כרטיסי Yoto מוכנים, בעברית ובאנגלית: פודקאסטים, סיפורים ושירים לילדים. מוסיפים לנגן בלחיצה, בחינם.",
   alternates: { canonical: "/explore" },
 };

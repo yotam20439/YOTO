@@ -8,7 +8,7 @@ import AccountView from "@/components/AccountView";
 import LevelPanel from "@/components/LevelPanel";
 import { userLevel } from "@/lib/levels";
 
-export const metadata = { title: "החשבון שלי – Yoto Studio" };
+export const metadata = { title: "החשבון שלי – Myostudio" };
 
 export default async function Account() {
   const u = await currentUser().catch(() => null);

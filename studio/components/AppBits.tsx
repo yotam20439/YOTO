@@ -21,7 +21,7 @@ function b64ToBytes(s: string) {
 
 /** Where to unblock notifications, in words for this device. */
 function blockedHelp() {
-  if (isIOS()) return "ההתראות חסומות. באייפון: הגדרות ← התראות ← Yoto Studio ← לאפשר. אם האפליקציה נשמרה לפני שהכתובת התחלפה, מוחקים אותה ממסך הבית ושומרים מחדש מ-" + location.host + ".";
+  if (isIOS()) return "ההתראות חסומות. באייפון: הגדרות ← התראות ← Myostudio ← לאפשר. אם האפליקציה נשמרה לפני שהכתובת התחלפה, מוחקים אותה ממסך הבית ושומרים מחדש מ-" + location.host + ".";
   if (/android/i.test(navigator.userAgent)) return "ההתראות חסומות. באנדרואיד: לוחצים על המנעול ליד הכתובת (או בהגדרות האפליקציה) ← הרשאות ← התראות ← לאפשר.";
   return "ההתראות חסומות בדפדפן. לוחצים על המנעול ליד הכתובת ← התראות ← לאפשר, ומרעננים.";
 }
@@ -148,7 +148,7 @@ export function InstallBanner() {
       <div className="install" role="button" tabIndex={0} onClick={go} onKeyDown={(e) => e.key === "Enter" && go()} style={{ cursor: "pointer" }}>
         <img src="/icon-192.png" alt="" />
         <div>
-          <b><Ico n="phone" />Yoto Studio כאפליקציה</b>
+          <b><Ico n="phone" />Myostudio כאפליקציה</b>
           <span className="small muted">{ios ? "לחצו כאן ונראה לכם איך מוסיפים למסך הבית. ככה גם מקבלים התראות." : "לחצו כאן להתקנה: אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
         </div>
         <span className="btn primary sm">{ios ? "איך?" : "להתקין"}</span>
@@ -163,7 +163,7 @@ export function InstallBanner() {
               <li>גוללים ובוחרים <b>"הוספה למסך הבית"</b></li>
               <li>לוחצים <b>"הוסף"</b>, וזהו</li>
             </ol>
-            <p className="small muted">אחר כך פותחים את Yoto Studio מהאייקון במסך הבית.</p>
+            <p className="small muted">אחר כך פותחים את Myostudio מהאייקון במסך הבית.</p>
             <button className="btn ghost sm">הבנתי</button>
           </div>
           <div className="a2hsarrow" aria-hidden="true"><Ico n="up" size={56} /></div>

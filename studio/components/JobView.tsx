@@ -433,7 +433,7 @@ function TellFriend() {
   const url = `${typeof location !== "undefined" ? location.origin : ""}/?from=friend`;
   const text = `גיליתי אתר שהופך פודקאסטים, שירים וסיפורים לכרטיסי Yoto, בחינם 🎧 ${url}`;
   const share = async () => {
-    try { if (navigator.share) { await navigator.share({ title: "Yoto Studio", text: text.replace(` ${url}`, ""), url }); return; } } catch { return; }
+    try { if (navigator.share) { await navigator.share({ title: "Myostudio", text: text.replace(` ${url}`, ""), url }); return; } } catch { return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
   return (

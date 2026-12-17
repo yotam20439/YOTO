@@ -6,7 +6,7 @@ export const PW_MIN = 6;
 const COMMON = new Set(("123456 1234567 12345678 123456789 1234567890 654321 111111 000000 123123 121212 112233 123321 112233 666666 " +
   "222222 333333 444444 555555 777777 888888 999999 159753 147258 147258369 0123456 qwerty qwerty123 qwertyuiop asdfgh asdfghjkl zxcvbn " +
   "password password1 password123 passw0rd abc123 abcdef abcd1234 a12345 aa123456 1q2w3e 1q2w3e4r iloveyou admin admin123 welcome " +
-  "letmein monkey dragon sunshine princess football baseball shalom shalom1 israel israel1 yoto yoto123 yotostudio studio " +
+  "letmein monkey dragon sunshine princess football baseball shalom shalom1 israel israel1 yoto yoto123 yotostudio myostudio studio " +
   "/'קראט 123qwe qwe123 1qaz2wsx zaq12wsx michael daniel").split(" "));
 /** Why this password is too easy to guess, or null when it's fine. Same rules in the browser (as you type) and on the server. */
 export function weakPassword(pw: string): string | null {

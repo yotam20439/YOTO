@@ -109,7 +109,7 @@ export async function deliver(id: string, originalId: string, origin: string) {
   const jobId = newId("j_");
   await q("insert into jobs(id,user_id,title,status) values($1,$2,$3,'processing')", [jobId, r.user_id, o.title]);
   const sid = newId("s_");
-  await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `personal:${id}`, "כרטיס אישי מ-Yoto Studio"]);
+  await q("insert into sources(id,job_id,url,kind,status,label) values($1,$2,$3,'online','ready',$4)", [sid, jobId, `personal:${id}`, "כרטיס אישי מ-Myostudio"]);
   for (const [i, t] of tracks.entries()) {
     await q(`insert into items(id,job_id,source_id,pos,card_idx,title,url,kind,duration,included,status,icon) values($1,$2,$3,$4,0,$5,$6,'online',$7,true,'pending',$8)`,
       [newId("i_"), jobId, sid, i + 1, t.title, audioUrl(origin, id, i), t.duration, t.icon || null]);

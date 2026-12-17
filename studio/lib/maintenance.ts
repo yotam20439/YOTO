@@ -31,11 +31,11 @@ const hatSvg = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16
   HAT_RADIO.flatMap((row, y) => [...row].map((c, x) => (COL[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${COL[c]}"/>` : ""))).join("")}</svg>`;
 
 export const MAINTENANCE_HTML = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Yoto Studio – בתחזוקה</title>
+<meta name="robots" content="noindex"><title>Myostudio – בתחזוקה</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#fff7ec;color:#2b2b2b}
 main{max-width:420px;padding:32px 24px;text-align:center}h1{font-size:1.6rem;margin:0 0 12px}p{line-height:1.6;margin:0 0 10px}.s{color:#777;font-size:.9rem}a{color:#999;font-size:.8rem}</style></head>
 <body><main><div>${hatSvg()}</div><h1>האתר בתחזוקה</h1>
 <p>אנחנו עושים כמה שינויים, ונחזור בקרוב.</p>
 <p class="s">הכרטיסים שכבר בנגן ממשיכים לעבוד כרגיל.</p>
-<p class="s" dir="ltr" lang="en">Yoto Studio is down for maintenance. Cards already on your player keep working.</p>
+<p class="s" dir="ltr" lang="en">Myostudio is down for maintenance. Cards already on your player keep working.</p>
 <p style="margin-top:28px"><a href="/?login=1">כניסת מנהל</a></p></main></body></html>`;

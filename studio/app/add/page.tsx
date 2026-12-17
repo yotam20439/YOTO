@@ -15,8 +15,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const url = clean((await searchParams).url);
   const t = url ? await titleOf(url).catch(() => "") : "";
   const title = t ? `${t} ב-Yoto: מוסיפים בלחיצה` : "מוסיפים ל-Yoto בלחיצה";
-  return { title: `${title} – Yoto Studio`, description: "הופכים את התוכן לכרטיס Yoto בחינם: מדביקים, והכרטיס בנגן תוך דקות.", robots: { index: false },
-    openGraph: { title: `🎧 ${title}`, description: "כרטיס Yoto בחינם, בלחיצה. פרקים חדשים מתעדכנים בכרטיס לבד.", siteName: "Yoto Studio", images: [{ url: "/og.png" }] } };
+  return { title: `${title} – Myostudio`, description: "הופכים את התוכן לכרטיס Yoto בחינם: מדביקים, והכרטיס בנגן תוך דקות.", robots: { index: false },
+    openGraph: { title: `🎧 ${title}`, description: "כרטיס Yoto בחינם, בלחיצה. פרקים חדשים מתעדכנים בכרטיס לבד.", siteName: "Myostudio", images: [{ url: "/og.png" }] } };
 }
 
 /** A creator's "add to Yoto" link: signed in, it opens a new card with the link filled in; otherwise, a short welcome and sign-up. */
@@ -33,7 +33,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       <div className="wrap" style={{ maxWidth: 620 }}>
         <div className="panel" style={{ textAlign: "center" }}>
           <h1><Ico n="headphones" size={36} />{t ? <>מוסיפים את <b>{t}</b> ל-Yoto</> : "מוסיפים ל-Yoto בלחיצה"}</h1>
-          <p>Yoto Studio הופך פודקאסטים, שירים וסיפורים לכרטיסי Yoto, <b>בחינם</b>. נרשמים, מחברים את חשבון ה-Yoto, והכרטיס מוכן תוך כמה דקות, עם אייקונים וכריכה.</p>
+          <p>Myostudio הופך פודקאסטים, שירים וסיפורים לכרטיסי Yoto, <b>בחינם</b>. נרשמים, מחברים את חשבון ה-Yoto, והכרטיס מוכן תוך כמה דקות, עם אייקונים וכריכה.</p>
           <p className="muted small">פרקים חדשים? הכרטיס מתעדכן לבד.</p>
         </div>
         <Auth next={next} start="signup" />

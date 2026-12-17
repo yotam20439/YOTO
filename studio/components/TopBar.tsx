@@ -38,7 +38,7 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
     <div className="top">
       <div className="topstart">
       {showBack && <button className="backbtn" onClick={goBack} aria-label="חזרה" title="חזרה"><span className="arr">→</span><span className="bt">חזרה</span></button>}
-      <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Yoto <b>Studio</b></span></a>
+      <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Myo<b>studio</b></span></a>
       </div>
       {!name && <button className="langbtn" translate="no" onClick={() => switchLang(other)} aria-label={other === "en" ? "English" : "עברית"}>{other === "en" ? "EN" : "עב"}</button>}
       {name && (

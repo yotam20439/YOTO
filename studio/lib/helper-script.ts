@@ -32,7 +32,7 @@ function Api($method, $path, $body) {
 
 Clear-Host
 Write-Host ''
-Write-Host '  Yoto Studio - YouTube helper' -ForegroundColor Yellow
+Write-Host '  Myostudio - YouTube helper' -ForegroundColor Yellow
 Write-Host '  Keep this window open while the website shows YouTube tracks in progress.' -ForegroundColor Yellow
 Write-Host '  It keeps the computer awake by itself. Close it any time; nothing is lost.' -ForegroundColor Yellow
 Write-Host ''
@@ -107,7 +107,7 @@ while ($true) {
 export function helperCmd(server: string, key: string): string {
   const head = [
     "@echo off",
-    "title Yoto Studio Helper",
+    "title Myostudio Helper",
     `powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0'); $i=$s.IndexOf('#'+'PSBEGIN'); Invoke-Expression $s.Substring($i)"`,
     "echo.",
     "pause",

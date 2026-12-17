@@ -6,7 +6,7 @@ import { pageLang } from "@/lib/lang";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "ליוצרי פודקאסטים ותוכן לילדים – Yoto Studio",
+  title: "ליוצרי פודקאסטים ותוכן לילדים – Myostudio",
   description: "קישור אחד שהמאזינים שלכם לוחצים עליו, והתוכן שלכם נכנס לנגן ה-Yoto שלהם. בחינם, ופרקים חדשים מתעדכנים לבד.",
   openGraph: { title: "🎧 התוכן שלכם, בנגן ה-Yoto של המאזינים", description: "קישור אחד, והפודקאסט שלכם הוא כרטיס Yoto. בחינם.", images: [{ url: "/og.png", width: 1200, height: 630 }] },
 };

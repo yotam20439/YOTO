@@ -21,7 +21,7 @@ const OPEN_AT = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(process.env.SOON_OPEN_AT || ""
 
 export const SOON_HTML = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Yoto Studio · בונים בית חדש</title>
+<title>Myostudio · בונים בית חדש</title>
 <link rel="icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
@@ -62,7 +62,7 @@ body.open .count,body.open .when,body.open .wait{display:none}body.open .now{dis
 <div class="tape" aria-hidden="true"></div>
 <main>
 <span class="sign">🚧 בעבודה</span>
-<h1>בונים ל-Yoto Studio בית חדש</h1>
+<h1>בונים ל-Myostudio בית חדש</h1>
 <p class="sub">הנגן כמעט מוכן: הכלים מהדקים את הברגים האחרונים והכרטיסים כבר מחכים. בקרוב ממש האתר עובר לכאן, לכתובת החדשה שלו.</p>
 <p class="when">פותחים כאן הערב ב-21:00</p>
 <div class="count" id="count" data-at="${OPEN_AT}" aria-live="off"><div class="cell"><b id="h">--</b><span>שעות</span></div><div class="colon">:</div><div class="cell"><b id="m">--</b><span>דקות</span></div><div class="colon">:</div><div class="cell"><b id="s">--</b><span>שניות</span></div></div>

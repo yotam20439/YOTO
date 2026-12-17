@@ -5,7 +5,7 @@ import Top from "@/components/Top";
 import StudioView from "@/components/StudioView";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "הפקות מקור – Yoto Studio", robots: { index: false, follow: false } };
+export const metadata = { title: "הפקות מקור – Myostudio", robots: { index: false, follow: false } };
 
 export default async function Studio() {
   const u = await currentUser();

@@ -31,7 +31,7 @@ export async function messageUser(adminId: string, userId: string, text: string,
   if (!u) throw new Error("המשתמש לא נמצא");
   const e = entryId ? await one("select title from library where id=$1", [entryId]) : null;
   await q("insert into user_msgs(user_id, kind, text, entry_id, entry_title) values($1,$2,$3,$4,$5)", [userId, kind, text, entryId || null, e?.title || null]);
-  await notify(userId, { title: kind === "warning" ? "⚠️ הודעה חשובה מ-Yoto Studio" : "✉️ הודעה מ-Yoto Studio", body: text.slice(0, 160), url: "/home", tag: "admin-msg" }).catch(() => 0);
+  await notify(userId, { title: kind === "warning" ? "⚠️ הודעה חשובה מ-Myostudio" : "✉️ הודעה מ-Myostudio", body: text.slice(0, 160), url: "/home", tag: "admin-msg" }).catch(() => 0);
   await track(kind === "warning" ? "user_warned" : "user_messaged", { userId: adminId, meta: { user: userId, entry: entryId || undefined } });
 }
 

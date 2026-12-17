@@ -7,7 +7,7 @@ import { currentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/track";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "כרטיס אישי – Yoto Studio", description: "סיפור שנכתב במיוחד בשביל הילד/ה שלכם, עם השם שלו/ה, ישר לנגן ה-Yoto. פיילוט." };
+export const metadata: Metadata = { title: "כרטיס אישי – Myostudio", description: "סיפור שנכתב במיוחד בשביל הילד/ה שלכם, עם השם שלו/ה, ישר לנגן ה-Yoto. פיילוט." };
 
 /** The personal-card pilot: what it is, the request form, and my requests. */
 export default async function Personal() {

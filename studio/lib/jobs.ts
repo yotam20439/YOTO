@@ -231,7 +231,7 @@ async function startUpload(userId: string, it: ItemRow) {
       // a file the user uploaded from their device (private storage)
       buf = await (await import("./files")).readAny(it.url.slice(5), "הקובץ שהועלה לא נמצא");
     } else {
-      const src = await safeFetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, signal: AbortSignal.timeout(120_000) });
+      const src = await safeFetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 Myostudio" }, signal: AbortSignal.timeout(120_000) });
       if (!src.ok) throw new Error(`המקור החזיר ${src.status}`);
       const len = Number(src.headers.get("content-length") || 0);
       if (len > yoto.LIMITS.trackBytes) throw new Error("הקובץ גדול מ-100MB, יותר מדי לרצועה אחת");

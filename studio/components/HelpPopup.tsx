@@ -21,7 +21,7 @@ export default function HelpPopup({ trouble, open, onClose }: { trouble: Trouble
     ...(trouble.errors.length ? ["", "השגיאות שהופיעו:", ...trouble.errors.slice(0, 5).map((e) => `• ${e}`)] : []),
     "", "(אפשר להוסיף כאן איזה קישור הדבקתם)",
   ].join("\n");
-  const mail = c?.email ? `mailto:${c.email}?subject=${encodeURIComponent("Yoto Studio – משהו לא עבד")}&body=${encodeURIComponent(body)}` : "";
+  const mail = c?.email ? `mailto:${c.email}?subject=${encodeURIComponent("Myostudio – משהו לא עבד")}&body=${encodeURIComponent(body)}` : "";
   return (
     <div className="modal" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modalbox">

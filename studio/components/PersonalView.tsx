@@ -51,7 +51,7 @@ export default function PersonalView() {
       {!ok && (d.invited ? (
         <div className="panel">
           <h3 style={{ marginTop: 0 }}><Ico n="gift" />נבחרתם! ספרו לנו על הילד/ה</h3>
-          <p className="small" style={{ marginTop: 0 }}>תודה שאתם חלק מהקהילה של Yoto Studio. כמה פרטים, ונכתוב סיפור במיוחד בשבילו/ה.</p>
+          <p className="small" style={{ marginTop: 0 }}>תודה שאתם חלק מהקהילה של Myostudio. כמה פרטים, ונכתוב סיפור במיוחד בשבילו/ה.</p>
           <label className="small">שם הילד/ה (כמו שקוראים לו/ה בבית)<input type="text" value={f.child_name} onChange={set("child_name")} maxLength={40} placeholder="למשל: נועה" /></label>
           <label className="small">גיל
             <select value={f.age} onChange={set("age")} style={{ display: "block", width: "100%", marginTop: 4, padding: "10px 12px", borderRadius: 14, border: "2.5px solid var(--line)", font: "inherit", background: "#fff" }}><option value="">בחירה</option>{d.ages.map((a) => <option key={a} value={a}>{a}</option>)}</select>

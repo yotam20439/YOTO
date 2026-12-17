@@ -5,7 +5,7 @@ import Top from "@/components/Top";
 import MixView from "@/components/MixView";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "מיקס – Yoto Studio", robots: { index: false, follow: false } };
+export const metadata = { title: "מיקס – Myostudio", robots: { index: false, follow: false } };
 
 /** A new card made of tracks picked from my cards. */
 export default async function Mix() {

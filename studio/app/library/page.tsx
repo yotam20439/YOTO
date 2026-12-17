@@ -9,7 +9,7 @@ import { LIVE_PARTNERS as PARTNERS, isNewPartner } from "@/lib/partners";
 import { q } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ספריית כרטיסים מוכנים – Yoto Studio" };
+export const metadata = { title: "ספריית כרטיסים מוכנים – Myostudio" };
 
 export default async function Library() {
   const u = await currentUser().catch(() => null);

@@ -4,7 +4,7 @@ import InviteRecord from "@/components/InviteRecord";
 import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "הקלטת סיפור – Yoto Studio", description: "מקליטים סיפור או שיר לילדים, ישר מהטלפון.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "הקלטת סיפור – Myostudio", description: "מקליטים סיפור או שיר לילדים, ישר מהטלפון.", robots: { index: false, follow: false } };
 
 /** A grandparent's page: no account, just record and send. */
 export default async function RecordPage({ params }: { params: Promise<{ token: string }> }) {

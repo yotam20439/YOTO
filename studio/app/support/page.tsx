@@ -6,7 +6,7 @@ import { donateUrl } from "@/lib/support";
 import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "תמיכה באתר – Yoto Studio", description: "Yoto Studio חינמי. מי שרוצה יכול לעזור לכסות את עלויות האחסון וההפעלה." };
+export const metadata: Metadata = { title: "תמיכה באתר – Myostudio", description: "Myostudio חינמי. מי שרוצה יכול לעזור לכסות את עלויות האחסון וההפעלה." };
 
 /** Why the site asks for (entirely voluntary) support, and the button. */
 export default async function Support() {
@@ -18,7 +18,7 @@ export default async function Support() {
       <div className="wrap" style={{ maxWidth: 620 }}>
         <div className="hero" style={{ paddingTop: 10 }}>
           <h1><Ico n="heart" size={40} />תמיכה באתר</h1>
-          <p className="lead">Yoto Studio חינמי, ונשאר חינמי. אין בו פרסומות, ולא מוכרים לאף אחד את המידע שלכם.</p>
+          <p className="lead">Myostudio חינמי, ונשאר חינמי. אין בו פרסומות, ולא מוכרים לאף אחד את המידע שלכם.</p>
         </div>
         <div className="panel">
           <p>מאחורי האתר יש עלויות שגדלות ככל שיותר משפחות משתמשות בו: שרתים, אחסון של כרטיסי הספרייה, דומיין, והקראה של סיפורים מקוריים.</p>

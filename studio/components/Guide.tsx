@@ -5,12 +5,12 @@ export default function Guide({ en }: { en: boolean }) {
   const T = (he: string, e: string) => (en ? e : he);
   const steps = en ? [
     ["Copy the podcast's link", "From Spotify, Apple Podcasts or the podcast's RSS feed. A single episode works too."],
-    ["Paste it in Yoto Studio", "Sign up free, connect your Yoto account once, and paste the link under \"New card\". Several links make one card."],
+    ["Paste it in Myostudio", "Sign up free, connect your Yoto account once, and paste the link under \"New card\". Several links make one card."],
     ["Pick the episodes", "Choose which episodes go on the card and in what order. Every track gets a pixel icon by itself, and you can change it from hundreds of icons."],
     ["Get the card on the player", "The card is made in your Yoto account with a cover, and you link it to a blank Make Your Own card. Follow the podcast and new episodes are added by themselves."],
   ] : [
     ["מעתיקים את הקישור לפודקאסט", "מספוטיפיי, מאפל פודקאסטים או מפיד ה-RSS של הפודקאסט. גם פרק בודד עובד."],
-    ["מדביקים ב-Yoto Studio", "נרשמים בחינם, מחברים פעם אחת את חשבון ה-Yoto, ומדביקים את הקישור ב\"כרטיס חדש\". כמה קישורים יוצרים כרטיס אחד."],
+    ["מדביקים ב-Myostudio", "נרשמים בחינם, מחברים פעם אחת את חשבון ה-Yoto, ומדביקים את הקישור ב\"כרטיס חדש\". כמה קישורים יוצרים כרטיס אחד."],
     ["בוחרים פרקים", "מחליטים אילו פרקים נכנסים לכרטיס ובאיזה סדר. כל רצועה מקבלת לבד אייקון פיקסלים, ואפשר להחליף אותו מתוך מאות אייקונים."],
     ["הכרטיס בנגן", "הכרטיס נוצר בחשבון ה-Yoto שלכם עם כריכה, ומקשרים אותו לכרטיס MYO ריק. עוקבים אחרי הפודקאסט, ופרקים חדשים נוספים לבד."],
   ];
@@ -32,7 +32,7 @@ export default function Guide({ en }: { en: boolean }) {
         <p><b>{T("כבר יש לי כרטיסים באפליקציה של Yoto", "I already have cards in the Yoto app")}</b> {T("בלחיצה על \"סנכרון מ-Yoto\" הם נכנסים לאתר, ושם משנים שמות, אייקונים וסדר.", "Press \"Sync from Yoto\" and they come into the site, where you change names, icons and order.")}</p>
         <p style={{ marginBottom: 0 }}><b>{T("לא רוצים ליצור בעצמכם?", "Rather not make one yourself?")}</b> <a href="/explore">{T("בספרייה יש כרטיסים מוכנים", "The library has ready cards")}</a>{T(", מוסיפים בלחיצה.", ", added in one tap.")}</p>
       </div>
-      <p className="muted small" style={{ textAlign: "center" }}>{T("Yoto Studio אינו קשור ל-Yoto Limited.", "Yoto Studio isn't connected to Yoto Limited.")}</p>
+      <p className="muted small" style={{ textAlign: "center" }}>{T("Myostudio אינו קשור ל-Yoto Limited.", "Myostudio isn't connected to Yoto Limited.")}</p>
     </div>
   );
 }

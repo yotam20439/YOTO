@@ -74,7 +74,7 @@ function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string)
 async function send(u: any, subject: string, html: string, text: string, unsubUrl: string) {
   const t = await smtp();
   await t.sendMail({
-    from: process.env.EMAIL_FROM || `Yoto Studio <${(process.env.SMTP_URL || "").match(/\/\/([^:]+)/)?.[1]?.replace("%40", "@") || "no-reply@example.com"}>`,
+    from: process.env.EMAIL_FROM || `Myostudio <${(process.env.SMTP_URL || "").match(/\/\/([^:]+)/)?.[1]?.replace("%40", "@") || "no-reply@example.com"}>`,
     to: u.email, subject, html, text,
     headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   });
@@ -94,21 +94,21 @@ async function starterMail(u: any) {
   const he = lang === "he";
   const first = String(u.name || "").split(/\s+/)[0];
   const m: Mail = he ? {
-    hello: `🎉 היי ${first}, ברוכים הבאים לאפליקציית Yoto Studio`,
+    hello: `🎉 היי ${first}, ברוכים הבאים לאפליקציית Myostudio`,
     intro: "נרשמתם וחיברתם את ה-Yoto, ועכשיו אתם במרחק קליק אחד מכרטיס שיצרתם בעצמכם. בלי להוריד קבצים ובלי לעצב: מדביקים קישור לפודקאסט, לשיר או לסיפור שהילדים אוהבים, ואנחנו דואגים לכל השאר: אייקון לכל רצועה, כריכה צבעונית, ופרקים חדשים שנכנסים לכרטיס לבד. הכל בחינם, והכרטיס בנגן תוך כמה דקות.",
     cta: ["ליצור את הכרטיס הראשון שלי", `${base()}/new?from=mail`],
     cardsIntro: "רוצים להתחיל עוד יותר מהר? הנה כרטיסים מוכנים שהורים אחרים כבר הכינו. לוחצים, והם בנגן תוך דקה:",
     cards: await picksFor(lang),
     unsub: "קיבלתם את המייל כי הסכמתם לשמוע מאיתנו מדי פעם. אנחנו מבטיחים לא לשלוח מיילים סתם: רוב העדכונים שלנו נמצאים באתר עצמו.",
   } : {
-    hello: `Hi ${first}, welcome to Yoto Studio! 🎉`,
+    hello: `Hi ${first}, welcome to Myostudio! 🎉`,
     intro: "You signed up and connected your Yoto, and now you're one click away from a card you made yourself. No downloading and no designing: paste a link to a podcast, song or story your kids love, and we do the rest: an icon for every track, a colorful cover, and new episodes added to the card by themselves. All free, and the card is on the player in minutes.",
     cta: ["Make my first card", `${base()}/new?from=mail`],
     cardsIntro: "Want to start even faster? Here are ready cards other parents already made. Tap one, and it's on the player in a minute:",
     cards: await picksFor(lang),
     unsub: "You got this email because you agreed to hear from us now and then. We promise not to send emails for nothing: most of our updates are on the site itself.",
   };
-  return { lang, m, subject: he ? "ברוכים הבאים ל-Yoto Studio: הכרטיס הראשון שלכם במרחק קליק 🎧" : "Welcome to Yoto Studio: your first card is one click away 🎧" };
+  return { lang, m, subject: he ? "ברוכים הבאים ל-Myostudio: הכרטיס הראשון שלכם במרחק קליק 🎧" : "Welcome to Myostudio: your first card is one click away 🎧" };
 }
 
 /** Someone who agreed to emails, connected Yoto a day ago or more and hasn't made a card yet. */
@@ -190,18 +190,18 @@ export async function sendReset(userId: string): Promise<boolean> {
   const name = String(u.name || "").trim();
   const m: Mail = he ? {
     hello: name ? `שלום ${name},` : "שלום,",
-    intro: "ביקשתם לאפס את הסיסמה שלכם ב-Yoto Studio. לוחצים על הכפתור ובוחרים סיסמה חדשה. הקישור פעיל 48 שעות, לשימוש אחד. אם לא ביקשתם, אפשר פשוט להתעלם מהמייל הזה.",
+    intro: "ביקשתם לאפס את הסיסמה שלכם ב-Myostudio. לוחצים על הכפתור ובוחרים סיסמה חדשה. הקישור פעיל 48 שעות, לשימוש אחד. אם לא ביקשתם, אפשר פשוט להתעלם מהמייל הזה.",
     cta: ["לבחירת סיסמה חדשה", link],
     unsub: "קיבלתם את המייל כי ביקשתם לאפס סיסמה באתר.",
   } : {
     hello: name ? `Hi ${name},` : "Hi,",
-    intro: "You asked to reset your Yoto Studio password. Tap the button and choose a new one. The link works for 48 hours, once. If you didn't ask for this, just ignore this email.",
+    intro: "You asked to reset your Myostudio password. Tap the button and choose a new one. The link works for 48 hours, once. If you didn't ask for this, just ignore this email.",
     cta: ["Choose a new password", link],
     unsub: "You got this email because you asked to reset your password on the site.",
   };
   const unsubUrl = await mailLink(u.id, "unsub");
   const { html, text } = render(he ? "he" : "en", m, unsubUrl);
-  await send(u, he ? "איפוס סיסמה ל-Yoto Studio" : "Reset your Yoto Studio password", html, text, unsubUrl);
+  await send(u, he ? "איפוס סיסמה ל-Myostudio" : "Reset your Myostudio password", html, text, unsubUrl);
   return true;
 }
 
@@ -247,7 +247,7 @@ async function sendResetHelp(userId: string): Promise<boolean> {
   const m: Mail = he ? {
     hello: name ? `שלום ${name},` : "שלום,",
     intro: [
-      "ראינו שביקשתם לאפס סיסמה ב-Yoto Studio, אבל עוד לא נבחרה סיסמה חדשה. אולי משהו לא עבד, אז הנה עוד ניסיון:",
+      "ראינו שביקשתם לאפס סיסמה ב-Myostudio, אבל עוד לא נבחרה סיסמה חדשה. אולי משהו לא עבד, אז הנה עוד ניסיון:",
       "• הכפתור כאן למטה הוא קישור חדש, פעיל 48 שעות ולשימוש אחד. הקישור הקודם כבר לא חשוב.",
       "• כדאי לפתוח אותו בדפדפן הרגיל של הטלפון או המחשב (Chrome או Safari), ולא מתוך אפליקציית המייל.",
       "• בסיסמה החדשה צריך לפחות 6 תווים.",
@@ -259,7 +259,7 @@ async function sendResetHelp(userId: string): Promise<boolean> {
   } : {
     hello: name ? `Hi ${name},` : "Hi,",
     intro: [
-      "You asked to reset your Yoto Studio password, but no new password has been chosen yet. In case something went wrong, here's another try:",
+      "You asked to reset your Myostudio password, but no new password has been chosen yet. In case something went wrong, here's another try:",
       "• The button below is a fresh link. It works for 48 hours, once; the earlier link doesn't matter anymore.",
       "• Open it in your regular browser (Chrome or Safari), not inside the email app.",
       "• The new password needs at least 6 characters.",

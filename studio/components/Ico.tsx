@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Yoto Studio's own 12×12 pixel-art icons for buttons (drawn for the site, in the palette of the card icons),
+ * Myostudio's own 12×12 pixel-art icons for buttons (drawn for the site, in the palette of the card icons),
  * in place of emoji. Inline SVG, one path per colour: no image requests, crisp at any size.
  * <Ico n="plus" /> · <IcoText t="📚 מהספרייה" /> for labels that arrive as text · EMOJI_ICON: which emoji each replaces.
  */

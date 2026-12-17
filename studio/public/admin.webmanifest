@@ -1,8 +1,8 @@
 {
   "id": "/admin",
-  "name": "Yoto Studio Admin",
+  "name": "Myostudio Admin",
   "short_name": "Yoto Admin",
-  "description": "פאנל הניהול של Yoto Studio",
+  "description": "פאנל הניהול של Myostudio",
   "lang": "he",
   "dir": "rtl",
   "start_url": "/admin?from=app",

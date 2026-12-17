@@ -3,7 +3,7 @@ import Legal, { Sec } from "@/components/Legal";
 import { pageLang } from "@/lib/lang";
 import { dbWhere, hostWhere } from "@/lib/where";
 
-export const metadata = { title: "מדיניות פרטיות – Yoto Studio" };
+export const metadata = { title: "מדיניות פרטיות – Myostudio" };
 export const dynamic = "force-dynamic";
 const MAIL = process.env.CONTACT_EMAIL || "benshalomyotam@gmail.com";
 const DISCLAIM_HE = "לאתר אין כל קשר לחברות הנזכרות בעמוד הזה, לרבות Yoto Limited, ולסימני המסחר שלהן, והוא אינו פועל מטעמן, בשיתוף איתן או לשם רווח. השם Yoto מופיע רק כדי לתאר עם איזה נגן האתר עובד, והוא סימן מסחר של Yoto Limited.";
@@ -55,7 +55,7 @@ function providers(lang: "he" | "en"): Sec {
 }
 
 const HE = (PROVIDERS_HE: Sec): Sec[] => [
-  { h: "מי אנחנו", p: [`Yoto Studio הוא אתר חינמי שמופעל באופן פרטי ואינו מיועד לשימוש מסחרי כלשהו. הוא עוזר להורים ליצור כרטיסים לנגן Yoto מקישורים וקבצים.`, DISCLAIM_HE, `לכל שאלה בנושא פרטיות: ${MAIL}.`] },
+  { h: "מי אנחנו", p: [`Myostudio הוא אתר חינמי שמופעל באופן פרטי ואינו מיועד לשימוש מסחרי כלשהו. הוא עוזר להורים ליצור כרטיסים לנגן Yoto מקישורים וקבצים.`, DISCLAIM_HE, `לכל שאלה בנושא פרטיות: ${MAIL}.`] },
   { h: "איזה מידע נאסף, ולמה", li: [
     ["פרטי החשבון", "שם, כתובת מייל וסיסמה. הסיסמה לא נשמרת כמות שהיא, אלא כגיבוב מוצפן (scrypt) שאי אפשר לשחזר ממנו את הסיסמה. משמשים לכניסה, לזיהוי ולתמיכה."],
     ["העדפות", "שפת הממשק, וטווח גילים מועדף לתוכן (למשל 3-6), אם בחרתם. בחירת הטווח אינה חובה, ואיננו אוספים את גיל הילד. הטווח משמש רק כדי להציג קודם כרטיסים שמתאימים לו."],
@@ -91,7 +91,7 @@ const HE = (PROVIDERS_HE: Sec): Sec[] => [
 ];
 
 const EN = (PROVIDERS_EN: Sec): Sec[] => [
-  { h: "Who we are", p: [`Yoto Studio is a free website, run privately and not meant for any commercial use. It helps parents make cards for the Yoto player from links and files.`, DISCLAIM_EN, `Privacy questions: ${MAIL}.`] },
+  { h: "Who we are", p: [`Myostudio is a free website, run privately and not meant for any commercial use. It helps parents make cards for the Yoto player from links and files.`, DISCLAIM_EN, `Privacy questions: ${MAIL}.`] },
   { h: "What we collect, and why", li: [
     ["Account details", "Name, email address and password. The password isn't stored as such, only as an encrypted hash (scrypt) that can't be turned back into the password. Used to sign you in, identify you and support you."],
     ["Preferences", "The interface language, and a preferred age range for content (such as 3-6) if you chose one. Choosing a range is optional, and we don't collect a child's age. The range is used only to show matching cards first."],
@@ -129,6 +129,6 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
 export default async function Privacy() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 10 December 2026" intro="This page explains what Yoto Studio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
-    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 10 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Yoto Studio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
+    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 10 December 2026" intro="This page explains what Myostudio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
+    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 10 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Myostudio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
 }

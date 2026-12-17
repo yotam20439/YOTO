@@ -11,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const r = await userReport(id);
   if (!r) return fail("לא נמצא", 404);
-  const body = JSON.stringify({ about: "Yoto Studio – the data we keep about you", summaryText: summaryText(r), ...r }, null, 2);
+  const body = JSON.stringify({ about: "Myostudio – the data we keep about you", summaryText: summaryText(r), ...r }, null, 2);
   return new NextResponse(body, { headers: {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Disposition": `attachment; filename="yoto-studio-data-${id}.json"`,

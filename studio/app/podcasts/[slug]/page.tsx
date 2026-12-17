@@ -31,14 +31,14 @@ async function access(p: Partner | null, preview?: string) {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const p = partnerBySlug((await params).slug);
-  if (!p) return { title: "Yoto Studio" };
-  if (p.draft) return (await access(p, (await searchParams).preview)) ? { title: `${p.name} (תצוגה מקדימה) – Yoto Studio`, robots: { index: false, follow: false } } : { title: "Yoto Studio" };
+  if (!p) return { title: "Myostudio" };
+  if (p.draft) return (await access(p, (await searchParams).preview)) ? { title: `${p.name} (תצוגה מקדימה) – Myostudio`, robots: { index: false, follow: false } } : { title: "Myostudio" };
   const list = await cards(p.matchSql).catch(() => []);
   const desc = p.about[0];
   return {
-    title: `${p.name} – פודקאסט לילדים ב-Yoto Studio`, description: desc,
+    title: `${p.name} – פודקאסט לילדים ב-Myostudio`, description: desc,
     alternates: { canonical: `${base()}/podcasts/${p.slug}` },
-    openGraph: { title: `🎧 ${p.name}`, description: desc, url: `${base()}/podcasts/${p.slug}`, siteName: "Yoto Studio", locale: "he_IL", type: "website",
+    openGraph: { title: `🎧 ${p.name}`, description: desc, url: `${base()}/podcasts/${p.slug}`, siteName: "Myostudio", locale: "he_IL", type: "website",
       images: list[0] ? [{ url: `${base()}/api/og/library/${list[0].id}?v=${list[0].v}`, width: 1200, height: 630, alt: p.name }] : [] },
   };
 }

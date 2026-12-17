@@ -35,13 +35,13 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ preview?
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const id = (await params).id;
   const e = await entry(id);
-  if (!e) { const d = await draftEntry(id, (await searchParams).preview); return d ? { title: `${d.e.title} (תצוגה מקדימה) – Yoto Studio`, robots: { index: false, follow: false } } : { title: "Yoto Studio" }; }
+  if (!e) { const d = await draftEntry(id, (await searchParams).preview); return d ? { title: `${d.e.title} (תצוגה מקדימה) – Myostudio`, robots: { index: false, follow: false } } : { title: "Myostudio" }; }
   const n = (parse(e.tracks).length || parse(e.preview).length);
   const desc = e.about || `כרטיס Yoto מוכן${n ? ` עם ${n} רצועות` : ""}. מוסיפים אותו לנגן שלכם בלחיצה.`;
   const img = `${base()}/api/og/library/${e.id}?v=${e.updated_at}`;
   return {
-    title: `${e.title} – Yoto Studio`, description: desc,
-    openGraph: { title: `🎧 ${e.title}`, description: desc, url: `${base()}/c/${e.id}`, siteName: "Yoto Studio", locale: "he_IL", type: "website", images: [{ url: img, width: 1200, height: 630, alt: e.title }] },
+    title: `${e.title} – Myostudio`, description: desc,
+    openGraph: { title: `🎧 ${e.title}`, description: desc, url: `${base()}/c/${e.id}`, siteName: "Myostudio", locale: "he_IL", type: "website", images: [{ url: img, width: 1200, height: 630, alt: e.title }] },
     twitter: { card: "summary_large_image", title: e.title, description: desc, images: [img] },
   };
 }

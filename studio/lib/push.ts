@@ -56,7 +56,7 @@ export function pixelize(title: string, body: string) {
   const first = (title.match(EMOJI) || body.match(EMOJI) || [])[0];
   const name = first ? EMOJI_ICON[first] || EMOJI_ICON[first.replace(/\uFE0F/g, "")] : null;
   const clean = (s: string) => s.replace(EMOJI, "").split("\n").map((l) => l.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([.,!?:)])/g, "$1").trim()).filter(Boolean).join("\n");
-  return { title: clean(title) || "Yoto Studio", body: clean(body), icon: name ? `/push/${name}.png` : "/icon-192.png" };
+  return { title: clean(title) || "Myostudio", body: clean(body), icon: name ? `/push/${name}.png` : "/icon-192.png" };
 }
 
 export async function notify(userId: string, n: Note) {

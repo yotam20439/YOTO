@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "כרטיסים ששותפו איתכם ב-Yoto – Yoto Studio",
+  title: "כרטיסים ששותפו איתכם ב-Yoto – Myostudio",
   description: "מעתיקים לחשבון שלכם כרטיסים שאחרים שיתפו איתכם באפליקציית Yoto, ועורכים אותם כאן.",
 };
 

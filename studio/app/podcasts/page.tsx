@@ -11,10 +11,10 @@ const base = () => siteUrl("https://stud-yo.vercel.app");
 const desc = "פודקאסטים מקוריים לילדים בעברית, שהיוצרים שלהם משתפים אותם איתנו: כל אחד הוא כרטיס Yoto בחינם, ופרקים חדשים נכנסים אליו לבד.";
 
 export const metadata: Metadata = {
-  title: "יוצרי תוכן מקורי בעברית – Yoto Studio",
+  title: "יוצרי תוכן מקורי בעברית – Myostudio",
   description: desc,
   alternates: { canonical: `${base()}/podcasts` },
-  openGraph: { title: "🎧 יוצרי תוכן מקורי בעברית", description: desc, url: `${base()}/podcasts`, siteName: "Yoto Studio", locale: "he_IL", type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
+  openGraph: { title: "🎧 יוצרי תוכן מקורי בעברית", description: desc, url: `${base()}/podcasts`, siteName: "Myostudio", locale: "he_IL", type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
 };
 
 /** All the podcasts whose creators share them with the site, the newest first, each with a link to its own page. */

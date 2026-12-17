@@ -30,7 +30,7 @@ import { q } from "@/lib/db";
 import { SUMMARY_HOURS } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "אדמין – Yoto Studio", robots: { index: false, follow: false } };
+export const metadata = { title: "אדמין – Myostudio", robots: { index: false, follow: false } };
 
 const LABEL = EV_LABEL;
 const TZ = "Asia/Jerusalem";

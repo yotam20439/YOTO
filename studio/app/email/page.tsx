@@ -1,6 +1,6 @@
 import Ico from "@/components/Ico";
 
-export const metadata = { title: "מיילים – Yoto Studio", robots: { index: false } };
+export const metadata = { title: "מיילים – Myostudio", robots: { index: false } };
 
 /** Where the links in our emails land. */
 export default async function EmailDone({ searchParams }: { searchParams: Promise<{ done?: string }> }) {

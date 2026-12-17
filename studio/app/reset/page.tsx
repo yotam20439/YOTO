@@ -3,7 +3,7 @@ import { resetUser } from "@/lib/auth";
 import ResetForm from "@/components/ResetForm";
 import Ico from "@/components/Ico";
 
-export const metadata = { title: "סיסמה חדשה – Yoto Studio" };
+export const metadata = { title: "סיסמה חדשה – Myostudio" };
 
 export default async function ResetPage() {
   const u = await resetUser();

@@ -6,7 +6,7 @@ import FamilyJoin from "@/components/FamilyJoin";
 import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "הזמנה לחשבון משפחתי – Yoto Studio", robots: { index: false, follow: false } };
+export const metadata = { title: "הזמנה לחשבון משפחתי – Myostudio", robots: { index: false, follow: false } };
 
 /** An invite to someone's family account: sign up or sign in, then join with one tap. */
 export default async function FamilyInvite({ params }: { params: Promise<{ token: string }> }) {
