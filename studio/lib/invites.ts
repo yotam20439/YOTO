@@ -45,9 +45,9 @@ export async function myInvites(userId: string) {
   return q("select id, note, uses, expires_at, created_at from invites where user_id=$1 and expires_at > now() order by created_at desc limit 10", [userId]);
 }
 
-/* ---- the audio itself: private Vercel Blob, or a folder for local tests ---- */
+/* ---- the audio itself: private storage (R2, or Vercel Blob for recordings from before the move), or a folder for local tests ---- */
 const localDir = () => process.env.LOCAL_BLOB_DIR || "";
-export const directUpload = () => !process.env.BLOB_READ_WRITE_TOKEN && !!localDir();
+export const directUpload = () => !process.env.BLOB_READ_WRITE_TOKEN && !(process.env.R2_ACCOUNT_ID && process.env.R2_BUCKET) && !!localDir();
 const localPath = (p: string) => path.join(localDir(), p.replace(/[^\w.-]/g, "_"));
 
 export async function saveLocal(pathname: string, buf: Buffer) {
@@ -56,15 +56,12 @@ export async function saveLocal(pathname: string, buf: Buffer) {
 }
 export async function readRecording(pathname: string): Promise<Buffer> {
   if (directUpload()) return fs.readFile(localPath(pathname));
-  const { get } = await import("@vercel/blob");
-  const f = await get(pathname, { access: "private" });
-  if (!f?.stream) throw new Error("ההקלטה לא נמצאה");
-  return Buffer.from(await new Response(f.stream).arrayBuffer());
+  return (await import("./files")).readAny(pathname, "ההקלטה לא נמצאה");
 }
 export async function dropRecording(pathname: string) {
   try {
     if (directUpload()) await fs.unlink(localPath(pathname));
-    else { const { del } = await import("@vercel/blob"); await del(pathname); }
+    else await (await import("./files")).dropAny(pathname);
   } catch (e) { console.error("drop recording", e); }
 }
 

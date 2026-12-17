@@ -57,4 +57,6 @@ export async function backgroundRound(origin = "") {
   await remindReview().catch(() => {});
   await (await import("./watch")).watch().catch((e) => console.error("watch", e));
   await (await import("./digest")).weeklyDigest().catch((e) => console.error("digest", e));
+  // files from before the move: copy what's still in Vercel Blob to R2, until none is left
+  await (await import("./files")).copyRound().catch((e) => console.error("copy files", e));
 }

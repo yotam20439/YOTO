@@ -1,9 +1,10 @@
 import { AwsClient } from "aws4fetch";
 
 /**
- * Cloudflare R2: a second, bigger home for the library's copies of the audio (10GB free, no download fees),
- * so Vercel Blob's 1GB stays free for recordings and uploads. On when these four are set in Vercel:
- * R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET. Without them everything stays in Vercel Blob.
+ * Cloudflare R2: where the site keeps its files (10GB free, no download fees): the library's copies of the audio,
+ * files people upload, recordings from invite links, studio audio and backups. On when these four are set:
+ * R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET. Files from before the move (Dec 2026) may still be
+ * in Vercel Blob; lib/files.ts reads those from there until they are copied over.
  */
 export const r2Ready = () => !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET);
 
@@ -20,8 +21,33 @@ export async function r2Put(key: string, buf: Buffer, contentType: string) {
 }
 export async function r2Get(key: string): Promise<Buffer> {
   const r = await c().fetch(url(key));
-  if (!r.ok) throw new Error(r.status === 404 ? "העותק השמור של הרצועה לא נמצא" : `R2 ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(r.status === 404 ? "העותק השמור של הרצועה לא נמצא" : `R2 ${r.status}`), { status: r.status });
   return Buffer.from(await r.arrayBuffer());
+}
+export async function r2Exists(key: string): Promise<boolean> {
+  const r = await c().fetch(url(key), { method: "HEAD" });
+  if (r.status === 404) return false;
+  if (!r.ok) throw new Error(`R2 ${r.status}`);
+  return true;
+}
+/** How much is stored, in all or under a prefix (pages through the whole bucket). */
+export async function r2Usage(prefix = ""): Promise<{ bytes: number; files: number }> {
+  let bytes = 0, files = 0, token = "";
+  const base = `${process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`}/${process.env.R2_BUCKET}`;
+  for (let i = 0; i < 100; i++) {
+    const u = new URL(base);
+    u.searchParams.set("list-type", "2");
+    if (prefix) u.searchParams.set("prefix", prefix);
+    if (token) u.searchParams.set("continuation-token", token);
+    const r = await c().fetch(u.toString());
+    if (!r.ok) throw new Error(`R2 ${r.status}`);
+    const x = await r.text();
+    for (const m of x.matchAll(/<Size>(\d+)<\/Size>/g)) { bytes += Number(m[1]); files++; }
+    const t = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(x);
+    if (!t || !/<IsTruncated>true<\/IsTruncated>/.test(x)) break;
+    token = t[1].replace(/&amp;/g, "&");
+  }
+  return { bytes, files };
 }
 /** A short-lived link straight to one stored file, so a browser can play it from R2 (with byte ranges, any size). */
 export async function r2SignedUrl(key: string, seconds = 900): Promise<string> {

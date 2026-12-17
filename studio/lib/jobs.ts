@@ -183,7 +183,7 @@ export async function approve(jobId: string, userId: string, cards: { title: str
 
 /** Removes an uploaded file from private storage (once Yoto has its own copy, or if it was left out). */
 export function dropUpload(ref: string) {
-  import("@vercel/blob").then(({ del }) => del(ref.slice(5))).catch((e) => console.error("drop upload", e));
+  import("./files").then(({ dropAny }) => dropAny(ref.slice(5))).catch((e) => console.error("drop upload", e));
 }
 
 /** Adds files uploaded from the user's device as a ready source. */
@@ -229,10 +229,7 @@ async function startUpload(userId: string, it: ItemRow) {
       buf = await (await import("./invites")).readRecording(it.url.slice(5));
     } else if (it.url.startsWith("blob:")) {
       // a file the user uploaded from their device (private storage)
-      const { get } = await import("@vercel/blob");
-      const f = await get(it.url.slice(5), { access: "private" });
-      if (!f?.stream) throw new Error("הקובץ שהועלה לא נמצא");
-      buf = Buffer.from(await new Response(f.stream).arrayBuffer());
+      buf = await (await import("./files")).readAny(it.url.slice(5), "הקובץ שהועלה לא נמצא");
     } else {
       const src = await safeFetch(it.url, { headers: { "User-Agent": "Mozilla/5.0 YotoStudio" }, signal: AbortSignal.timeout(120_000) });
       if (!src.ok) throw new Error(`המקור החזיר ${src.status}`);

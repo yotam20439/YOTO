@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   // who is on the site right now: one row per browser, refreshed by each page view and a ping every minute
   const visitor = await visitorId(true);
   // the country of this visit, from Vercel (two letters; none on local runs)
-  const cc = (req.headers.get("x-vercel-ip-country") || process.env.DEMO_COUNTRY || "").toUpperCase();
+  const cc = (await import("@/lib/country")).countryOf(req.headers);
   const country = /^[A-Z]{2}$/.test(cc) ? cc : null;
   // "left" (the tab was hidden or closed) only ends the visit's clock below; it doesn't mean the person is on the site
   if (visitor && !b.leave) await q(`insert into presence(visitor,user_id,path,mobile,lang,country,ts) values($1,$2,$3,$4,$5,$6,now())

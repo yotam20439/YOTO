@@ -57,17 +57,17 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
     const files = [...list].filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac|mp4)$/i.test(f.name));
     if (!files.length) return setErr("אפשר להעלות רק קבצי שמע: MP3, M4A, WAV, OGG או FLAC.");
     setErr("");
-    const { upload } = await import("@vercel/blob/client");
+    const { uploadFile } = await import("@/lib/upload-client");
     for (const f of files) {
       const key = Math.random().toString(36).slice(2);
       if (f.size > 100 * 1024 * 1024) { setUps((u) => [...u, { key, name: f.name, size: f.size, pct: 0, error: "גדול מ-100MB" }]); continue; }
       const ctl = new AbortController();
       setUps((u) => [...u, { key, name: f.name, size: f.size, pct: 0, ctl }]);
       const safe = f.name.replace(/[^\p{L}\p{N}._ -]+/gu, "_").slice(-80);
-      upload(`u/${uid}/${safe}`, f, {
-        access: "private", handleUploadUrl: "/api/uploads", multipart: f.size > 20 * 1024 * 1024, abortSignal: ctl.signal,
+      uploadFile(`u/${uid}/${safe}`, f, {
+        signal: ctl.signal,
         contentType: f.type || "audio/mpeg",
-        onUploadProgress: (p) => setUps((u) => u.map((x) => (x.key === key ? { ...x, pct: p.percentage } : x))),
+        onProgress: (p) => setUps((u) => u.map((x) => (x.key === key ? { ...x, pct: p } : x))),
       })
         .then((b) => setUps((u) => u.map((x) => (x.key === key ? { ...x, pct: 100, pathname: b.pathname } : x))))
         .catch((e) => setUps((u) => u.map((x) => (x.key === key ? { ...x, error: ctl.signal.aborted ? "בוטל" : "ההעלאה נכשלה" } : x))));

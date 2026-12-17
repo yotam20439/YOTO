@@ -21,16 +21,16 @@ const SLICE_MS = 240_000;
 
 export type Stored = { path: string; bytes: number; title: string; duration: number };
 
-/* ---- tiny storage layer: Vercel Blob in production, a folder for local tests ---- */
+/* ---- tiny storage layer: Cloudflare R2 (Vercel Blob for files from before the move), a folder for local tests ---- */
 const localDir = () => process.env.LOCAL_BLOB_DIR || "";
-export const storeAvailable = () => !!(process.env.BLOB_READ_WRITE_TOKEN || localDir());
+export const storeAvailable = () => !!(r2Ready() || process.env.BLOB_READ_WRITE_TOKEN || localDir());
 
 export async function put(name: string, buf: Buffer, contentType: string): Promise<string> {
-  // the library's copies go to R2 when it's connected
-  if (r2Ready() && name.startsWith("library/")) {
+  if (r2Ready()) {
     const key = name.replace(/(\.[a-z0-9]+)?$/i, (x) => `-${Math.random().toString(36).slice(2, 10)}${x}`);
     await r2Put(key, buf, contentType);
-    return "r2:" + key;
+    // the library's copies are marked, so the move from Vercel Blob can tell them apart; other files keep a plain path
+    return name.startsWith("library/") ? "r2:" + key : key;
   }
   if (localDir()) {
     const p = path.join(localDir(), name.replace(/[^\w.-]/g, "_"));
@@ -46,10 +46,7 @@ export async function put(name: string, buf: Buffer, contentType: string): Promi
 export async function readStored(p: string): Promise<Buffer> {
   if (p.startsWith("local:")) return fs.readFile(path.join(localDir(), p.slice(6)));
   if (p.startsWith("r2:")) return r2Get(p.slice(3));
-  const { get } = await import("@vercel/blob");
-  const f = await get(p, { access: "private" });
-  if (!f?.stream) throw new Error("העותק השמור של הרצועה לא נמצא");
-  return Buffer.from(await new Response(f.stream).arrayBuffer());
+  return (await import("./files")).readAny(p, "העותק השמור של הרצועה לא נמצא");
 }
 
 export async function drop(paths: string[]) {
@@ -57,7 +54,7 @@ export async function drop(paths: string[]) {
     try {
       if (p.startsWith("local:")) await fs.unlink(path.join(localDir(), p.slice(6)));
       else if (p.startsWith("r2:")) await r2Del(p.slice(3));
-      else { const { del } = await import("@vercel/blob"); await del(p); }
+      else await (await import("./files")).dropAny(p);
     } catch (e) { console.error("shelf drop", p, e); }
   }
 }
@@ -209,6 +206,8 @@ async function storeTotal(): Promise<{ bytes: number; files: number; folders: Re
       for (const n of names) { const s = (await fs.stat(path.join(localDir(), n))).size; bytes += s; const f = n.split("_")[0] || "other"; folders[f] = { bytes: (folders[f]?.bytes || 0) + s, files: (folders[f]?.files || 0) + 1 }; }
       return { bytes, files: names.length, folders };
     }
+    // Vercel Blob only matters until its files are copied to R2 (lib/files.ts); the copies left there are a backup
+    if (!process.env.BLOB_READ_WRITE_TOKEN || (r2Ready() && (await one("select 1 from kv where k='blobs_copied'")))) return { bytes: 0, files: 0, folders: {} };
     const { list } = await import("@vercel/blob");
     let bytes = 0, files = 0, cursor: string | undefined;
     const folders: Record<string, { bytes: number; files: number }> = {};
@@ -232,5 +231,7 @@ export async function storeStats() {
   const errors = await q("select title, store_error from library where not hidden and store_state='error' order by updated_at desc limit 5");
   const total = storeAvailable() ? await storeTotal() : null;
   const r2 = r2Ready() ? { error: await r2Check(), waiting: Number((await one(`select count(*) as n from library where store_state='saved' and stored is not null and exists (select 1 from jsonb_array_elements(stored) s where not (s->>'path' like 'r2:%' or s->>'path' like 'local:%'))`))?.n || 0), moved: Number((await one(`select count(*) as n from library where store_state='saved' and stored is not null and not exists (select 1 from jsonb_array_elements(stored) s where not (s->>'path' like 'r2:%'))`))?.n || 0) } : null;
-  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable(), total, limit: STORE_LIMIT, r2 };
+  // everything in R2 (library copies, uploads, recordings, studio audio, backups)
+  const r2All = r2Ready() ? await (await import("./r2")).r2Usage().catch(() => null) : null;
+  return { by, used: by.saved?.b || 0, budget: BUDGET, errors, available: storeAvailable(), total, limit: STORE_LIMIT, r2, r2All };
 }

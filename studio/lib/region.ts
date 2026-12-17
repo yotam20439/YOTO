@@ -14,12 +14,12 @@ export function isHebrewContent(e: { title?: string; tracks?: { title?: string }
 
 /**
  * Visitors from outside Israel who use the site in English see only the cards in their language.
- * The country comes from Vercel (x-vercel-ip-country). Someone abroad who switches the site to Hebrew sees everything,
+ * The country comes from lib/country.ts. Someone abroad who switches the site to Hebrew sees everything,
  * and so does a visit with no country (local runs) unless DEMO_COUNTRY is set.
  */
 export async function hideHebrew(): Promise<boolean> {
   const h = await headers();
-  const country = (process.env.DEMO_COUNTRY || h.get("x-vercel-ip-country") || "").toUpperCase();
+  const country = (await import("./country")).countryOf(h);
   if (!country || country === "IL") return false;
   const { lang } = await pageLang();
   return lang === "en";

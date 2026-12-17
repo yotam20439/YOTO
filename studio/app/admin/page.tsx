@@ -85,8 +85,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         <p className="row" style={{ gap: 8, flexWrap: "wrap", margin: "6px 0 10px" }}>
           <a className="btn ghost small" href="/admin/cards"><Ico n="chest" />כל הכרטיסים של המשתמשים</a>
           <a className="btn ghost small" href="/admin/poll"><Ico n="chat" />תוצאות הסקר</a>
-          <a className="btn ghost small" href="https://myoto-git-staging-vizfluence.vercel.app" target="_blank" rel="noreferrer"><Ico n="flask" />סביבת הבדיקות</a>
-          <a className="btn ghost small" href="https://vercel.com/vizfluence/myoto/deployments" target="_blank" rel="noreferrer"><Ico n="up" />פרסום לאתר החי (Vercel)</a>
+          <a className="btn ghost small" href="https://railway.com/project/d40ba487-5504-4701-86db-867eb8ab83bf/service/6326a4d6-1236-4516-843c-4305b1cb6218?environmentId=ec5380db-ccae-4cfc-8b03-1a2af5d6a17a" target="_blank" rel="noreferrer"><Ico n="up" />פרסום לאתר החי (Railway)</a>
         </p>
         <p className="muted small">רק את/ה רואה את העמוד הזה. לכל מי שאינו מנהל הכתובת מחזירה "העמוד לא נמצא".</p>
         <p className="small scope">
@@ -106,17 +105,17 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           <div className="kpi c3"><Tip text="כמה מהמשתמשים הרשומים יצרו לפחות כרטיס אחד. אם האחוז נמוך, אנשים נרשמים ונתקעים לפני הכרטיס הראשון, למשל בחיבור ל-Yoto." /><b>{n(ret.made)}</b><span>יצרו כרטיס</span><small>{pct(n(ret.made), n(users.n))}% מהרשומים</small></div>
           <div className="kpi c1"><Tip text="כרטיסים שסיימו להיווצר בהצלחה ב-Yoto של מישהו, כולל כרטיסים שנוספו מהספרייה, וכמה רצועות יש בהם בסך הכול. זה המדד הכי חשוב: הוא אומר שהאתר באמת עבד בשביל מישהו." /><b>{n(kpi.cards)}</b><span>כרטיסים נוצרו</span><small>{n(kpi.tracks)} רצועות</small></div>
           {st.available && (() => {
-            // on Pro, Vercel Blob has no 1GB ceiling: storage is paid by use (about $0.023 per GB a month, from the
-            // monthly credit). Library copies sit in Cloudflare R2 (free up to 10GB), so they're shown on their own.
-            const tot = st.total?.bytes ?? 0;
-            const usd = (tot / 1024 ** 3) * 0.023;
-            const r2p = st.r2 ? Math.round((st.used / (10 * 1024 ** 3)) * 100) : 0;
+            // all the site's files sit in Cloudflare R2 (free up to 10GB); files from before the move may still be
+            // in Vercel Blob until they are copied over, and are shown under the number while any are left
+            const r2b = st.r2All?.bytes ?? st.used;
+            const left = st.total?.bytes ?? 0;
+            const r2p = Math.round((r2b / (10 * 1024 ** 3)) * 100);
             return (
-              <div className={`kpi ${r2p >= 90 ? "c4" : r2p >= 70 ? "c3" : "c2"}`}><Tip text="מה תופס מקום באחסון. Vercel: קבצים שחברים מעלים מהטלפון ועוד קבצים קטנים של האתר. בתוכנית Pro אין תקרה של 1GB, משלמים לפי שימוש (בערך 2 סנט ל-GB בחודש, מתוך הקרדיט החודשי). Cloudflare R2: העותקים של כרטיסי הספרייה, חינם עד 10GB. הצבע לפי R2: ירוק עד 70%, צהוב עד 90%, ואז אדום." />
-                <b>{mb(tot)}MB</b><span>אחסון ב-Vercel</span>
-                <small>{usd < 0.01 ? "פחות מסנט בחודש" : `בערך $${usd.toFixed(2)} בחודש`}</small>
-                {st.r2 ? <small>{`ועוד ${mb(st.used)}MB כרטיסי ספרייה ב-Cloudflare R2 (${r2p}% מה-10GB החינמיים)`}</small> : <small>מזה כרטיסי ספרייה: {mb(st.used)}MB</small>}
-                {st.r2 && <i className="meter"><i style={{ width: `${Math.min(100, r2p)}%` }} /></i>}
+              <div className={`kpi ${r2p >= 90 ? "c4" : r2p >= 70 ? "c3" : "c2"}`}><Tip text="כל הקבצים של האתר נשמרים ב-Cloudflare R2: העותקים של כרטיסי הספרייה, קבצים שמשפחות מעלות, הקלטות מקישורי הזמנה, הסטודיו והגיבויים. חינם עד 10GB. הצבע: ירוק עד 70%, צהוב עד 90%, ואז אדום." />
+                <b>{mb(r2b)}MB</b><span>אחסון ב-Cloudflare R2</span>
+                <small>{`${r2p}% מה-10GB החינמיים · מזה כרטיסי ספרייה: ${mb(st.used)}MB`}</small>
+                {left > 0 && <small>{`עוד ${mb(left)}MB קבצים ישנים ב-Vercel, עוברים ל-R2 לבד`}</small>}
+                <i className="meter"><i style={{ width: `${Math.min(100, r2p)}%` }} /></i>
               </div>
             );
           })()}
@@ -268,7 +267,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             <DonateAdmin />
             <div className="grid2">
 <div className="panel">
-            <h3>מאיפה מגיעים המבקרים (30 יום)<Tip text="כל מבקר משויך למקום שממנו הגיע בפעם הראשונה. וואטסאפ ואפליקציות רבות לא מעבירות את המקור, ולכן הן נופלות ל&quot;ישיר / לא ידוע&quot;. כדי לדעת בדיוק, שלח קישור מתויג, למשל yoto-studio.vercel.app/?from=linkedin או ?from=whatsapp." /></h3>
+            <h3>מאיפה מגיעים המבקרים (30 יום)<Tip text="כל מבקר משויך למקום שממנו הגיע בפעם הראשונה. וואטסאפ ואפליקציות רבות לא מעבירות את המקור, ולכן הן נופלות ל&quot;ישיר / לא ידוע&quot;. כדי לדעת בדיוק, שלח קישור מתויג, למשל myostudio.net/?from=linkedin או ?from=whatsapp." /></h3>
             <table className="tbl"><thead><tr><th>מקור</th><th>מבקרים</th><th>נרשמו</th><th>יצרו כרטיס</th></tr></thead>
               <tbody>{sources.map((s) => <tr key={s.name}><td dir="auto">{s.name}</td><td>{s.v}</td><td>{s.s}</td><td>{s.c}</td></tr>)}</tbody></table>
             {!sources.length && <p className="muted small">עוד אין נתונים.</p>}
@@ -281,7 +280,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </div>
 </div>
             <div className="panel">
-            <h3>הספרייה<Tip text="כמה מהכרטיסים שנוצרו הגיעו מהספרייה, לעומת כרטיסים שאנשים בנו לבד מקישורים. אם הספרייה מביאה חלק גדול מהכרטיסים, היא שווה את המקום ב-Vercel." /></h3>
+            <h3>הספרייה<Tip text="כמה מהכרטיסים שנוצרו הגיעו מהספרייה, לעומת כרטיסים שאנשים בנו לבד מקישורים. אם הספרייה מביאה חלק גדול מהכרטיסים, היא שווה את המקום באחסון." /></h3>
             <div className="frow"><span>מהספרייה</span><div className="bar"><i style={{ width: `${pct(n(lib.from_lib), libTotal)}%` }} /></div><b>{n(lib.from_lib)}</b></div>
             <div className="frow"><span>בנו לבד</span><div className="bar"><i style={{ width: `${pct(n(lib.own), libTotal)}%` }} /></div><b>{n(lib.own)}</b></div>
             <p className="small">{n(libAdds.m)} הוספות מהספרייה ב-30 יום ({n(libAdds.all)} בסך הכול)</p>
@@ -300,7 +299,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </> },
           { id: "storage", label: "אחסון", icon: "save", pane: <>
             <div className="panel">
-            <h3>אחסון כרטיסי הספרייה ב-Vercel<Tip text="כרטיסים בספרייה נשמרים כאן פעם אחת, וכשחבר מוסיף כרטיס הוא מקבל את העותק מכאן. &quot;לא נכנסו&quot; הם כרטיסים שאין להם מקום, ואותם חברים מקבלים בהעתקה ישירה מה-Yoto שלך. &quot;נכשלו&quot; אפשר לנסות שוב בכפתור למטה." /></h3>
+            <h3>אחסון כרטיסי הספרייה<Tip text="כרטיסים בספרייה נשמרים כאן פעם אחת, וכשחבר מוסיף כרטיס הוא מקבל את העותק מכאן. &quot;לא נכנסו&quot; הם כרטיסים שאין להם מקום, ואותם חברים מקבלים בהעתקה ישירה מה-Yoto שלך. &quot;נכשלו&quot; אפשר לנסות שוב בכפתור למטה." /></h3>
             {!st.available ? <p className="muted small">האחסון לא מחובר לפרויקט.</p> : <>
               {st.r2 ? <p className="small">{st.r2.error ? <><Ico n="warn" />{`Cloudflare R2 מוגדר אבל לא עובד: ${st.r2.error}`}</> : <><Ico n="cloud" />{`עותקי הספרייה נשמרים ב-Cloudflare R2 (עד ${mb(st.budget)}MB). ${st.r2.waiting ? `${st.r2.waiting} כרטיסים עוד עוברים מ-Vercel, ` : ""}${st.r2.moved} כרטיסים כבר שם.`}</>}</p>
                 : <p className="small muted">מכל ה-1GB, עד {mb(st.budget)}MB לכרטיסי הספרייה; השאר נשאר פנוי לקבצים שחברים מעלים מהטלפון.</p>}

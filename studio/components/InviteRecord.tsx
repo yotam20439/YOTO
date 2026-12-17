@@ -22,10 +22,9 @@ export default function InviteRecord({ token, name, note, direct }: { token: str
         if (!r.ok) throw new Error(d.error || "השליחה נכשלה");
         pathname = d.pathname;
       } else {
-        const { upload } = await import("@vercel/blob/client");
+        const { uploadFile } = await import("@/lib/upload-client");
         const safe = f.name.replace(/[^\p{L}\p{N}._ -]+/gu, "_").slice(-80);
-        const b = await upload(`inv/${token}/${safe}`, f, { access: "private", handleUploadUrl: "/api/uploads", multipart: f.size > 20 * 1024 * 1024, contentType: f.type || "audio/wav",
-          onUploadProgress: (p) => setPct(p.percentage) });
+        const b = await uploadFile(`inv/${token}/${safe}`, f, { contentType: f.type || "audio/wav", onProgress: (p) => setPct(p) });
         pathname = b.pathname;
       }
       const r = await fetch(`/api/invites/${token}/done`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pathname, title, from, size }) });

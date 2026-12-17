@@ -38,9 +38,9 @@ async function uploadAudio(f: File, direct: boolean): Promise<string> {
     if (!r.ok) throw new Error(d.error || "ההעלאה נכשלה");
     return d.path;
   }
-  const { upload } = await import("@vercel/blob/client");
+  const { uploadFile } = await import("@/lib/upload-client");
   const safe = f.name.replace(/[^\p{L}\p{N}._ -]+/gu, "_").slice(-60);
-  const b = await upload(`studio/uploads/${safe}`, f, { access: "private", handleUploadUrl: "/api/uploads", multipart: f.size > 20 * 1024 * 1024, contentType: f.type || "audio/mpeg" });
+  const b = await uploadFile(`studio/uploads/${safe}`, f, { contentType: f.type || "audio/mpeg" });
   return b.pathname;
 }
 /** A picture → a JPEG of at most 900px, as base64 (for covers). */
