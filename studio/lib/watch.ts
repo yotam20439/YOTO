@@ -38,6 +38,8 @@ async function watchRound() {
   await (await import("./yoto")).sealNextPass().then((n) => { if (n) console.log("seal next", n); }).catch((e) => console.error("seal next", e));
   // once: a first shelf of English cards for visitors from abroad
   await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
+  // once, asked by the admin (17 Dec): the shelf's tidy-up, after a full backup of the shelf
+  await (await import("./catalog-fix")).catalogFix().catch((e) => console.error("catalog fix", e));
   // once, asked by the admin: announce the new home page (a card in everyone's stack + a push)
   if (await one(`insert into kv(k,v) values('post_newhome',$1) on conflict (k) do nothing returning v`, [now])) {
     const title = "עמוד בית חדש", body = "מעכשיו כל מה שחדש מחכה לכם כאן: כרטיסים חדשים בספרייה, פרקים חדשים בכרטיסים שלכם ועדכונים ממני. מחליקים הצידה כדי לעבור לקלף הבא.";

@@ -47,10 +47,12 @@ export async function addItems(jobId: string, sourceId: string, kind: string, fo
     if (existing.has(key)) continue;
     existing.add(key);
     const tooLong = f.duration > yoto.LIMITS.trackSeconds - 30;
+    // a podcast's teasers for its paid episodes start unticked in the review (they can be ticked back)
+    const teaser = /^\s*premium preview\b/i.test(f.title || "");
     await q(
       `insert into items(id,job_id,source_id,pos,title,url,kind,duration,bytes,included,status,error)
        values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [newId("i_"), jobId, sourceId, pos++, f.title || "רצועה", f.url, kind, f.duration || 0, f.bytes || 0, !tooLong, tooLong ? "skipped" : "pending", tooLong ? "ארוך משעה – יותר מדי לרצועה אחת ב-Yoto" : ""],
+      [newId("i_"), jobId, sourceId, pos++, f.title || "רצועה", f.url, kind, f.duration || 0, f.bytes || 0, !tooLong && !teaser, tooLong ? "skipped" : "pending", tooLong ? "ארוך משעה – יותר מדי לרצועה אחת ב-Yoto" : ""],
     );
     added++;
   }

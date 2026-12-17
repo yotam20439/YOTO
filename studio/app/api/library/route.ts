@@ -78,7 +78,8 @@ export async function GET(req: Request) {
       // a podcast card made of links has no tracks of its own: its preview is the feed's first episode
       preview: !!u && hasPreview(e),
       creator: creatorOf(e),
-      tracks: (e.tracks || e.preview || []).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
+      // a feed's teasers for paid episodes aren't shown (and start unticked when the card is made)
+      tracks: (e.tracks || e.preview || []).filter((t) => e.tracks?.length || !/^\s*premium preview\b/i.test(t.title || "")).map((t) => ({ title: t.title, icon: t.icon, duration: t.duration })),
       sources: e.tracks?.length && !e.preview ? [] : (e.links || []).map((l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch { return l; } }),
     })),
   });
