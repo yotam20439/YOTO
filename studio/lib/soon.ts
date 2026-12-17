@@ -47,6 +47,15 @@ svg.site image{image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes two{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
 .w0,.w1,.w2{animation:three 1.5s steps(1) infinite}.w1{animation-delay:-1s}.w2{animation-delay:-.5s}
 @keyframes three{0%{opacity:1}33.4%{opacity:0}100%{opacity:0}}
+.count{display:flex;justify-content:center;gap:12px;margin:4px 0 20px;direction:ltr}
+.cell{background:#fff;border:3px solid #181425;border-radius:12px;box-shadow:4px 4px 0 #181425;padding:8px 10px 6px;min-width:78px}
+.cell b{display:block;font-size:clamp(30px,7vw,46px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.cell span{display:block;font-size:14px;color:#6f6680;margin-top:4px}
+.cell:nth-child(1){background:#ffd6e0}.cell:nth-child(3){background:#d8f3e8}.cell:nth-child(5){background:#dbe8ff}
+.colon{font-size:38px;font-weight:800;align-self:center;color:#181425}
+.when{font-weight:700;margin:0 0 8px;font-size:18px}
+.now{display:none;font-size:clamp(20px,4.6vw,28px);font-weight:800;margin:4px 0 20px}
+body.open .count,body.open .when,body.open .wait{display:none}body.open .now{display:block}body:not(.open) .after{display:none}
 @media (prefers-reduced-motion:reduce){.fr.h1,.fr.w0,.fr.s0{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
