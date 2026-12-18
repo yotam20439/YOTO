@@ -112,8 +112,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             const r2p = Math.round((r2b / (10 * 1024 ** 3)) * 100);
             return (
               <div className={`kpi ${r2p >= 90 ? "c4" : r2p >= 70 ? "c3" : "c2"}`}><Tip text="כל הקבצים של האתר נשמרים ב-Cloudflare R2: העותקים של כרטיסי הספרייה, קבצים שמשפחות מעלות, הקלטות מקישורי הזמנה, הסטודיו והגיבויים. חינם עד 10GB. הצבע: ירוק עד 70%, צהוב עד 90%, ואז אדום." />
-                <b>{mb(r2b)}MB</b><span>אחסון ב-Cloudflare R2</span>
-                <small>{`${r2p}% מה-10GB החינמיים · מזה כרטיסי ספרייה: ${mb(st.used)}MB`}</small>
+                <b>{r2b >= 1000 * 1024 ** 2 ? `${(r2b / 1024 ** 3).toFixed(2)}GB` : `${mb(r2b)}MB`}</b><span>{"אחסון ב-Cloudflare\u00a0R2"}</span>
+                <small>{`${r2p}% מה-10GB החינמיים`}</small>
+                <small>{`כרטיסי ספרייה: ${mb(st.used)}MB`}</small>
                 {left > 0 && <small>{`עוד ${mb(left)}MB קבצים ישנים ב-Vercel, עוברים ל-R2 לבד`}</small>}
                 <i className="meter"><i style={{ width: `${Math.min(100, r2p)}%` }} /></i>
               </div>

@@ -894,3 +894,20 @@ label.chk input { width: auto; }
 .aboutbox { text-align: start; line-height: 1.8; }
 .aboutbox h1 { text-align: center; }
 .aboutme { display: block; margin: 0 auto 8px; width: 64px; height: 64px; image-rendering: pixelated; border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); background: #fff1dc; }
+
+/* stats cards on a phone: the number never runs under the (i), labels wrap evenly */
+.kpi > b { max-width: calc(100% - 22px); overflow-wrap: anywhere; }
+.kpi span, .kpi small { text-wrap: pretty; }
+@media (max-width: 600px) {
+  .kpi { padding: 12px 12px; }
+  .kpi b { font-size: clamp(22px, 7.4vw, 34px); }
+  .kpis.mini .kpi b { font-size: 22px; }
+}
+/* the Railway usage panel */
+.rwnote { display: flex; gap: 6px; align-items: flex-start; margin: 10px 0 2px; }
+.rwnote code { direction: ltr; unicode-bidi: isolate; background: #fff3c4; border-radius: 6px; padding: 0 4px; overflow-wrap: anywhere; }
+.rwh { margin: 12px 0 6px; }
+.rwgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+@media (max-width: 600px) { .rwgrid { grid-template-columns: 1fr; } }
+.rwrow > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
+.rwrow { gap: 8px; }

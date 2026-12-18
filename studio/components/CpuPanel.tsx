@@ -1,50 +1,78 @@
-import { cpuSummary, PART_LABEL } from "@/lib/cpu";
-import { one } from "@/lib/db";
+import { cpuSummary } from "@/lib/cpu";
+import { railwayUsage, INCLUDED } from "@/lib/railway";
 import Ico from "./Ico";
 import Tip from "./Tip";
 
-const hrs = (ms: number) => ms / 3_600_000;
-const fmt = (ms: number) => { const h = hrs(ms); if (h >= 1) return `${h.toFixed(1)} שעות`; const m = Math.round(ms / 60_000); return m < 1 ? "פחות מדקה" : m === 1 ? "דקה אחת" : `${m} דקות`; };
+const usd = (v: number) => (v > 0 && v < 0.01 ? "<$0.01" : `$${v.toFixed(2)}`);
+const dm = (iso: string) => { const [, m, d] = iso.slice(0, 10).split("-"); return `${Number(d)}.${Number(m)}`; };
+const fmtMs = (ms: number) => { const m = Math.round(ms / 60_000); return m < 1 ? "פחות מדקה" : m === 1 ? "דקה" : `${m} דק'`; };
+
+const SERVICE_LABEL: Record<string, string> = { web: "האתר", Postgres: "מסד הנתונים" };
+const RES_LABEL: Record<string, [string, string]> = {
+  MEMORY_USAGE_GB: ["זיכרון", "memo"], CPU_USAGE: ["מעבד", "bolt"], NETWORK_TX_GB: ["תעבורה יוצאת", "send"],
+  DISK_USAGE_GB: ["דיסק", "save"], BACKUP_USAGE_GB: ["גיבויים", "folder"],
+};
+
+function Bars({ rows, total }: { rows: [string, number, string?][]; total: number }) {
+  return (
+    <div className="pollres">
+      {rows.map(([label, v, icon]) => {
+        const pc = total ? Math.round((v / total) * 100) : 0;
+        return <div key={label}><div className="row between rwrow"><span>{icon && <Ico n={icon} />}{label}</span><span><b>{pc}%</b> <span className="muted small">{usd(v)}</span></span></div>
+          <div className="bar"><i style={{ width: `${Math.min(100, pc)}%` }} /></div></div>;
+      })}
+    </div>
+  );
+}
 
 /**
- * Admin: how much of Vercel's CPU allowance the site uses (the site's own measurement), what uses it, and a link to
- * Vercel's official usage page. The allowance is settings 'vercel_cpu_hours' (4 on the free plan; on Pro the first
- * hours are covered by the monthly credit too).
+ * Admin: what the site costs on Railway this billing period (Railway's own usage numbers, lib/railway.ts), the
+ * forecast against the $5 the Hobby plan includes, which service and which resource it goes to, and per day.
+ * Without a Railway token it shows what the server measures about itself and how to connect.
  */
 export default async function CpuPanel() {
-  const s = await cpuSummary(30);
-  const quotaH = Number((await one("select v from settings where k='vercel_cpu_hours'").catch(() => null))?.v || 4);
-  const days = Math.max(1, s.byDay.length);
-  const perDay = s.total / days;
-  const month = perDay * 30;
-  const p = Math.round((hrs(month) / quotaH) * 100);
-  const maxDay = Math.max(1, ...s.byDay.map(([, ms]) => ms));
+  const r = await railwayUsage();
+  const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
   return (
     <div className="panel" id="cpu">
-      <h3 style={{ marginTop: 0 }}><Ico n="sliders" />ניצול המעבד ב-Vercel{" "}
-        <Tip text="זמן המעבד שהשרתים של האתר משתמשים בו (מה ש-Vercel מחייבת כ-Fluid Active CPU), לפי מדידה של האתר עצמו. המספר הרשמי שקובע הוא זה שבעמוד השימוש של Vercel; כאן רואים בעיקר מה צורך את הזמן ולאן זה הולך." /></h3>
-      {!s.first ? <p className="muted small">המדידה מתחילה עכשיו. הנתונים הראשונים יופיעו אחרי כמה דקות של פעילות באתר.</p> : <>
-        <div className="kpis">
-          <div className={`kpi ${p >= 100 ? "c4" : p >= 75 ? "c3" : "c2"}`}><b>{p}%</b><span>צפי לחודש מתוך {quotaH} שעות</span>
-            <small>{fmt(month)} בחודש בקצב הנוכחי</small><i className="meter"><i style={{ width: `${Math.min(100, p)}%` }} /></i></div>
-          <div className="kpi c1"><b>{fmt(perDay)}</b><span>בממוצע ליום</span><small>נמדד מ-{s.first.split("-").reverse().join(".")} ({days} ימים)</small></div>
-          <div className="kpi c3"><b>{fmt(s.byDay.at(-1)?.[1] || 0)}</b><span>היום</span></div>
-        </div>
-        <p className="small" style={{ margin: "10px 0 4px" }}><b>מה צורך את הזמן</b> (30 ימים):</p>
-        <div className="pollres">
-          {s.byPart.map(([part, ms]) => {
-            const pc = s.total ? Math.round((ms / s.total) * 100) : 0;
-            return <div key={part}><div className="row between"><span>{PART_LABEL[part] || part}</span><span><b>{pc}%</b> <span className="muted small">({fmt(ms)})</span></span></div>
-              <div className="bar"><i style={{ width: `${Math.min(100, pc)}%` }} /></div></div>;
-          })}
-          {(() => { const rest = s.total - s.byPart.reduce((a, [, ms]) => a + ms, 0); const pc = s.total ? Math.round((rest / s.total) * 100) : 0;
-            return rest > 0 ? <div><div className="row between"><span>עמודים ופעולות של משתמשים</span><span><b>{pc}%</b> <span className="muted small">({fmt(rest)})</span></span></div>
-              <div className="bar"><i style={{ width: `${Math.min(100, pc)}%` }} /></div></div> : null; })()}
-        </div>
-        <p className="small" style={{ margin: "12px 0 4px" }}><b>לפי יום</b>:</p>
-        <div className="cpudays">{s.byDay.map(([d, ms]) => <i key={d} title={`${d.split("-").reverse().join(".")}: ${fmt(ms)}`} style={{ height: `${Math.max(4, Math.round((ms / maxDay) * 60))}px` }} />)}</div>
-      </>}
-      <p style={{ margin: "12px 0 0" }}><a className="btn ghost small" href="https://vercel.com/vizfluence/~/usage" target="_blank" rel="noreferrer noopener"><Ico n="link" />הנתונים הרשמיים ב-Vercel</a></p>
+      <h3 style={{ marginTop: 0 }}><Ico n="cloud" />השימוש ב-Railway{" "}
+        <Tip text="כמה האתר ומסד הנתונים עולים ב-Railway בתקופת החיוב הנוכחית, לפי הנתונים של Railway עצמה (מתעדכן כל 10 דקות, במחירון של Railway). תוכנית Hobby כוללת $5 שימוש בחודש, ומה שנכנס בהם לא עולה יותר. הצבע: ירוק עד 75%, צהוב עד 100%, ואז אדום." /></h3>
+      {!r.ok ? await (async () => {
+        const s = await cpuSummary(1);
+        return (
+          <div>
+            {r.reason === "no_token"
+              ? <p className="small rwnote"><Ico n="key" />כדי לראות כאן את הנתונים של Railway, צריך להוסיף לשירות web ב-Railway משתנה בשם <code>RAILWAY_API_TOKEN</code> עם מפתח של ה-Workspace. המפתח נשמר רק ב-Railway.</p>
+              : <p className="small rwnote"><Ico n="warn" />{`לא הצלחתי לקרוא את הנתונים מ-Railway: ${r.error || ""}`}</p>}
+            <div className="kpis">
+              <div className="kpi c2"><b>{rssMb}MB</b><span>זיכרון עכשיו</span><small>מדידה של השרת</small></div>
+              <div className="kpi c1"><b>{fmtMs(s.byDay.at(-1)?.[1] || 0)}</b><span>מעבד היום</span><small>מדידה של השרת</small></div>
+            </div>
+          </div>
+        );
+      })() : (() => {
+        const p = Math.round((r.forecast / INCLUDED) * 100);
+        const today = r.days.at(-1)?.dollars || 0;
+        const maxDay = Math.max(0.0001, ...r.days.map((d) => d.dollars));
+        return <>
+          <div className="kpis">
+            <div className={`kpi ${p >= 100 ? "c4" : p >= 75 ? "c3" : "c2"}`}><b>{p}%</b><span>צפי לחודש</span>
+              <small>{`${usd(r.forecast)} מתוך $${INCLUDED}`}</small><i className="meter"><i style={{ width: `${Math.min(100, p)}%` }} /></i></div>
+            <div className="kpi c1"><b>{usd(r.spent)}</b><span>עד עכשיו</span><small>{`${dm(r.period.start)} עד ${dm(r.period.end)}`}</small></div>
+            <div className="kpi c3"><b>{usd(today)}</b><span>היום</span><small>{`זיכרון: ${rssMb}MB`}</small></div>
+          </div>
+          {p < 100 && <p className="small rwnote"><Ico n="check" />{`בקצב הזה הכול נכנס ב-$${INCLUDED} של התוכנית, בלי חיוב נוסף.`}</p>}
+          <div className="rwgrid">
+            <div><p className="small rwh"><b>לפי שירות</b></p>
+              <Bars total={r.spent} rows={r.services.filter((x) => x.dollars >= 0.005).map((x) => [SERVICE_LABEL[x.name] || x.name, x.dollars])} /></div>
+            <div><p className="small rwh"><b>על מה משלמים</b></p>
+              <Bars total={r.spent} rows={r.resources.filter((x) => x.dollars >= 0.005).map((x) => [RES_LABEL[x.key]?.[0] || x.key, x.dollars, RES_LABEL[x.key]?.[1]])} /></div>
+          </div>
+          <p className="small rwh"><b>לפי יום</b></p>
+          <div className="cpudays">{r.days.map((d) => <i key={d.day} title={`${dm(d.day)}: ${usd(d.dollars)}`} style={{ height: `${Math.max(4, Math.round((d.dollars / maxDay) * 60))}px` }} />)}</div>
+        </>;
+      })()}
+      <p style={{ margin: "12px 0 0" }}><a className="btn ghost small" href={`https://railway.com/project/${process.env.RAILWAY_PROJECT_ID || ""}`} target="_blank" rel="noreferrer noopener"><Ico n="link" />הפרויקט ב-Railway</a></p>
     </div>
   );
 }
