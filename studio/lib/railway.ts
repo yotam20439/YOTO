@@ -37,21 +37,64 @@ export type RailwayUsage = {
 export type RailwayResult = RailwayUsage | { ok: false; reason: "no_token" | "error"; error?: string };
 
 let cache: { at: number; v: RailwayResult } | null = null;
+// which header the token works with: an account or workspace token goes as a Bearer, a project token as
+// Project-Access-Token (Railway answers "Not Authorized" when the header doesn't fit the token)
+let mode: "bearer" | "project" | null = null;
 
-async function gql(query: string, variables: Record<string, unknown>) {
+async function call(query: string, variables: Record<string, unknown>, how: "bearer" | "project") {
+  const t = process.env.RAILWAY_API_TOKEN || "";
   const res = await fetch(API, {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RAILWAY_API_TOKEN}`, "Content-Type": "application/json" },
+    headers: { ...(how === "bearer" ? { Authorization: `Bearer ${t}` } : { "Project-Access-Token": t }), "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
   const j: any = await res.json().catch(() => null);
-  if (!res.ok || !j || j.errors?.length) throw new Error(j?.errors?.[0]?.message || `Railway answered ${res.status}`);
-  return j.data;
+  return { ok: res.ok && !!j, data: j?.data || null, error: j?.errors?.[0]?.message || (res.ok ? "" : `Railway answered ${res.status}`) };
+}
+
+/** Run a query; parts the token may not read come back as null instead of failing the whole read. */
+async function gql(query: string, variables: Record<string, unknown>) {
+  const r = await call(query, variables, mode || "bearer");
+  if (!r.data && !mode && /not authorized/i.test(r.error)) {
+    const p = await call(query, variables, "project");
+    if (p.data) { mode = "project"; return p; }
+  }
+  if (r.data && !mode) mode = "bearer";
+  return r;
 }
 
 const cost = (m: string, v: number) => (PRICE[m] || 0) * (Number(v) || 0);
+
+/**
+ * Usage added up from the service graphs (hourly samples): CPU and memory are levels, so level x minutes gives
+ * vCPU-minutes and GB-minutes; egress is taken as GB sent in each sample. An estimate, used only when the token can't
+ * read the usage numbers themselves.
+ */
+async function fromMetrics(projectId: string, start: Date, now: Date) {
+  const step = 3600;
+  const r = await gql(
+    `query($p: String!, $m: [MetricMeasurement!]!, $s: DateTime!, $e: DateTime!) {
+       metrics(projectId: $p, measurements: $m, startDate: $s, endDate: $e, sampleRateSeconds: ${step}, groupBy: [SERVICE_ID]) { measurement tags { serviceId } values { ts value } }
+     }`,
+    { p: projectId, m: ["CPU_USAGE", "MEMORY_USAGE_GB", "NETWORK_TX_GB", "DISK_USAGE_GB"], s: start.toISOString(), e: now.toISOString() },
+  );
+  if (!r.data?.metrics) return null;
+  const usage: { measurement: string; value: number; tags: { serviceId: string } }[] = [];
+  const days: Record<string, number> = {};
+  for (const m of r.data.metrics) {
+    let total = 0;
+    for (const v of m.values || []) {
+      const amount = m.measurement === "NETWORK_TX_GB" ? v.value : v.value * (step / 60);
+      total += amount;
+      const day = new Date(v.ts * 1000).toISOString().slice(0, 10);
+      days[day] = (days[day] || 0) + cost(m.measurement, amount);
+    }
+    usage.push({ measurement: m.measurement, value: total, tags: { serviceId: m.tags?.serviceId || "" } });
+  }
+  return { usage, days };
+}
 
 export async function railwayUsage(): Promise<RailwayResult> {
   if (!process.env.RAILWAY_API_TOKEN) return { ok: false, reason: "no_token" };
@@ -60,16 +103,18 @@ export async function railwayUsage(): Promise<RailwayResult> {
   if (cache && Date.now() - cache.at < (cache.v.ok ? 10 : 2) * 60_000) return cache.v;
   let v: RailwayResult;
   try {
-    const head = await gql(
-      `query($p: String!) { project(id: $p) { services { edges { node { id name } } }
-         workspace { customer { currentUsage billingPeriod { start end } } } } }`,
-      { p: projectId },
-    );
+    // the project's services (any token that can see the project), then the billing period (needs a token that
+    // can see the workspace's billing; without it the period is the last 30 days)
+    const svc = await gql(`query($p: String!) { project(id: $p) { services { edges { node { id name } } } } }`, { p: projectId });
+    if (!svc.data?.project) throw new Error(`${svc.error || "no project"} (שלב: קריאת הפרויקט)`);
+    const bill = await gql(`query($p: String!) { project(id: $p) { workspace { customer { currentUsage billingPeriod { start end } } } } }`, { p: projectId });
+    const head = { project: { ...svc.data.project, workspace: bill.data?.project?.workspace || null } };
     const now = new Date();
     const bp = head?.project?.workspace?.customer?.billingPeriod;
     const start = bp?.start ? new Date(bp.start) : new Date(now.getTime() - 30 * 86_400_000);
     const end = bp?.end ? new Date(bp.end) : new Date(start.getTime() + 30 * 86_400_000);
     // one usage read per day of the period so far (UTC days), all in one request
+    const dailyFromMetrics: Record<string, number> = {};
     const dayStarts: Date[] = [];
     for (let d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())); d < now; d = new Date(d.getTime() + 86_400_000)) dayStarts.push(d);
     const daily = dayStarts.slice(-31).map((d, i) => {
@@ -77,14 +122,27 @@ export async function railwayUsage(): Promise<RailwayResult> {
       const e = new Date(Math.min(d.getTime() + 86_400_000, now.getTime()));
       return `d${i}: usage(projectId: $p, measurements: $m, startDate: "${s.toISOString()}", endDate: "${e.toISOString()}", includeDeleted: true) { measurement value }`;
     });
-    const data = await gql(
+    const main = await gql(
       `query($p: String!, $m: [MetricMeasurement!]!, $s: DateTime!, $e: DateTime!) {
          usage(projectId: $p, measurements: $m, groupBy: [SERVICE_ID], startDate: $s, endDate: $e, includeDeleted: true) { measurement value tags { serviceId } }
-         estimatedUsage(projectId: $p, measurements: $m, includeDeleted: true) { measurement estimatedValue }
-         ${daily.join("\n")}
        }`,
       { p: projectId, m: MEASUREMENTS, s: start.toISOString(), e: now.toISOString() },
     );
+    if (!main.data?.usage) {
+      // some tokens can't read billing usage but can read the service graphs: add those up instead
+      const fb = await fromMetrics(projectId, start, now);
+      if (!fb) throw new Error(`${main.error || "no usage"} (שלב: קריאת השימוש)`);
+      main.data = { usage: fb.usage };
+      Object.assign(dailyFromMetrics, fb.days);
+    }
+    const extra = await gql(
+      `query($p: String!, $m: [MetricMeasurement!]!) {
+         estimatedUsage(projectId: $p, measurements: $m, includeDeleted: true) { measurement estimatedValue }
+         ${daily.join("\n")}
+       }`,
+      { p: projectId, m: MEASUREMENTS },
+    );
+    const data: any = { ...(extra.data || {}), usage: main.data.usage };
     const names = new Map<string, string>((head?.project?.services?.edges || []).map((x: any) => [x.node.id, x.node.name]));
     const bySvc = new Map<string, number>();
     const byRes = new Map<string, number>();
@@ -99,10 +157,10 @@ export async function railwayUsage(): Promise<RailwayResult> {
     // if Railway gives no forecast, keep the pace so far
     const elapsed = Math.max(0.01, (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()));
     const forecast = est > 0 ? Math.max(est, spent) : spent / elapsed;
-    const days = dayStarts.slice(-31).map((d, i) => ({
-      day: d.toISOString().slice(0, 10),
-      dollars: (data[`d${i}`] || []).reduce((a: number, u: any) => a + cost(u.measurement, u.value), 0),
-    }));
+    const days = dayStarts.slice(-31).map((d, i) => {
+      const day = d.toISOString().slice(0, 10);
+      return { day, dollars: data[`d${i}`] ? data[`d${i}`].reduce((a: number, u: any) => a + cost(u.measurement, u.value), 0) : dailyFromMetrics[day] || 0 };
+    });
     const cur = head?.project?.workspace?.customer?.currentUsage;
     v = {
       ok: true, at: Date.now(),
