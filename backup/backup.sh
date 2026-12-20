@@ -53,7 +53,7 @@ log "restore test"
 mkdir -p "$work/pg" "$work/sock"
 chown -R postgres "$work"
 chmod 700 "$work/pg"
-su-exec postgres initdb -D "$work/pg" -A trust -U postgres >/dev/null
+su-exec postgres initdb -D "$work/pg" -A trust -U postgres --no-locale -E UTF8 >/dev/null
 su-exec postgres pg_ctl -D "$work/pg" -o "-c listen_addresses='' -k $work/sock" -w start >/dev/null
 su-exec postgres createdb -h "$work/sock" -U postgres restore_test
 su-exec postgres pg_restore -h "$work/sock" -U postgres -d restore_test --no-owner --no-acl --exit-on-error "$dump"
@@ -82,7 +82,8 @@ log "uploaded and checked: $remote bytes"
 
 mkey="$PREFIX/monthly/myostudio-$month.dump"
 if ! s3api head-object --bucket "$R2_BUCKET" --key "$mkey" >/dev/null 2>&1; then
-  s3 cp "s3://$R2_BUCKET/$key" "s3://$R2_BUCKET/$mkey" --only-show-errors
+  # a plain server-side copy (aws s3 cp asks for tags, which R2 doesn't have)
+  s3api copy-object --bucket "$R2_BUCKET" --copy-source "$R2_BUCKET/$key" --key "$mkey" >/dev/null
   log "kept as this month's copy: $mkey"
 fi
 
@@ -98,4 +99,6 @@ prune monthly "$KEEP_MONTHLY"
 
 total=$(s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$PREFIX/" --query '[length(Contents[]), sum(Contents[].Size)]' --output text)
 log "now in R2 under $PREFIX/: $total (files, bytes)"
+all=$(s3api list-objects-v2 --bucket "$R2_BUCKET" --query 'sum(Contents[].Size)' --output text)
+log "whole bucket: $all bytes"
 log "done in $(( $(date +%s) - t0 ))s"
