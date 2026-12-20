@@ -124,6 +124,20 @@ async function watchRound() {
   if (!cron) await q("insert into kv(k,v) values('cron_ok',$1) on conflict do nothing", [now]);
   else if (Number(cron.v) < now - 26 * 3600_000)
     await alertOnce("cron", 12 * 60, { title: "⏰ המשימה היומית לא רצה", body: "עברו יותר מ-26 שעות מהריצה האחרונה: פרקים חדשים, ניקוי וגיבוי מחכים. כדאי לבדוק את ה-Cron ב-Vercel." });
+  // the nightly copy of the database (Railway service db-backup, repo folder backup/) leaves a new file in R2 every night;
+  // looked at once an hour, and an alert at most twice a day while none is newer than 30 hours
+  if (await one(`insert into kv(k,v) values('pg_backup_look',$1) on conflict (k) do update set v=$1 where kv.v < $2 returning v`, [now, now - 60 * 60_000])) {
+    const { r2Ready, r2Newest } = await import("./r2");
+    if (r2Ready()) {
+      const last = await r2Newest("backups/postgres/daily/").catch((e) => { console.error("pg backup look", e); return undefined; });
+      if (last === null || (last !== undefined && last < now - 30 * 3600_000))
+        await alertOnce("pg_backup", 12 * 60, {
+          title: "💾 הגיבוי הלילי לא נוצר",
+          body: last ? `הגיבוי האחרון של מסד הנתונים ב-R2 נוצר לפני ${Math.round((now - last) / 3600_000)} שעות. כדאי לבדוק את השירות db-backup ב-Railway.`
+            : "אין אף גיבוי של מסד הנתונים ב-R2. כדאי לבדוק את השירות db-backup ב-Railway.",
+        });
+    }
+  }
   // 2. many failed tracks in the last hour (not the admin's own tests)
   const f = await q(`select coalesce(nullif(split_part(i.error, ':', 1), ''), 'שגיאה') as e, count(*)::int as n from items i join jobs j on j.id=i.job_id join users u on u.id=j.user_id
       where i.status='error' and i.updated_at > $1 and lower(u.email) <> all($2) group by 1 order by 2 desc`, [now - 3600_000, admins()]);

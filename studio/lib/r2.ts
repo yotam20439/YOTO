@@ -49,6 +49,28 @@ export async function r2Usage(prefix = ""): Promise<{ bytes: number; files: numb
   }
   return { bytes, files };
 }
+/** When the newest file under a prefix was written (ms), or null when there is none. */
+export async function r2Newest(prefix: string): Promise<number | null> {
+  let newest: number | null = null, token = "";
+  const base = `${process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`}/${process.env.R2_BUCKET}`;
+  for (let i = 0; i < 20; i++) {
+    const u = new URL(base);
+    u.searchParams.set("list-type", "2");
+    u.searchParams.set("prefix", prefix);
+    if (token) u.searchParams.set("continuation-token", token);
+    const r = await c().fetch(u.toString());
+    if (!r.ok) throw new Error(`R2 ${r.status}`);
+    const x = await r.text();
+    for (const m of x.matchAll(/<LastModified>([^<]+)<\/LastModified>/g)) {
+      const t = Date.parse(m[1]);
+      if (!Number.isNaN(t) && (newest === null || t > newest)) newest = t;
+    }
+    const t = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(x);
+    if (!t || !/<IsTruncated>true<\/IsTruncated>/.test(x)) break;
+    token = t[1].replace(/&amp;/g, "&");
+  }
+  return newest;
+}
 /** A short-lived link straight to one stored file, so a browser can play it from R2 (with byte ranges, any size). */
 export async function r2SignedUrl(key: string, seconds = 900): Promise<string> {
   const u = new URL(url(key));
