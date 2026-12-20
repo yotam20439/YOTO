@@ -99,6 +99,9 @@ prune monthly "$KEEP_MONTHLY"
 
 total=$(s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$PREFIX/" --query '[length(Contents[]), sum(Contents[].Size)]' --output text)
 log "now in R2 under $PREFIX/: $total (files, bytes)"
-all=$(s3api list-objects-v2 --bucket "$R2_BUCKET" --query 'sum(Contents[].Size)' --output text)
+# sizes are listed page by page, so add them up here
+all=$(s3api list-objects-v2 --bucket "$R2_BUCKET" --query 'Contents[].Size' --output text | tr '\t' '\n' | awk '{s+=$1} END {printf "%.0f", s}')
 log "whole bucket: $all bytes"
+app=$(s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "backups/db-" --query 'Contents[].Key' --output text | tr '\t' '\n' | grep -c '\.ysb$' || true)
+log "the site's own encrypted daily copies (backups/db-*.ysb): $app"
 log "done in $(( $(date +%s) - t0 ))s"
