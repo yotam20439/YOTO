@@ -12,12 +12,12 @@
 #   pg_restore --clean --if-exists --no-owner --no-acl -d "<DATABASE_URL>" myostudio-<date>.dump
 #
 # Needs: DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.
-# Optional: KEEP_DAILY (default 7), KEEP_MONTHLY (default 6), BACKUP_PREFIX (default backups/postgres).
+# Optional: KEEP_DAILY (default 3), KEEP_MONTHLY (default 0: no monthly copies), BACKUP_PREFIX (default backups/postgres).
 set -eu
 
 : "${DATABASE_URL:?missing}" "${R2_ACCOUNT_ID:?missing}" "${R2_ACCESS_KEY_ID:?missing}" "${R2_SECRET_ACCESS_KEY:?missing}" "${R2_BUCKET:?missing}"
-KEEP_DAILY="${KEEP_DAILY:-7}"
-KEEP_MONTHLY="${KEEP_MONTHLY:-6}"
+KEEP_DAILY="${KEEP_DAILY:-3}"
+KEEP_MONTHLY="${KEEP_MONTHLY:-0}"
 PREFIX="${BACKUP_PREFIX:-backups/postgres}"
 
 export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto
@@ -81,7 +81,7 @@ remote=$(s3api head-object --bucket "$R2_BUCKET" --key "$key" --query ContentLen
 log "uploaded and checked: $remote bytes"
 
 mkey="$PREFIX/monthly/myostudio-$month.dump"
-if ! s3api head-object --bucket "$R2_BUCKET" --key "$mkey" >/dev/null 2>&1; then
+if [ "$KEEP_MONTHLY" -gt 0 ] && ! s3api head-object --bucket "$R2_BUCKET" --key "$mkey" >/dev/null 2>&1; then
   # a plain server-side copy (aws s3 cp asks for tags, which R2 doesn't have)
   s3api copy-object --bucket "$R2_BUCKET" --copy-source "$R2_BUCKET/$key" --key "$mkey" >/dev/null
   log "kept as this month's copy: $mkey"

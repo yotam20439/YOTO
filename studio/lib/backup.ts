@@ -6,11 +6,11 @@ import { put, drop, readStored } from "./shelf-store";
 /**
  * Our own copy of the database, once a day. Neon's free plan can only rewind 6 hours, so a mistake noticed
  * the next morning would otherwise be lost. Each copy is compressed and encrypted (AES-256-GCM, a key made from
- * SESSION_SECRET), kept in private Vercel Blob, and the last 7 are kept. Visit logs and "who's online" aren't copied.
+ * SESSION_SECRET), kept in private storage (R2), and the last 3 are kept. Visit logs and "who's online" aren't copied.
  */
 const TABLES = ["users", "yoto_tokens", "jobs", "sources", "items", "cards", "icon_png", "library", "library_requests", "request_votes",
   "library_likes", "library_reports", "push_subs", "yoto_icons", "invites", "invite_recs", "originals", "characters", "beds", "series", "kv", "families", "family_members", "family_invites", "posts", "user_msgs"];
-const KEEP = 7;
+const KEEP = 3;
 const MAGIC = Buffer.from("YSB1");
 const key = () => scryptSync(process.env.SESSION_SECRET || "dev-secret-change-me", "yoto-studio/backup/v1", 32);
 
