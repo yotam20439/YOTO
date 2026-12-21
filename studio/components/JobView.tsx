@@ -367,6 +367,7 @@ export default function JobView({ id }: { id: string }) {
         </div>
       )}
       {st === "review" && <Review v={v} onDone={() => { reviewing.current = false; load(); }} />}
+      {st === "review" && <p className="muted small">טיוטה שלא נפתחת 14 יום נמחקת אוטומטית, יחד עם הקבצים שהעליתם אליה. כרטיסים שכבר ב-Yoto לא נמחקים.</p>}
       {(st === "processing" || st === "needs_yoto" || st === "done") && (
         <>
           <h1>{st === "done" ? "הכרטיס מוכן! 🎉" : "מעלים ל-Yoto ומעצבים…"}</h1>

@@ -59,4 +59,6 @@ export async function backgroundRound(origin = "") {
   await (await import("./digest")).weeklyDigest().catch((e) => console.error("digest", e));
   // files from before the move: copy what's still in Vercel Blob to R2, until none is left
   await (await import("./files")).copyRound().catch((e) => console.error("copy files", e));
+  // once a day: unused uploads and drafts left for 14 days go to a 7-day trash (lib/cleanup.ts)
+  await (await import("./cleanup")).cleanupRound().catch((e) => console.error("cleanup", e));
 }

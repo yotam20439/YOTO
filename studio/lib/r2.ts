@@ -92,3 +92,37 @@ export async function r2Check(): Promise<string | null> {
     return back === "ok" ? null : "הקובץ שנקרא לא תאם";
   } catch (e: any) { return String(e?.message || e).slice(0, 200); }
 }
+
+const xmlText = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+
+/** Every file under a prefix, with its size and when it was written (pages through the whole prefix). */
+export async function r2List(prefix: string): Promise<{ key: string; size: number; modified: number }[]> {
+  const out: { key: string; size: number; modified: number }[] = [];
+  const base = `${process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`}/${process.env.R2_BUCKET}`;
+  let token = "";
+  for (let i = 0; i < 200; i++) {
+    const u = new URL(base);
+    u.searchParams.set("list-type", "2");
+    u.searchParams.set("prefix", prefix);
+    if (token) u.searchParams.set("continuation-token", token);
+    const r = await c().fetch(u.toString());
+    if (!r.ok) throw new Error(`R2 ${r.status}`);
+    const x = await r.text();
+    for (const m of x.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+      const key = /<Key>([\s\S]*?)<\/Key>/.exec(m[1]);
+      if (!key) continue;
+      out.push({ key: xmlText(key[1]), size: Number(/<Size>(\d+)<\/Size>/.exec(m[1])?.[1] || 0), modified: Date.parse(/<LastModified>([^<]+)<\/LastModified>/.exec(m[1])?.[1] || "") || 0 });
+    }
+    const t = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(x);
+    if (!t || !/<IsTruncated>true<\/IsTruncated>/.test(x)) break;
+    token = xmlText(t[1]);
+  }
+  return out;
+}
+
+/** A server-side copy of one file to another path in the same bucket (nothing passes through the site). */
+export async function r2Copy(from: string, to: string) {
+  const src = `/${process.env.R2_BUCKET}/${from.split("/").map(encodeURIComponent).join("/")}`;
+  const r = await c().fetch(url(to), { method: "PUT", headers: { "x-amz-copy-source": src } });
+  if (!r.ok) throw new Error(`R2 copy ${r.status}: ${(await r.text()).slice(0, 200)}`);
+}

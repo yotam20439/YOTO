@@ -13,6 +13,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!v) return fail("לא נמצא", 404);
   // keep things moving while someone is watching (the server also schedules itself)
   if (["resolving", "processing"].includes(v.job.status)) kick(originOf(req), id);
+  // opening a draft counts as using it: drafts left unopened for 14 days are cleaned up (lib/cleanup.ts)
+  if (v.job.status === "review") await q("update jobs set updated_at=now() where id=$1 and updated_at < now() - interval '1 hour'", [id]).catch(() => {});
   return json(v);
 }
 
