@@ -1,0 +1,34 @@
+<icecast>
+  <location>Israel</location>
+  <admin>radio@localhost</admin>
+  <hostname>localhost</hostname>
+  <limits>
+    <clients>@MAX_LISTENERS@</clients>
+    <sources>2</sources>
+    <queue-size>1048576</queue-size>
+    <client-timeout>30</client-timeout>
+    <header-timeout>15</header-timeout>
+    <source-timeout>10</source-timeout>
+    <burst-size>98304</burst-size>
+  </limits>
+  <authentication>
+    <source-password>@SOURCE@</source-password>
+    <admin-user>admin</admin-user>
+    <admin-password>@ADMIN@</admin-password>
+  </authentication>
+  <listen-socket><port>8000</port></listen-socket>
+  <mount type="normal">
+    <mount-name>/kids.mp3</mount-name>
+    <charset>UTF-8</charset>
+    <public>0</public>
+  </mount>
+  <fileserve>1</fileserve>
+  <paths>
+    <basedir>/usr/share/icecast2</basedir>
+    <logdir>/tmp</logdir>
+    <webroot>/usr/share/icecast2/web</webroot>
+    <adminroot>/usr/share/icecast2/admin</adminroot>
+  </paths>
+  <logging><accesslog>-</accesslog><errorlog>-</errorlog><loglevel>2</loglevel></logging>
+  <security><chroot>0</chroot></security>
+</icecast>

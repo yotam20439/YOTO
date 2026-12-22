@@ -1,0 +1,53 @@
+x-radio: &radio
+  build: .
+  image: myostudio-radio
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+services:
+  icecast:
+    <<: *radio
+    command: ["/opt/radio/icecast.sh"]
+    environment:
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:?}
+      ICECAST_ADMIN_PASSWORD: ${ICECAST_ADMIN_PASSWORD:?}
+      MAX_LISTENERS: ${MAX_LISTENERS:-200}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/status-json.xsl"]
+      interval: 30s
+  sync:
+    <<: *radio
+    command: ["/opt/radio/sync.sh"]
+    environment:
+      R2_ENDPOINT: ${R2_ENDPOINT:?}
+      R2_BUCKET: ${R2_BUCKET:?}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
+      SYNC_SECONDS: ${SYNC_SECONDS:-120}
+    volumes: ["media:/media"]
+  liquidsoap:
+    <<: *radio
+    command: ["liquidsoap", "/opt/radio/radio.liq"]
+    depends_on: [icecast, sync]
+    environment:
+      TZ: Asia/Jerusalem
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:?}
+      CONTROL_TOKEN: ${CONTROL_TOKEN:?}
+      STATION_NAME: ${STATION_NAME:-Myostudio Kids Radio}
+    volumes: ["media:/media:ro"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [icecast, liquidsoap]
+    environment:
+      RADIO_DOMAIN: ${RADIO_DOMAIN:?}
+    ports: ["80:80", "443:443"]   # רק אלה פתוחים לאינטרנט
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./www:/www:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes: {media: {}, caddy_data: {}, caddy_config: {}}

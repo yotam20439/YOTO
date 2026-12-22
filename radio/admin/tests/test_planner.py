@@ -1,0 +1,154 @@
+"""python -m unittest discover tests"""
+import json
+import sys
+import unittest
+from collections import defaultdict
+from datetime import date, datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+import greetings  # noqa: E402
+import planner as P  # noqa: E402
+
+SEED = json.loads((Path(__file__).parent.parent / "seed/scripts.json").read_text("utf-8"))
+
+
+def state():
+    media = [{"id": f"{k}{i}", "key": f"radio/x/{k}{i}.mp3", "dur": d + i * 7, "kind": k, "title": k}
+             for k, d, n in (("happy", 150, 9), ("calm", 180, 6), ("jingle", 3, 1), ("rain", 600, 1), ("waves", 600, 1), ("forest", 600, 1),
+                             ("stream", 600, 1), ("musicbox", 300, 1)) for i in range(n)]
+    return {"scripts": json.loads(json.dumps(SEED)), "media": media, "greetings": [], "voice": {}, "settings": {"free_dates": []}}
+
+
+def say(text, bed, ref):
+    return f"radio/cache/{ref}.mp3", len(text) / 14
+
+
+def ts(*a):
+    return datetime(*a, tzinfo=P.TZ).timestamp()
+
+
+NOW = ts(2026, 12, 20, 5, 10)  # יום ראשון
+
+
+class T(unittest.TestCase):
+    def plan(self, st=None, now=NOW, old=(), **k):
+        return P.replan(st or state(), list(old), now, say, **k)
+
+    def loc(self, x):
+        return datetime.fromtimestamp(x["at"], P.TZ)
+
+    def test_continuous_for_a_week(self):
+        p = self.plan()
+        self.assertGreater(p[-1]["at"], NOW + 6.9 * 86400)
+        for a, b in zip(p, p[1:]):
+            gap = b["at"] - a["at"] - a["dur"]
+            self.assertGreaterEqual(gap, -.01)
+            self.assertLess(gap, 61)
+
+    def test_each_day_gets_its_own_morning(self):
+        for x in self.plan():
+            if x["ref"].startswith("m") and x["ref"][1].isdigit():
+                t = self.loc(x)
+                self.assertEqual(int(x["ref"][1]), (t.weekday() + 1) % 7)
+                self.assertTrue(7 <= t.hour < 9 or (t.hour == 9 and t.minute < 5), t)
+
+    def test_steps_in_order_with_song_between(self):
+        p = [x for x in self.plan() if self.loc(x).date() == date(2026, 12, 21) and "07:00" <= self.loc(x).strftime("%H:%M") < "07:29"]
+        refs = [x["ref"] for x in p]
+        steps = [i for i, r in enumerate(refs) if r.startswith("m1-step")]
+        self.assertEqual([refs[i] for i in steps], [f"m1-step{i}" for i in range(1, 6)])
+        self.assertTrue(all(p[i + 1]["kind"] == "happy" for i in steps))
+
+    def test_night_and_evening_are_quiet(self):
+        per_hour = defaultdict(int)
+        for x in self.plan():
+            t = self.loc(x)
+            if t.hour >= 21 or t.hour < 6:
+                self.assertNotIn(x["kind"], ("happy", "jingle", "joke", "greeting"))
+                self.assertEqual(x["gain"], -9)
+                per_hour[(t.date(), t.hour)] += x["kind"] == "night"
+            if t.hour == 19:
+                self.assertNotEqual(x["kind"], "happy")
+        self.assertLessEqual(max(per_hour.values()), 1)
+
+    def test_night_line_matches_sound(self):
+        want = {sid: s for _, sid, s in P.NIGHT}
+        p = self.plan()
+        for a, b in zip(p, p[1:]):
+            if a["ref"] in want:
+                self.assertEqual(b["kind"], want[a["ref"]])
+
+    def test_friday_and_saturday(self):
+        p = self.plan()
+        fri = [self.loc(x) for x in p if x["ref"] == "fri-shabbat"]
+        self.assertEqual([(t.weekday(), t.hour, t.minute // 10) for t in fri], [(4, 15, 3)])
+        self.assertFalse([x for x in p if x["ref"] == "noon-1" and self.loc(x).weekday() == 5])
+
+    def test_free_day_has_no_gan(self):
+        st = state()
+        st["settings"]["free_dates"] = ["2026-12-21"]
+        for x in self.plan(st):
+            if self.loc(x).date() == date(2026, 12, 21):
+                self.assertFalse(x["ref"].startswith("m1-") or x["ref"] == "noon-1")
+
+    def test_unapproved_never_airs_and_riddle_gets_answer(self):
+        st = state()
+        self.assertFalse([x for x in self.plan(st) if x["ref"] in ("invite", "riddle-1")])
+        P_ = [s for s in st["scripts"] if s["id"] == "riddle-1"][0]
+        P_["approved"] = True
+        p = self.plan(st)
+        ks = [(x["ref"], x["title"]) for x in p]
+        i = next(i for i, k in enumerate(ks) if k[0] == "riddle-1")
+        self.assertEqual(p[i + 1]["kind"], "happy")
+        self.assertEqual(ks[i + 2], ("riddle-1", "התשובה לחידה"))
+
+    def test_talk_not_repeated(self):
+        last = {}
+        for x in self.plan():
+            if x["ref"] in {f"noon-{i}" for i in range(2, 10)}:
+                self.assertGreater(x["at"] - last.get(x["ref"], 0), P.REPEAT - 60)
+                last[x["ref"]] = x["at"]
+
+    def test_greeting_on_its_day_and_hour(self):
+        st = state()
+        st["greetings"] = [{"id": "g1", "date": "2026-12-22", "hour": 16, **greetings.validate({"type": "birthday", "gender": "f", "name": "נועה", "age": 5})}]
+        g = [x for x in self.plan(st) if x["ref"] == "g1"]
+        self.assertEqual(len(g), 2)
+        self.assertEqual((self.loc(g[0]).day, self.loc(g[0]).hour), (22, 16))
+        self.assertIn("שחוגגת היום יום הולדת חמש", greetings.texts(st["greetings"][0])[0])
+
+    def test_replan_keeps_near_future_and_drops_removed(self):
+        st, old = state(), self.plan()
+        now = ts(2026, 12, 20, 7, 12)
+        new = self.plan(st, now, old)
+        near = [x for x in old if now <= x["at"] < ts(2026, 12, 20, 7, 30)]
+        self.assertTrue(near and all(x in new for x in near))
+        for a, b in zip(new, new[1:]):
+            self.assertGreaterEqual(b["at"] - a["at"] - a["dur"], -.01)
+        gone = near[0]["ref"]
+        st["media"] = [m for m in st["media"] if m["id"] != gone]
+        st["scripts"] = [s for s in st["scripts"] if s["id"] != gone]
+        self.assertFalse([x for x in self.plan(st, now, old) if x["ref"] == gone])
+
+    def test_song_not_repeated_too_soon(self):
+        songs = [x["ref"] for x in self.plan() if x["kind"] == "happy"]
+        for i in range(len(songs) - 4):
+            self.assertEqual(len(set(songs[i:i + 4])), 4)
+
+    def test_plan_survives_restart(self):
+        old = self.plan()
+        new = self.plan(now=NOW + 60, old=P.parse(P.dump(old)))
+        self.assertEqual([x["key"] for x in new if x["at"] > NOW][:20], [x["key"] for x in old if x["at"] > NOW][:20])
+
+    def test_dst_change(self):
+        p = self.plan(now=ts(2027, 3, 25, 20, 0))  # מעבר לשעון קיץ ב-26.3.2027
+        self.assertTrue([x for x in p if x["ref"] == "m5-open" and self.loc(x).strftime("%d %H:%M")[:7] == "26 07:0"])
+
+    def test_full_name_rejected(self):
+        with self.assertRaises(ValueError):
+            greetings.validate({"type": "trip", "gender": "m", "name": "דן כהן"})
+
+
+if __name__ == "__main__":
+    unittest.main()

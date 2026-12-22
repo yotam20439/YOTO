@@ -1,0 +1,24 @@
+{$RADIO_DOMAIN} {
+	handle /kids.mp3 {
+		reverse_proxy {$ICECAST_UPSTREAM:icecast:8000} {
+			flush_interval -1
+			header_down -Access-Control-Allow-Origin
+		}
+		header Access-Control-Allow-Origin *
+	}
+	handle /status-json.xsl {
+		reverse_proxy {$ICECAST_UPSTREAM:icecast:8000} {
+			header_down -Access-Control-Allow-Origin
+		}
+		header Access-Control-Allow-Origin *
+		header Cache-Control no-store
+	}
+	handle /control/skip {
+		reverse_proxy {$LIQUIDSOAP_UPSTREAM:liquidsoap:8005}
+	}
+	# עמודי הניהול של Icecast לא נחשפים. כל השאר: עמוד ההאזנה.
+	handle {
+		root * {$WWW:/www}
+		file_server
+	}
+}

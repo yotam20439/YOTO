@@ -1,0 +1,69 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ניהול הרדיו</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#22304d;background:#eef6fb}
+main{max-width:980px;margin:auto;padding:22px 16px 60px}h1{margin:0;font-size:1.8rem}h2{font-size:1.2rem;margin:0 0 10px}h3{font-size:1rem;margin:0 0 6px}
+.top{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.top>div{flex:1 1 150px;border-radius:18px;padding:12px 16px}.top b{display:block;font-size:1.5rem;line-height:1.25}
+.y{background:#ffd866}.g{background:#b9ead6}.p{background:#ffcdbf}.v{background:#d9d2fb}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}nav button{background:#fff;color:#22304d}nav button[aria-selected=true]{background:#22304d;color:#fff}
+section{display:none}section.on{display:block}.card{background:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
+button{font:600 15px inherit;font-family:inherit;border:0;border-radius:12px;padding:10px 15px;background:#17705b;color:#fff;cursor:pointer}
+button.lt{background:#e6eef5;color:#22304d}button.no{background:#fff;color:#a8261c;box-shadow:inset 0 0 0 2px #a8261c}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+label{display:block;font-size:.9rem;margin-bottom:10px}input,select,textarea{display:block;width:100%;font:inherit;color:inherit;padding:9px 11px;border:2px solid #cfdde9;border-radius:11px;background:#fff;margin-top:3px}textarea{min-height:92px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.day{display:flex;height:54px;border-radius:14px;overflow:hidden;font-size:.8rem;line-height:1.2}.day div{display:grid;place-items:center;text-align:center;min-width:0;padding:2px}.day b{font-size:1.2rem;display:block}
+ul{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6eef5}.list li>span:nth-child(2){flex:1;min-width:0}.list time{font-variant-numeric:tabular-nums;width:3.2em}.dim{color:#5d6b83;font-size:.88rem}
+.s{border-inline-start:7px solid #2aa37f}.s.off{border-color:#f0a020}.s .row{margin-top:8px}
+#msg{position:fixed;bottom:16px;inset-inline:16px;max-width:460px;margin:auto;background:#22304d;color:#fff;border-radius:14px;padding:12px 16px;text-align:center}#msg:empty{display:none}
+.warn{background:#ffe3a3;border-radius:14px;padding:11px 15px;margin:10px 0}.warn:empty{display:none}audio{width:100%;margin-top:8px}
+</style></head><body><main>
+<h1>📻 ניהול הרדיו</h1>
+<div class="top"><div class="y"><span id="on">בודק…</span><b id="title"></b></div><div class="g">👂 מאזינים<b id="lis">0</b></div><div class="p">📜 תסריטים מאושרים<b id="ns"></b></div><div class="v">🎵 קבצי שמע<b id="nm"></b></div></div>
+<div class="warn" id="warn"></div>
+<nav role="tablist"></nav>
+<section id="t-plan"><div class="card"><h2>היממה בתחנה</h2><div class="day"><div style="flex:6.5;background:#cfc8f3"><span><b>⭐</b>לילה</span></div><div style="flex:2;background:#ffd866"><span><b>🌞</b>בוקר</span></div><div style="flex:4;background:#b9ead6"><span><b>🎨</b>יום</span></div><div style="flex:5.5;background:#ffcdbf"><span><b>🎈</b>אחרי הגן</span></div><div style="flex:2;background:#c3dcf7"><span><b>🌙</b>ערב</span></div><div style="flex:3.5;background:#cfc8f3"><span><b>⭐</b>לילה</span></div></div></div>
+<div class="card"><div class="row"><h2 style="flex:1">מה משודר</h2><button class="lt" id="skip">⏭ דילוג לקטע הבא</button></div><ul class="list" id="plan"></ul><button class="lt" id="more">עוד</button></div></section>
+<section id="t-scripts"><div class="card row"><select id="slot" aria-label="חלק ביום" style="flex:1"></select><select id="wd" aria-label="יום" style="flex:1"></select></div><div id="scripts"></div></section>
+<section id="t-greet"><form class="card" id="gf"><h2>🎂 ברכה חדשה</h2><p class="dim">השידור ציבורי, ולכן שם פרטי בלבד. הברכה והקול נמחקים יומיים אחרי השידור.</p><div class="grid"><label>סוג<select name="type"></select></label><label>תאריך<input type="date" name="date" required></label><label>שעה<select name="hour"></select></label><span id="gx" style="display:contents"></span></div><button>הוספה ללוח</button></form><div class="card"><h2>ברכות מתוכננות</h2><ul class="list" id="greets"></ul></div></section>
+<section id="t-media"><form class="card" id="mf"><h2>🎵 העלאת שמע</h2><div class="grid"><label>קובץ (MP3, M4A, WAV)<input type="file" name="file" accept=".mp3,.m4a,.wav,audio/*" required></label><label>סוג<select name="kind"></select></label><label>שם<input name="title" maxlength="100" required></label><label>אמן<input name="artist" maxlength="100"></label><label>מקור הזכויות<input name="license" maxlength="300" placeholder="למשל: אישור בכתב מהיוצרת" required></label></div><button>העלאה</button></form><div class="card"><h2>הספרייה</h2><ul class="list" id="media"></ul></div></section>
+<section id="t-set"><form class="card" id="ff"><h2>🏖️ ימי חופש מהגן</h2><p class="dim">בימים האלה לא ישודר "יוצאים לגן" בבוקר ולא "חוזרים מהגן" בצהריים. שבתות מטופלות לבד.</p><div class="row"><input type="date" name="from" aria-label="מתאריך" required style="width:auto"> עד <input type="date" name="to" aria-label="עד תאריך" style="width:auto"><button>הוספה</button></div><ul class="list" id="free"></ul></form><div class="card"><h2>🔗 כתובת לנגן</h2><p class="dim">באפליקציית יוטו: פלייליסט חדש, Add Stream, והדבקה.</p><input id="stream" readonly dir="ltr" aria-label="כתובת השידור"></div></section>
+</main><div id="msg" role="status"></div><script>
+const $=i=>document.getElementById(i),E=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const IC={happy:'🎵',calm:'🎶',shabbat:'🕯️',podcast:'🎧',jingle:'🔔',rain:'🌧️',waves:'🌊',forest:'🌲',stream:'💧',musicbox:'🎼',fact:'💡',joke:'😄',story:'📖',step:'🪥',open:'👋',song:'🎤',move:'🤸',greeting:'🎂',riddle:'❓',night:'⭐',breath:'🌬️',imagine:'☁️',thanks:'💛',body:'🧸',music:'🎹',close:'🌙',hourly:'🕐',talk:'✅',invite:'💌'};
+const KN={happy:'שיר שמח (יום)',calm:'מוזיקה רגועה (ערב ולילה)',shabbat:'שיר שבת',podcast:'פרק פודקאסט',jingle:"ג'ינגל",rain:'צלילי גשם',waves:'צלילי ים',forest:'צלילי יער',stream:'מים זורמים',musicbox:'תיבת נגינה'};
+const SL={morning:'🌞 בוקר',noon:'🎈 צהריים ואחר הצהריים',evening:'🌙 ערב',night:'⭐ לילה',day:'🕐 שעה עגולה'},WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+let S,lim=15,mt;
+const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4500)};
+async function api(u,m='GET',b){const o={method:m,headers:{'X-Radio':'1'}};if(b instanceof FormData)o.body=b;else if(b){o.body=JSON.stringify(b);o.headers['Content-Type']='application/json'}
+ const r=await fetch(u,o),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'הפעולה נכשלה');return j}
+const act=async(b,f,ok)=>{b.disabled=true;try{await f();say(ok||'נשמר. ייכנס לשידור בבלוק הבא');await load()}catch(e){say(e.message)}b.disabled=false};
+const btn=(t,c,f,ok)=>{const b=E('button',{type:'button',textContent:t,className:c});b.onclick=()=>act(b,f,ok);return b};
+const listen=(url,at)=>{const b=E('button',{type:'button',textContent:'🔊 האזנה',className:'lt'});b.onclick=async()=>{b.disabled=true;b.textContent='מכין…';try{const r=await fetch(url);if(!r.ok)throw Error((await r.json()).detail);const a=E('audio',{controls:true,src:URL.createObjectURL(await r.blob())});at.querySelector('audio')?.remove();at.append(a);a.play().catch(()=>{})}catch(e){say(e.message)}b.disabled=false;b.textContent='🔊 האזנה'};return b};
+[['plan','🗓️ לוח'],['scripts','📜 תסריטים'],['greet','🎂 ברכות'],['media','🎵 שמע'],['set','⚙️ הגדרות']].forEach(([k,n],i)=>{const b=E('button',{textContent:n,role:'tab'});b.onclick=()=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+k));document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b))};document.querySelector('nav').append(b);if(!i)b.click()});
+const opt=(s,o)=>s.append(...Object.entries(o).map(([v,t])=>E('option',{value:v,textContent:t})));
+opt($('slot'),SL);WD.forEach((d,i)=>opt($('wd'),{[i]:'יום '+d}));$('wd').value=new Date().getDay();opt($('mf').kind,KN);for(let h=9;h<18;h++)opt($('gf').hour,{[h]:h+':00'});$('gf').hour.value=16;
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);$('gf').date.value=$('gf').date.min=iso(new Date());
+$('slot').onchange=$('wd').onchange=scripts;$('more').onclick=()=>{lim+=30;plan()};$('skip').onclick=e=>act(e.target,()=>api('api/skip','POST'),'דילגנו');
+const FN={name:'שם פרטי',age:'גיל',from:'ממי (שמות פרטיים)',country:'מדינה',what:'על מה? (למשל: האומץ בגן החדש)',text:'טקסט ההודעה'};
+function gfields(){const t=S.templates[$('gf').type.value],x=$('gx');x.replaceChildren(...t.fields.map(f=>E('label',{textContent:FN[f]},E(f==='text'?'textarea':'input',{name:f,required:true,...(f==='age'?{type:'number',min:1,max:12}:{maxLength:f==='text'?600:60})}))));if(!t.fields.includes('text')){const s=E('select',{name:'gender'});opt(s,{m:'בן',f:'בת'});x.append(E('label',{textContent:'בן או בת'},s))}}
+$('gf').type.onchange=gfields;
+$('gf').onsubmit=e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));if(b.age)b.age=+b.age;act(e.submitter,async()=>{await api('api/greetings','POST',b);gfields()},'הברכה בלוח')};
+$('mf').onsubmit=e=>{e.preventDefault();act(e.submitter,async()=>{await api('api/media','POST',new FormData(e.target));e.target.reset()},'הקובץ עלה')};
+$('ff').onsubmit=e=>{e.preventDefault();const f=new Date(e.target.from.value+'T12:00'),t=new Date((e.target.to.value||e.target.from.value)+'T12:00'),a=[...S.settings.free_dates];for(let d=f,n=0;d<=t&&n<100;d=new Date(+d+864e5),n++)a.push(iso(d));act(e.submitter,()=>api('api/settings','POST',{free_dates:a}))};
+const hm=t=>new Date(t*1e3).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'});
+function plan(){$('plan').replaceChildren(...S.plan.slice(0,lim).map(x=>E('li',{},E('span',{textContent:IC[x.kind]||'🎙️'}),E('span',{textContent:x.title}),E('time',{textContent:hm(x.at)}))));$('more').hidden=S.plan.length<=lim}
+function scripts(){const s=$('slot').value;$('wd').hidden=s!=='morning';$('scripts').replaceChildren(...S.scripts.filter(x=>x.slot===s&&(s!=='morning'||x.day==$('wd').value)).map(x=>{
+ const c=E('div',{className:'card s'+(x.approved?'':' off')}),t=E('textarea',{value:x.text,ariaLabel:'תסריט '+x.title}),a=x.answer!=null&&E('input',{value:x.answer,ariaLabel:'תשובה'}),f=E('input',{type:'file',accept:'.mp3,.m4a,.wav,audio/*',hidden:true});
+ const u='api/scripts/'+x.id,send=ok=>api(u,'POST',{text:t.value,approved:ok,...(a?{answer:a.value}:{})});
+ const up=E('button',{type:'button',className:'lt',textContent:x.recording?'🎤 החלפת הקלטה':'🎤 הקלטה משלי'});up.onclick=()=>f.click();f.onchange=()=>act(up,()=>{const d=new FormData;d.append('file',f.files[0]);return api(u+'/recording','POST',d)},'ההקלטה תשודר במקום הקריין');
+ c.append(E('h3',{textContent:(IC[x.role]||'')+' '+x.title+(x.approved?'':' (לא משודר)')}),t);if(a)c.append(a);if(x.note)c.append(E('div',{className:'dim',textContent:x.note}));
+ const r=E('div',{className:'row'},btn(x.approved?'שמירה':'אישור לשידור','',()=>send(true)),listen(u+'/audio',c),up,f);if(x.recording)r.append(btn('חזרה לקריין','lt',()=>api(u,'POST',{remove_recording:true})));if(x.approved)r.append(btn('הורדה מהשידור','no',()=>send(false)));c.append(r);return c}))}
+function lists(){const day=d=>new Date(d+'T12:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'});
+ const G=S.greetings.slice().sort((a,b)=>(a.date+a.hour).localeCompare(b.date+b.hour));$('greets').replaceChildren(...(G.length?G.map(g=>E('li',{},E('span',{textContent:'🎂'}),E('span',{textContent:g.name+', '+S.templates[g.type].name+', '+day(g.date)+' '+g.hour+':00'}),btn('מחיקה','no',()=>api('api/greetings/'+g.id,'DELETE'),'נמחק'))):[E('li',{textContent:'עוד אין ברכות'})]));
+ $('media').replaceChildren(...S.media.map(m=>{const s=E('span',{},m.title+(m.artist?', '+m.artist:''),E('div',{className:'dim',textContent:KN[m.kind]+' · '+Math.floor(m.dur/60)+':'+String(Math.floor(m.dur%60)).padStart(2,'0')+' · '+m.license}));return E('li',{},E('span',{textContent:IC[m.kind]}),s,listen('api/media/'+m.id+'/audio',s),btn('מחיקה','no',async()=>{if(!confirm('למחוק את "'+m.title+'" לצמיתות?'))throw Error('לא נמחק');await api('api/media/'+m.id,'DELETE')},'נמחק'))}));
+ $('free').replaceChildren(...S.settings.free_dates.map(d=>E('li',{},E('span',{textContent:'🏖️'}),E('span',{textContent:day(d)}),btn('ביטול','lt',()=>api('api/settings','POST',{free_dates:S.settings.free_dates.filter(x=>x!==d)})))))}
+function head(){$('on').textContent=S.live.online?'🔴 בשידור':'⚪ השרת המשדר לא מחובר';$('title').textContent=S.live.title||'';$('lis').textContent=S.live.listeners;$('ns').textContent=S.scripts.filter(x=>x.approved).length;$('nm').textContent=S.media.length;$('skip').hidden=!S.skip;$('stream').value=S.stream;
+ $('warn').textContent=[S.busy&&'⏳ '+S.busy,S.tts==='off'&&'🎙️ הקריינות כבויה: חסר מפתח ElevenLabs. בינתיים משודרת מוזיקה, וההקלטות שלך אם העלית.',S.tts_error&&'🎙️ '+S.tts_error].filter(Boolean).join(' | ')}
+async function load(all=true){S=await api('api/state');head();plan();if(!$('gf').type.options.length){opt($('gf').type,Object.fromEntries(Object.entries(S.templates).map(([k,v])=>[k,v.name])));gfields()}if(all){scripts();lists()}}
+load().catch(e=>say(e.message));setInterval(()=>load(false).catch(()=>{}),10000);
+</script></body></html>
