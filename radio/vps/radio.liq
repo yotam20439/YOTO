@@ -50,6 +50,12 @@ radio = mksafe(radio)
 def skip(req, res) =
   if control_token != "" and list.assoc(default="", "x-radio-token", req.headers) == control_token then
     free_at := 0.
+    # to=שעה: קופצים לקטע הזה בלוח, ומוותרים על הקטע הבא שכבר הוכן מראש
+    target = float_of_string(default=0., list.assoc(default="", "to", req.query))
+    if target > 0. then
+      last_at := target - 0.5
+      program.set_queue([])
+    end
     radio.skip()
     res.data("ok")
   else

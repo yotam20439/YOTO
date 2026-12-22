@@ -229,6 +229,21 @@ def replan(state, old, now, say, changed=()):
     return keep + p.build(start, now + DAYS * 86400)
 
 
+def play_now(plan, m, now, at):
+    """מכניס שיר אחד בשעה at. מה שהיה אמור להתנגן בסופו ממשיך מיד אחריו."""
+    end = at + m["dur"]
+    over = [x for x in plan if x["at"] < end]
+    lost = next((x["anchor"] for x in over if x["at"] > now and x["anchor"]), False)
+    new = {"at": at, "dur": m["dur"], "gain": GAIN["night"] if m["kind"] in {n[2] for n in NIGHT} else 0, "key": m["key"], "title": m["title"],
+           "artist": m.get("artist", ""), "ref": m["id"], "kind": m["kind"], "anchor": False}
+    after = [dict(x) for x in plan if x["at"] >= end]
+    if over and over[-1]["at"] + over[-1]["dur"] > end + 20:
+        after.insert(0, {**over[-1], "at": end, "anchor": False})
+    if lost and after:
+        after[0]["anchor"] = lost
+    return [x for x in plan if x["at"] <= now] + [new] + after
+
+
 def block_start(state, now):
     p = Plan(state, lambda *a: None, now)
     day = datetime.fromtimestamp(now, TZ).date()

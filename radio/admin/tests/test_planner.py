@@ -127,6 +127,14 @@ class T(unittest.TestCase):
         self.assertEqual(len(i), 1)
         self.assertEqual(p[i[0] - 1]["ref"], "g1")
 
+    def test_play_now(self):
+        rain = lambda at, a=False: {"at": at, "dur": 600., "gain": -9, "key": "radio/night/r.mp3", "title": "גשם", "artist": "", "ref": "r", "kind": "rain", "anchor": a}
+        m = {"id": "x", "key": "radio/day/x.mp3", "dur": 180., "kind": "happy", "title": "בדיקה"}
+        p = P.play_now([rain(0.), rain(600.), rain(1200., 1200.)], m, 100., 265.)
+        self.assertEqual([(x["at"], x["ref"]) for x in p], [(0., "r"), (265., "x"), (445., "r"), (600., "r"), (1200., "r")])
+        p = P.play_now([rain(0.), rain(600., 600.), rain(1200.)], m, 400., 565.)
+        self.assertEqual([(x["at"], x["ref"], x["anchor"]) for x in p], [(0., "r", False), (565., "x", False), (745., "r", 600.), (1200., "r", False)])
+
     def test_replan_keeps_near_future_and_drops_removed(self):
         st, old = state(), self.plan()
         now = ts(2026, 12, 20, 7, 12)

@@ -28,6 +28,7 @@ HERE = Path(__file__).parent
 USER, PASSWORD = os.getenv("ADMIN_USERNAME", "admin"), os.getenv("ADMIN_PASSWORD", "")
 RADIO_URL = os.getenv("RADIO_URL", "https://radio.myostudio.net").rstrip("/")
 CONTROL_TOKEN = os.getenv("CONTROL_TOKEN", "")
+LEAD = float(os.getenv("PLAY_NOW_LEAD", "165"))
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "80")) * 1024 * 1024
 PREFIX = {"happy": "day", "shabbat": "day", "podcast": "day", "calm": "night", "rain": "night", "waves": "night",
           "forest": "night", "stream": "night", "musicbox": "night", "jingle": "jingles", "birthday": "jingles"}
@@ -77,6 +78,26 @@ class Radio:
         self.state.store.put_text("radio/plan/plan.txt", text)
         log.info("לוח השידורים עודכן: %d פריטים, %d קריינויות חסרות", len(self.plan), len(missing))
         return missing
+
+    def play_now(self, m):
+        """בודק שיר באוויר: נכנס ללוח, וה-VPS מושך את הלוח כל שתי דקות. אז מדלגים אליו."""
+        with self.state.lock:
+            now = time.time()
+            at = now + LEAD
+            self.plan = planner.play_now(self.plan, m, now, at)
+            self.state.store.put_text("radio/plan/plan.txt", planner.dump(self.plan))
+        t = threading.Timer(LEAD + 5, self.jump, (m["title"], at))
+        t.daemon = True
+        t.start()
+
+    def jump(self, title, at):
+        try:
+            s = httpx.get(f"{RADIO_URL}/status-json.xsl", timeout=5).json()["icestats"].get("source")
+            s = s[0] if isinstance(s, list) else s
+            if title not in (s or {}).get("title", ""):  # אם השיר כבר התחיל לבד, לא מדלגים עליו
+                httpx.post(f"{RADIO_URL}/control/skip", params={"to": f"{at:.2f}"}, headers={"X-Radio-Token": CONTROL_TOKEN}, timeout=5).raise_for_status()
+        except Exception as e:
+            log.warning("הדילוג לשיר נכשל: %s", e)
 
     def expire(self):
         """ברכות נמחקות יומיים אחרי השידור, כולל הקול. לא שומרים שמות של ילדים לשווא."""
@@ -314,6 +335,15 @@ async def upload(file: UploadFile = File(), kind: str = Form(), title: str = For
 def hear_media(id: str):
     m = R.state.find("media", id) or bad("לא נמצא", 404)
     return Response(R.state.store.get(m["key"]), media_type="audio/mpeg")
+
+
+@app.post("/api/media/{id}/play", dependencies=A)
+def play_media(id: str):
+    m = R.state.find("media", id) or bad("לא נמצא", 404)
+    if not CONTROL_TOKEN:
+        bad("חסר CONTROL_TOKEN")
+    R.play_now(m)
+    return {"ok": True}
 
 
 @app.delete("/api/media/{id}", dependencies=A)
