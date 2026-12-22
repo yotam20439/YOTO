@@ -64,3 +64,7 @@ Ubuntu 24.04, מעבד אחד, 2GB זיכרון. ב-DNS: רשומת A של `radi
 
     cd vps && docker compose ps
     docker compose logs --tail 50 liquidsoap sync icecast caddy
+
+## עדכון אוטומטי של השרת
+
+אחרי `setup-vps.sh` השרת בודק כל 10 דקות אם `radio/vps` השתנה ב-main ומתקין לבד (`update.sh`). מי שיכול לדחוף ל-main יכול להריץ קוד כ-root על השרת. יומן: `/var/log/radio-update.log`. ביטול: `rm /etc/cron.d/radio-update`.

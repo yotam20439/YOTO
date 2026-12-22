@@ -31,6 +31,10 @@ if command -v ufw >/dev/null; then ufw allow OpenSSH; ufw allow 80/tcp; ufw allo
 docker compose build
 docker compose run --rm --no-deps -T liquidsoap liquidsoap --check /opt/radio/radio.liq
 docker compose up -d
+# עדכון אוטומטי מ-GitHub, באישור Yotam. לביטול: rm /etc/cron.d/radio-update
+rm -f .version
+printf 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n*/10 * * * * root bash %s/update.sh >> /var/log/radio-update.log 2>&1\n' "$PWD" > /etc/cron.d/radio-update
+chmod 644 /etc/cron.d/radio-update
 echo
 echo "השידור עולה: https://$(grep ^RADIO_DOMAIN= .env | cut -d= -f2)/kids.mp3"
 echo "להעתיק ל-Railway:  CONTROL_TOKEN=$(grep ^CONTROL_TOKEN= .env | cut -d= -f2)"
