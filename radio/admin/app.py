@@ -1,5 +1,7 @@
 """פאנל הניהול של הרדיו (Railway). מעלה ל-R2 בלבד; השידור עצמו רץ ב-VPS."""
 import asyncio
+import html
+import json
 import logging
 import os
 import secrets
@@ -10,6 +12,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -29,11 +32,26 @@ USER, PASSWORD = os.getenv("ADMIN_USERNAME", "admin"), os.getenv("ADMIN_PASSWORD
 RADIO_URL = os.getenv("RADIO_URL", "https://radio.myostudio.net").rstrip("/")
 CONTROL_TOKEN = os.getenv("CONTROL_TOKEN", "")
 LEAD = float(os.getenv("PLAY_NOW_LEAD", "165"))
+TTS_MAX = int(os.getenv("TTS_MAX_CHARS", "4000"))  # תקרה מצטברת. מעבר לה לא נשלח כלום ל-ElevenLabs
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "80")) * 1024 * 1024
 PREFIX = {"happy": "day", "shabbat": "day", "podcast": "day", "calm": "night", "rain": "night", "waves": "night",
           "forest": "night", "stream": "night", "musicbox": "night", "jingle": "jingles", "birthday": "jingles"}
 if len(PASSWORD) < 12:
     raise SystemExit("צריך להגדיר ADMIN_PASSWORD באורך 12 תווים לפחות")
+
+
+class Budget(audio.AudioError):
+    pass
+
+
+def rank(item):
+    """מה מקליטים קודם כשהקרדיטים מוגבלים. בתוך כל דרגה: לפי סדר השידור."""
+    (text, _), ref = item
+    if ref in ("night-3", "night-4", "night-5", "night-6", "night-7", "night-9", "night-10") or ref.endswith("-song"):
+        return 2
+    if ref == "hourly":
+        return 0 if any(f"עכשיו {planner.HOUR[h]}." in text for h in (9, 0, 3, 5)) else 1
+    return 0
 
 
 class Radio:
@@ -54,12 +72,17 @@ class Radio:
         with self.voice_lock:
             v = self.state.d["voice"].get(key)
             if not v:
+                used = self.state.d["settings"].get("tts_chars", 0)
+                if audio.PROVIDER == "elevenlabs" and used + len(text) > TTS_MAX:
+                    raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} תווים). מה שכבר הוקלט ממשיך להתנגן.")
                 with tempfile.TemporaryDirectory() as d:
                     p = Path(d) / "v.mp3"
                     dur = audio.voice(text, p, bed)
                     self.state.store.put_file(key, p)
                 with self.state.lock:
                     self.state.d["voice"][key] = v = dur
+                    if audio.PROVIDER == "elevenlabs":
+                        self.state.d["settings"]["tts_chars"] = used + len(text)
                     self.state.save(replan=False)
         return key, v
 
@@ -126,6 +149,47 @@ class Radio:
             self.state.d["settings"]["starters"] = True
             self.touch()
 
+    def pack(self):
+        """מוריד פעם אחת את חבילת השירים ברישיון CC BY מהאתר של היוצר."""
+        P = json.loads((HERE / "seed" / "music.json").read_text("utf-8"))
+        fails = 0
+        for kind in ("calm", "happy"):
+            for title in P[kind]:
+                done = self.state.d["settings"].setdefault("pack", [])
+                if self.stop.is_set() or fails > 5:
+                    return
+                if title in done:
+                    continue
+                try:
+                    with tempfile.TemporaryDirectory() as d:
+                        f, n = Path(d) / "s.mp3", 0
+                        with httpx.stream("GET", P["base"] + quote(title + ".mp3"), timeout=60, follow_redirects=True) as x, open(f, "wb") as o:
+                            x.raise_for_status()
+                            for b in x.iter_bytes():
+                                n += len(b)
+                                if n > MAX_BYTES:
+                                    raise audio.AudioError("גדול מדי")
+                                o.write(b)
+                        self.add_media(f, kind, title, P["artist"], P["license"])
+                    fails = 0
+                except Exception as e:
+                    fails += 1
+                    log.warning("השיר %s לא ירד: %s", title, e)
+                    if not (isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 404):
+                        continue  # תקלה זמנית: ננסה שוב בהפעלה הבאה
+                with self.state.lock:
+                    done.append(title)
+                    self.state.save(replan=False)
+                log.info("חבילת השירים: %d מתוך %d", len(done), len(P["calm"]) + len(P["happy"]))
+                self.stop.wait(1)
+        with self.state.lock:  # הצפצופים שנוצרו בקוד היו רק לפתיחה
+            if sum(m["artist"] == P["artist"] and m["kind"] == "happy" for m in self.state.d["media"]) >= 20:
+                old = [m for m in self.state.d["media"] if m["kind"] == "happy" and m["title"] in {x[0] for x in audio.SONGS}]
+                for m in old:
+                    self.state.d["media"].remove(m)
+                if old:
+                    self.touch()
+
     def add_media(self, raw, kind, title, artist, license, fade=1.2):
         id = uuid.uuid4().hex[:12]
         key = f"radio/{PREFIX[kind]}/{id}.mp3"
@@ -150,12 +214,15 @@ class Radio:
                     missing = self.publish()
                     if missing and audio.PROVIDER != "off":
                         self.tts_error = ""
-                        for i, (text, bed) in enumerate(missing):
+                        for i, ((text, bed), _) in enumerate(sorted(missing.items(), key=rank)):
                             if self.stop.is_set():
                                 return
                             self.busy = f"מקליט קריינות {i + 1} מתוך {len(missing)}"
                             try:
                                 self.make_voice(text, bed)
+                            except Budget as e:
+                                self.tts_error = str(e)
+                                break
                             except audio.AudioError as e:
                                 self.tts_error, self.retry_at = str(e), time.time() + 900
                                 log.warning("קריינות: %s", e)
@@ -182,6 +249,8 @@ async def life(app):
     R = Radio()
     t = threading.Thread(target=R.worker, daemon=True)
     t.start()
+    if os.getenv("MUSIC_PACK") == "1":
+        threading.Thread(target=R.pack, daemon=True).start()
     yield
     R.stop.set()
     R.wake.set()
@@ -219,6 +288,16 @@ def bad(e, code=400):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/credits", response_class=HTMLResponse)
+def credits():
+    """עמוד ציבורי: הקרדיט שרישיון CC BY דורש, לכל שיר כזה שבספרייה."""
+    e = html.escape
+    with R.state.lock:
+        L = sorted({(m["title"], m["artist"], m["license"]) for m in R.state.d["media"] if m["license"].upper().startswith("CC BY")})
+    rows = "".join(f'<li><b dir="ltr">{e(t)}</b><span dir="ltr">{e(a)}. {e(l)}</span></li>' for t, a, l in L)
+    return (HERE / "static" / "credits.html").read_text("utf-8").replace("<!--rows-->", rows)
 
 
 @app.get("/", response_class=HTMLResponse, dependencies=A)
