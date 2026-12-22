@@ -64,17 +64,21 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
               {level && <a className="menulevel" href="/account#level" title={level.next ? `עוד ${level.next.left} ל${level.next.name}` : "הדרגה הגבוהה ביותר"}>
                 <Ico n={level.icon} size={30} /><span><b>{level.name}</b><i className="lvbar"><i style={{ width: `${level.pct}%` }} /></i></span>
               </a>}
+              {/* making cards first, then help and about the site, then the person's own settings; admin and sign-out last */}
               {item("/home", "🏠 בית")}
-              {item("/home#mycards", "🧰 הכרטיסים שלי")}
               {item("/new", "➕ כרטיס חדש")}
+              {item("/home#mycards", "🧰 הכרטיסים שלי")}
               {item("/library", "📚 ספרייה")}
+              <hr className="menusep" />
               {item("/guide/podcast-to-yoto", "📖 מדריך")}
               {ABOUT && item("/about", "🙋 מי אני")}
-              {admin && item("/admin", "🔒 אדמין")}
-              {item("/account", "👤 החשבון שלי")}
               {support && <a className="menuitem" role="menuitem" href="/support"><Ico n="heart" />תמיכה באתר</a>}
+              <hr className="menusep" />
+              {item("/account", "👤 החשבון שלי")}
               <NotifyMenuItem />
               <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}><Ico n="globe" />{other === "en" ? "English" : "עברית"}</button>
+              <hr className="menusep" />
+              {admin && item("/admin", "🔒 אדמין")}
               <button className="menuitem" role="menuitem" onClick={logout}><Ico n="door" />יציאה</button>
             </div>
           )}
