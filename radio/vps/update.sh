@@ -21,6 +21,7 @@ docker compose up -d
 docker image prune -f > /dev/null
 [ $caddy = 0 ] || docker compose restart caddy
 echo "$sha" > .version
+echo "$sha" > www/version.txt   # כדי לראות מבחוץ איזו גרסה רצה
 echo "$(date -Is) updated to $sha"
 }
 main; exit
