@@ -118,6 +118,15 @@ class T(unittest.TestCase):
         self.assertEqual((self.loc(g[0]).day, self.loc(g[0]).hour), (22, 16))
         self.assertIn("שחוגגת היום יום הולדת חמש", greetings.texts(st["greetings"][0])[0])
 
+    def test_sung_birthday_song_only_after_greeting(self):
+        st = state()
+        st["media"].append({"id": "bd", "key": "radio/jingles/bd.mp3", "dur": 90, "kind": "birthday", "title": "יום הולדת"})
+        st["greetings"] = [{"id": "g1", "date": "2026-12-22", "hour": 16, **greetings.validate({"type": "gan", "gender": "m", "name": "דן", "age": 4})}]
+        p = self.plan(st)
+        i = [n for n, x in enumerate(p) if x["ref"] == "bd"]
+        self.assertEqual(len(i), 1)
+        self.assertEqual(p[i[0] - 1]["ref"], "g1")
+
     def test_replan_keeps_near_future_and_drops_removed(self):
         st, old = state(), self.plan()
         now = ts(2026, 12, 20, 7, 12)

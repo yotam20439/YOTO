@@ -30,7 +30,7 @@ RADIO_URL = os.getenv("RADIO_URL", "https://radio.myostudio.net").rstrip("/")
 CONTROL_TOKEN = os.getenv("CONTROL_TOKEN", "")
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "80")) * 1024 * 1024
 PREFIX = {"happy": "day", "shabbat": "day", "podcast": "day", "calm": "night", "rain": "night", "waves": "night",
-          "forest": "night", "stream": "night", "musicbox": "night", "jingle": "jingles"}
+          "forest": "night", "stream": "night", "musicbox": "night", "jingle": "jingles", "birthday": "jingles"}
 if len(PASSWORD) < 12:
     raise SystemExit("צריך להגדיר ADMIN_PASSWORD באורך 12 תווים לפחות")
 

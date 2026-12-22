@@ -164,6 +164,8 @@ class Plan:
     def greeting(self, g):
         from greetings import T, texts
         for i, t in enumerate(texts(g)):
+            if i and self.play("birthday"):  # שיר מושר, אם הועלה, במקום הקראה
+                return
             self.text(t, "שיר יום הולדת" if i else T[g["type"]][0], g["id"], kind="greeting")
         self.play("happy")
 
