@@ -66,6 +66,13 @@ class Plan:
             return False
         return self.text(s["text"], s["title"], sid, mood, None if s["role"] == "breath" else "auto", s.get("recording"), s["role"])
 
+    def jingle(self, sid):
+        """ג'ינגל מדובר עם מוזיקה. עד שהוא מוקלט מתנגן הצליל הקצר."""
+        s = self.by.get(sid)
+        if s and s["approved"] and self.text(s["text"], s["title"], sid, "day", "jingle", s.get("recording"), "jingle"):
+            return True
+        return self.play("jingle")
+
     def pool(self, roles, mood="day"):
         """בוחר מהקטעים המאושרים את זה ששודר הכי מזמן, ולא בשלוש השעות האחרונות."""
         every = [s for s in self.s["scripts"] if s["slot"] == "noon" and s["approved"] and s["role"] in ("fact", "story", "joke", "move", "riddle")]
@@ -101,7 +108,7 @@ class Plan:
                     self.play(*kinds)
                     self.text(s["answer"], "התשובה לחידה", s["id"])
                 elif not s and self.rng.random() < .4:
-                    self.play("jingle")
+                    self.jingle("jingle-short")
 
     # ---------- בלוקים ----------
     def hourly(self, h):
@@ -113,6 +120,7 @@ class Plan:
         self.text(t, s["title"], "hourly")
 
     def morning(self, d, n, end):
+        self.jingle("jingle-open")
         self.say(f"m{d}-open")
         if n % 2 == 0:
             self.say(f"m{d}-joke")
@@ -141,14 +149,14 @@ class Plan:
                 continue
             B.append((f"{h:02}:00", lambda end, h=h: self.daytime(h, gan, end)))
         if d == 5:
-            B.append(("15:30", lambda end: (self.play("jingle"), self.say("fri-shabbat"), self.fill(end, talk=False, kinds=("shabbat", "happy")))))
+            B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("fri-shabbat"), self.fill(end, talk=False, kinds=("shabbat", "happy")))))
         B.append(("18:00", lambda end: self.fill(end, kinds=("shabbat", "happy") if d == 5 else ("happy",))))
         B += [("18:30", lambda end: self.evening(["eve-1", "eve-2", "eve-6"], end)), ("19:10", lambda end: self.evening(["eve-8", "eve-7", "eve-5"], end)),
               ("19:50", lambda end: self.evening(["eve-3", "eve-4", "eve-9"], end)), ("20:22", lambda end: self.evening(["eve-10"], end))]
         return sorted(B, key=lambda b: b[0])
 
     def daytime(self, h, gan, end):
-        self.play("jingle")
+        self.jingle("jingle-open")
         opened = h in (13, 16) and gan and self.say("noon-1")
         if not opened:
             self.hourly(h)

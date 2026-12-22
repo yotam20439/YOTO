@@ -869,5 +869,23 @@
   "approved": false,
   "answer": "והתשובה לחידה: פטרייה!",
   "note": "תוספת של Claude, לא מהבנק שלך."
+ },
+ {
+  "id": "jingle-open",
+  "slot": "jingle",
+  "role": "jingle",
+  "title": "ג'ינגל פתיחה",
+  "text": "רדיו הילדים! שירים, סיפורים, והמון צחוקים!",
+  "day": null,
+  "approved": true
+ },
+ {
+  "id": "jingle-short",
+  "slot": "jingle",
+  "role": "jingle",
+  "title": "ג'ינגל קצר",
+  "text": "אתם עם רדיו הילדים!",
+  "day": null,
+  "approved": true
  }
 ]

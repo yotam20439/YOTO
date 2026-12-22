@@ -99,6 +99,8 @@ def voice(text, dst, bed=None):
         raw, dry = Path(d) / "raw.mp3", Path(d) / "dry.mp3"
         synth(text, raw)
         dur = master(raw, dry, fade=0, lufs=LUFS + 1)
+        if bed == "jingle":
+            return jingle(dry, dur, dst)
         total = dur + (1.6 if bed else .5)
         if bed:
             f = (f"[0:a]adelay=500:all=1,apad=whole_dur={total}[v];[1:a]atrim=0:{total},volume=-20dB,"
@@ -140,6 +142,54 @@ def tune(bpm, root, secs, soft, seed):
             if not soft and b % 4 == 3:
                 add((b + .5) * beat, scale[max(0, i - 1)] + 12, .8, .3)
     return (out * .5 / np.abs(out).max()).astype("<f4").tobytes()
+
+
+def jingle(voice_file, dur, dst):
+    """מנגינת פתיחה עולה, המשפט מעל ליווי קצבי, ואקורד סיום. הכול נוצר בקוד."""
+    import numpy as np
+    sr, lead, tail, beat, root = 44100, 1.5, 2., .25, 261.63
+    end = lead + max(beat * 4, np.ceil((dur + .1) / (beat * 2)) * beat * 2)
+    total = float(end + tail)
+    out, rng = np.zeros(int(sr * (total + 1))), np.random.default_rng(5)
+
+    def put(at, x, g):
+        i = int(at * sr)
+        x = x[:len(out) - i]
+        out[i:i + len(x)] += x * g
+
+    def bell(semi, d):
+        t = np.arange(int(sr * d)) / sr
+        f = root * 2 ** (semi / 12)
+        return (np.sin(2 * np.pi * f * t) + .4 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 12) + .2 * np.sin(2 * np.pi * f * 2 * t)) * np.exp(-t * 4) * np.minimum(1, t / .003)
+
+    def clap():
+        t = np.arange(int(sr * .12)) / sr
+        return np.convolve(rng.standard_normal(len(t)), [1, -.7], "same") * np.exp(-t * 38)
+    for i, n in enumerate((12, 16, 19, 24, 19, 24)):
+        put(i * beat, bell(n, 1.2), .5)
+    for n in (0, 7):
+        put(0, bell(n, 1.5), .4)
+    chords, k = ((0, 4, 7), (5, 9, 12), (7, 11, 14), (0, 4, 7)), 0
+    t0 = lead
+    while t0 < end - .01:  # ליווי נמוך מתחת לדיבור
+        c = chords[k // 4 % 4]
+        put(t0, bell(c[0] - 12 if k % 2 == 0 else c[1 + k // 2 % 2], .8), .17)
+        if k % 2:
+            put(t0, clap(), .05)
+        t0, k = t0 + beat, k + 1
+    for i, n in enumerate((19, 24)):  # סיום
+        put(end + i * beat, bell(n, 1.4), .5)
+        put(end + i * beat, clap(), .3)
+    for n in (0, 12, 16, 19, 24, 28):
+        put(end + 2 * beat, bell(n, 1.5), .3)
+    put(end + 2 * beat, clap(), .35)
+    out = out[:int(sr * total)]
+    out *= 1.15 / np.abs(out).max()
+    out[-int(sr * .5):] *= np.linspace(1, 0, int(sr * .5))
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(voice_file), "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-filter_complex",
+         f"[0:a]adelay={int(lead * 1000)}:all=1,apad=whole_dur={total}[v];[1:a]aformat=channel_layouts=stereo[m];[v][m]amix=2:normalize=0:duration=longest,atrim=0:{total},alimiter=limit=0.89:level=disabled",
+         "-b:a", "128k", "-ar", "44100", "-ac", "2", str(dst)], input=out.astype("<f4").tobytes())
+    return total
 
 
 def write_tune(dst, *a):

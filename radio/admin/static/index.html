@@ -18,7 +18,7 @@ doodles();
 const $=i=>document.getElementById(i),E=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const IC={happy:'note',calm:'moon',shabbat:'star',podcast:'headphones',jingle:'bell',birthday:'gift',rain:'cloud',waves:'wave',forest:'moon',stream:'wave',musicbox:'note',fact:'bulb',joke:'party',story:'books',step:'check',open:'hand',song:'mic',move:'hand',greeting:'gift',riddle:'eyes',night:'moon',breath:'cloud',imagine:'cloud',thanks:'heart',body:'moon',music:'note',close:'moon',hourly:'bell',talk:'chat',invite:'chat'};
 const KN={happy:'שיר שמח (יום)',calm:'מוזיקה רגועה (ערב ולילה)',shabbat:'שיר שבת',podcast:'פרק פודקאסט',jingle:"ג'ינגל",birthday:'שיר יום הולדת (אחרי ברכה)',rain:'צלילי גשם',waves:'צלילי ים',forest:'צלילי יער',stream:'מים זורמים',musicbox:'תיבת נגינה'};
-const SL={morning:'בוקר',noon:'צהריים ואחר הצהריים',evening:'ערב',night:'לילה',day:'שעה עגולה'},WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const SL={morning:'בוקר',noon:'צהריים ואחר הצהריים',evening:'ערב',night:'לילה',day:'שעה עגולה',jingle:"ג'ינגלים"},WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 let S,lim=12,mt;
 const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4500)};
 async function api(u,m='GET',b){const o={method:m,headers:{'X-Radio':'1'}};if(b instanceof FormData)o.body=b;else if(b){o.body=JSON.stringify(b);o.headers['Content-Type']='application/json'}

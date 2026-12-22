@@ -47,6 +47,8 @@ class Budget(audio.AudioError):
 def rank(item):
     """מה מקליטים קודם כשהקרדיטים מוגבלים. בתוך כל דרגה: לפי סדר השידור."""
     (text, _), ref = item
+    if ref.startswith("jingle-"):
+        return -1
     if ref in ("night-3", "night-4", "night-5", "night-6", "night-7", "night-9", "night-10") or ref.endswith("-song"):
         return 2
     if ref == "hourly":
@@ -388,7 +390,7 @@ def hear_script(id: str):
     if s.get("recording"):
         return Response(R.state.store.get(s["recording"]["key"]), media_type="audio/mpeg")
     text = s["text"].replace("{greeting}", "בוקר טוב ילדים!").replace("{hour}", "תשע")
-    bed = None if s["role"] == "breath" else {"evening": "calm", "night": None}.get(s["slot"], "day")
+    bed = None if s["role"] == "breath" else {"evening": "calm", "night": None, "jingle": "jingle"}.get(s["slot"], "day")
     try:
         key, _ = R.make_voice(text, bed)
     except audio.AudioError as e:
