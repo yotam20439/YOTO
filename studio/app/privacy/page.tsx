@@ -74,10 +74,10 @@ const HE = (PROVIDERS_HE: Sec): Sec[] => [
     ["פניות", "כשאתם כותבים לנו, נשמר מה שכתבתם, כולל פרטי התקלה שההודעה ממלאת לבד (מזהה הניסיון והקישורים)."],
   ], p: ["אנחנו לא אוספים אמצעי תשלום, מיקום או אנשי קשר. אנחנו לא שומרים את כתובת ה-IP שלכם, אבל ספקית האירוח שומרת אותה ביומני השרת לזמן קצר. אנחנו לא מוכרים מידע, לא משתמשים בו לפרסום ולא מעבירים אותו למפרסמים."] },
   { h: "עוגיות ואחסון בדפדפן", li: [
-    ["ys_session", "שומרת אתכם מחוברים."], ["ys_vid", "מזהה אקראי של הדפדפן, לסטטיסטיקה."], ["ys_lang", "השפה שבחרתם."],
+    ["ys_session", "שומרת אתכם מחוברים."], ["ys_vid", "מזהה אקראי של הדפדפן, לסטטיסטיקה. נוצר רק אם בחרתם \"מסכים/ה להכל\" בחלון העוגיות."], ["ys_consent", "הבחירה שלכם בחלון העוגיות (הכל או רק הכרחיות), לשנה."], ["ys_lang", "השפה שבחרתם."],
     ["ys_oauth, ys_reset", "זמניות, ל-15 דקות, בזמן חיבור ל-Yoto ושחזור סיסמה."],
     ["אחסון מקומי", "אם הסתרתם את הצעת ההתקנה של האפליקציה, ואילו הודעות כבר ראיתם."],
-  ], p: ["אין באתר עוגיות של פרסום או של מעקב מצד שלישי."] },
+  ], p: ["העוגיות ys_session, ys_lang, ys_oauth, ys_reset ו-ys_consent הכרחיות לפעולת האתר. את ys_vid אפשר לסרב לה: בחלון העוגיות, או בכל רגע בקישור \"הגדרות עוגיות\" בתחתית כל עמוד. בלעדיה האתר עובד אותו דבר, רק בלי שנדע אם אותו דפדפן חזר.", "אין באתר עוגיות של פרסום או של מעקב מצד שלישי."] },
   PROVIDERS_HE,
   { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד האדמין שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "מנהל האתר יכול לראות כל כרטיס שנוצר באתר, גם כרטיסים שלא שותפו בספרייה. במידה ומתקבלת בקשה להסיר כרטיס עקב הפרת זכויות יוצרים, האתר שומר לעצמו את הזכות להסיר את הכרטיס מהספרייה ומחשבונות המשתמשים במידת הצורך, כולל מחשבון ה-Yoto.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "בחשבון משפחתי: כל בני המשפחה רואים את השמות של כולם ואת כל הכרטיסים של המשפחה, ומי יצר כל כרטיס. הכרטיסים של בני המשפחה נוצרים בחשבון ה-Yoto של מי שפתח את החשבון המשפחתי, ונשארים שם גם אם מישהו יוצא מהמשפחה או מוחק את החשבון שלו.", "מנהלי האתר יכולים לשלוח התראות ועדכונים לכולם או לקבוצה מסוימת, לפי מדינה, שפה, כמות כרטיסים, דרגה ופעילות באתר. ההתראות נשלחות רק אם הפעלתם אותן, ואפשר לכבות אותן בכל רגע. מנהלי ספרייה שמונו על ידי מפעיל האתר יכולים להסתיר כרטיסים בספרייה ולטפל בדיווחים.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
   { h: "כמה זמן המידע נשמר", li: [
@@ -110,10 +110,10 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
     ["Messages", "When you write to us we keep what you wrote, including the problem details the message fills in (the attempt's id and links)."],
   ], p: ["We don't collect payment details, location or contacts. We don't store your IP address, though our hosting provider keeps it in server logs for a short time. We don't sell data, use it for advertising or pass it to advertisers."] },
   { h: "Cookies and browser storage", li: [
-    ["ys_session", "keeps you signed in."], ["ys_vid", "a random id of the browser, for statistics."], ["ys_lang", "the language you chose."],
+    ["ys_session", "keeps you signed in."], ["ys_vid", "a random id of the browser, for statistics. Made only if you chose \"Accept all\" in the cookie banner."], ["ys_consent", "your choice in the cookie banner (all or necessary only), for a year."], ["ys_lang", "the language you chose."],
     ["ys_oauth, ys_reset", "temporary, 15 minutes, while connecting Yoto or resetting a password."],
     ["Local storage", "whether you hid the install suggestion, and which notes you've already seen."],
-  ], p: ["There are no advertising or third-party tracking cookies."] },
+  ], p: ["ys_session, ys_lang, ys_oauth, ys_reset and ys_consent are needed for the site to work. You can refuse ys_vid: in the cookie banner, or at any time with the \"Cookie settings\" link at the foot of every page. Without it the site works the same; we just can't tell that the same browser came back.", "There are no advertising or third-party tracking cookies."] },
   PROVIDERS_EN,
   { h: "Who sees what", p: ["Whoever runs the site sees, on the admin page, names, emails, activity, failed links and who is online, for running the site and support only.", "The site's administrator can see every card created on the site, including cards that weren't shared in the library. If a request is received to remove a card because of a copyright infringement, the site reserves the right to remove the card from the library and from users' accounts as needed, including from their Yoto account.", "Other users see only library cards you shared, without your name or email, and how many hearts and adds they have. Anyone you send a card link to can see that card.", "In a family account, every family member sees everyone's names and all the family's cards, and who made each one. Family members' cards are created in the Yoto account of whoever opened the family account, and stay there even if someone leaves the family or deletes their account.", "The site's admins can send notifications and updates to everyone or to a group, by country, language, number of cards, level and activity on the site. Notifications are sent only if you turned them on, and you can turn them off at any time. Library managers appointed by the site's operator can hide library cards and handle reports.", "We'll disclose data to authorities only when the law requires it."] },
   { h: "How long data is kept", li: [
@@ -129,6 +129,6 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
 export default async function Privacy() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 10 December 2026" intro="This page explains what Myostudio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
-    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 10 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Myostudio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
+    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 22 December 2026" intro="This page explains what Myostudio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
+    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 22 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Myostudio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
 }

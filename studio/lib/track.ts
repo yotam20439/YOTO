@@ -3,9 +3,15 @@ import { q } from "./db";
 
 const VID = "ys_vid";
 
-/** Anonymous per-browser id (first-party cookie, no third parties). */
+/** Anonymous per-browser id (first-party cookie, no third parties), only for people who agreed to statistics
+ *  cookies in the banner ("all"). Before a choice none is made; with "necessary" an old one is removed. */
 export async function visitorId(create = true): Promise<string | null> {
   const jar = await cookies();
+  const consent = jar.get("ys_consent")?.value;
+  if (consent !== "all") {
+    if (consent === "necessary" && jar.get(VID)) { try { jar.delete(VID); } catch {} }
+    return null;
+  }
   let v = jar.get(VID)?.value || null;
   if (!v && create) {
     v = Buffer.from(crypto.getRandomValues(new Uint8Array(9))).toString("base64url");

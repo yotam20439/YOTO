@@ -911,3 +911,8 @@ label.chk input { width: auto; }
 @media (max-width: 600px) { .rwgrid { grid-template-columns: 1fr; } }
 .rwrow > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
 .rwrow { gap: 8px; }
+
+/* cookie banner: bottom card over everything but dialogs, until a choice is made */
+.cookiebar { position: fixed; z-index: 95; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); background: #fff; border: 2.5px solid var(--line); border-radius: 16px; box-shadow: 4px 4px 0 var(--line); padding: 12px 14px; display: grid; gap: 10px; }
+.cookiebar p { margin: 0; font-size: 14px; line-height: 1.5; }
+.cookiebar p b { margin-inline-end: 4px; }
