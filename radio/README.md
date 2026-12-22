@@ -56,6 +56,10 @@ Ubuntu 24.04, מעבד אחד, 2GB זיכרון. ב-DNS: רשומת A של `radi
 
 בלי משתני R2 הקבצים נשמרים ב-`local-r2/`. `placeholder` משמיע צליל במקום קריינות.
 
+## עיצוב
+
+שני העמודים בשפה של האתר. `admin/static/style.css` הוא המקור, ועותק שלו נמצא ב-`vps/www/`. האייקונים נוצרים מאלה של האתר: `python radio/tools/art.py`.
+
 ## תקלות
 
     cd vps && docker compose ps

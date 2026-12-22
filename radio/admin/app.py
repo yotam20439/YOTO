@@ -205,6 +205,14 @@ def page():
     return (HERE / "static/index.html").read_text("utf-8")
 
 
+@app.get("/static/{name}")
+def static(name: str):
+    """עיצוב ואייקונים בלבד, בלי מידע פרטי."""
+    if name not in ("style.css", "art.js"):
+        raise HTTPException(404)
+    return FileResponse(HERE / "static" / name)
+
+
 @app.get("/api/state", dependencies=A)
 async def get_state():
     live = {"online": False, "listeners": 0, "title": ""}
