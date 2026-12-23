@@ -52,7 +52,7 @@ export default function RadioPlayer({ tester }: { tester?: boolean }) {
   }, [live]);
   if (path === "/radio") return null; // the page has the big one, and the feedback form
   if (askThem) return (
-    <aside className="radiobox radioask" aria-label="מה דעתכם על הרדיו?">
+    <aside key="ask" className="radiobox radioask" aria-label="מה דעתכם על הרדיו?">
       <p role="status"><b>איך הרדיו עד עכשיו?</b> נשמח לשמוע בכמה מילים.</p>
       <a className="btn primary small" href="/radio#feedback" onClick={() => setAsk(false)}>לספר לנו</a>
       <button className="btn ghost small" onClick={() => setAsk(false)}>לא עכשיו</button>
