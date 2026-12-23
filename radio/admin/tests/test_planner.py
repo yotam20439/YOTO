@@ -53,12 +53,12 @@ class T(unittest.TestCase):
                 self.assertEqual(int(x["ref"][1]), (t.weekday() + 1) % 7)
                 self.assertTrue(7 <= t.hour < 9 or (t.hour == 9 and t.minute < 5), t)
 
-    def test_steps_in_order_with_song_between(self):
+    def test_steps_in_order_and_grouped(self):
         p = [x for x in self.plan() if self.loc(x).date() == date(2026, 12, 21) and "07:00" <= self.loc(x).strftime("%H:%M") < "07:29"]
         refs = [x["ref"] for x in p]
         steps = [i for i, r in enumerate(refs) if r.startswith("m1-step")]
         self.assertEqual([refs[i] for i in steps], [f"m1-step{i}" for i in range(1, 6)])
-        self.assertTrue(all(p[i + 1]["kind"] == "happy" for i in steps))
+        self.assertEqual([b - a for a, b in zip(steps, steps[1:])][:2], [1, 4])  # 1+2 ברצף, שלושה שירים, ואז 3
 
     def test_night_and_evening_are_quiet(self):
         per_hour = defaultdict(int)

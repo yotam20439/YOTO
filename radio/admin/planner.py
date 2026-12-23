@@ -120,15 +120,13 @@ class Plan:
         self.text(t, s["title"], "hourly")
 
     def morning(self, d, n, end):
+        """שלושה קטעי דיבור רצופים, ושלושה שירים אחרי כל אחד: זמן לבצע שני שלבים ברצף."""
         self.jingle("jingle-open")
-        self.say(f"m{d}-open")
-        if n % 2 == 0:
-            self.say(f"m{d}-joke")
-        self.play("happy")
-        for i in range(1, 6):  # אחרי כל שלב יש שיר, כדי שיהיה זמן לבצע אותו
-            if self.say(f"m{d}-step{i}"):
-                self.play("happy")
-        self.say(f"m{d}-song")
+        for talk in (("open", "step1", "step2"), ("step3", "step4"), ("joke" if n % 2 == 0 else "", "step5", "song")):
+            if any([self.say(f"m{d}-{x}") for x in talk]):
+                for _ in range(3):
+                    if self.t < end - 20:
+                        self.play("happy")
         self.fill(end, talk=False)
 
     def blocks(self, day):
