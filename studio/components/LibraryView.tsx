@@ -1,4 +1,5 @@
 "use client";
+import { radioQuiet } from "@/lib/radio";
 import { useEffect, useRef, useState } from "react";
 import Loader from "./Loader";
 import { AGES } from "@/lib/ages";
@@ -52,6 +53,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
     a.oncanplay = () => setPlaying((p) => (p && p.id === e.id ? { ...p, loading: false } : p));
     a.onended = stopPreview;
     a.onerror = () => { stopPreview(); setErr("לא הצלחתי לנגן את הקטע הזה"); };
+    radioQuiet();
     a.play().catch(() => stopPreview());
     const t0 = Date.now();
     timer.current = setInterval(() => {
