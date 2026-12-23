@@ -138,6 +138,28 @@ class T(unittest.TestCase):
         self.assertEqual((self.loc(g[0]).day, self.loc(g[0]).hour), (22, 16))
         self.assertIn("שחוגגת היום יום הולדת חמש", greetings.texts(st["greetings"][0])[0])
 
+    def test_greeting_to_the_minute_and_last_minute(self):
+        base = greetings.validate({"type": "birthday", "gender": "f", "name": "נועה", "age": 5})
+        st = state()
+        for i, (d, t) in enumerate((("2026-12-21", "07:45"), ("2026-12-22", "16:25"), ("2026-12-25", "15:40"), ("2026-12-26", "18:20"))):
+            st["greetings"].append({"id": f"g{i}", "date": d, "time": t, **base})
+        p = self.plan(st)
+        for g in st["greetings"]:
+            x = [x for x in p if x["ref"] == g["id"]]
+            self.assertEqual(len(x), 2)
+            self.assertTrue(-76 <= x[0]["at"] - P.greet_at(g) <= 260, (g["time"], self.loc(x[0])))
+        old, now = self.plan(), ts(2026, 12, 22, 16, 5)
+        old = P.replan(state(), old, now, say)
+        st["greetings"] = [{"id": "late", "date": "2026-12-22", "time": "16:20", **base}]
+        p = P.replan(st, old, now, say)
+        x = [x for x in p if x["ref"] == "late"]
+        self.assertEqual(len(x), 2)
+        self.assertTrue(-76 <= x[0]["at"] - P.greet_at(st["greetings"][0]) <= 260, self.loc(x[0]))
+        for a, b in zip(p, p[1:]):
+            self.assertGreaterEqual(b["at"] - a["at"] - a["dur"], -1)
+        again = P.replan(st, p, now + 600, say)
+        self.assertEqual(len([x for x in again if x["ref"] == "late"]), 2)
+
     def test_sung_birthday_song_only_after_greeting(self):
         st = state()
         st["media"].append({"id": "bd", "key": "radio/jingles/bd.mp3", "dur": 90, "kind": "birthday", "title": "יום הולדת"})

@@ -88,32 +88,31 @@ class Radio:
         return key, v
 
     def hen_key(self, base, text, ref):
-        L = [x for x in hen.LINES.get(ref, []) if x[0] in text]
+        S = self.state.d["settings"].get("hen", {})
+        L = [x for x in hen.LINES.get(ref, []) if x[0] in text and x[1] in S]
         if not L:
             return None, L
-        h = hashlib.sha256(json.dumps([base, L, [hen.MOODS[m] for _, m in L], hen.VOICE, hen.VER], ensure_ascii=False).encode()).hexdigest()[:24]
+        h = hashlib.sha256(json.dumps([base, L, [S[m] for _, m in L], hen.VER], ensure_ascii=False).encode()).hexdigest()[:24]
         return f"radio/cache/{h}.mp3", L
 
-    def cluck(self, mood):
-        """קרקור מוקלט פעם אחת ונשמר. נספר בתקרת הקרדיטים."""
-        text, S = hen.MOODS[mood], self.state.d["settings"]
-        key = "radio/cache/hen-" + hashlib.sha256(json.dumps([text, hen.VOICE, 1]).encode()).hexdigest()[:20] + ".mp3"
-        with self.voice_lock:
-            if key not in self.state.d["voice"]:
-                used, rate = S.get("tts_credits", 0), S.get("tts_rate", 1)
-                if audio.PROVIDER == "elevenlabs" and used + len(text) * rate > TTS_MAX:
-                    raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} קרדיטים). שושנה עוד לא הוקלטה.")
-                with tempfile.TemporaryDirectory() as d:
-                    p = Path(d) / "h.mp3"
-                    audio.cost["last"] = 0
-                    dur = hen.cluck(mood, p)
-                    self.state.store.put_file(key, p)
-                with self.state.lock:
-                    self.state.d["voice"][key] = dur
-                    S["tts_credits"] = used + audio.cost["last"]
-                    self.state.save(replan=False)
-                log.info("שושנה (%s): %d קרדיטים, %.1f שניות. סך הכול %d", mood, audio.cost["last"], dur, S["tts_credits"])
-        return key
+    def hen_sounds(self):
+        """מוריד פעם אחת את הקרקורים של שושנה ושומר אותם ב-R2."""
+        S = self.state.d["settings"].setdefault("hen", {})
+        for mood, url in hen.SOUNDS.items():
+            key = f"radio/hen/{mood}-" + hashlib.sha256(url.split("?")[0].encode()).hexdigest()[:12] + ".mp3"
+            if S.get(mood) == key:
+                continue
+            with tempfile.TemporaryDirectory() as d:
+                raw, out = Path(d) / "r", Path(d) / "h.mp3"
+                r = httpx.get(url, timeout=60, follow_redirects=True)
+                r.raise_for_status()
+                raw.write_bytes(r.content)
+                dur = audio.master(raw, out, fade=.08)
+                self.state.store.put_file(key, out)
+            with self.state.lock:
+                S[mood] = key
+                self.state.save(replan=False)
+            log.info("קרקור חדש לשושנה: %s, %.1f שניות", mood, dur)
 
     def add_hen(self, base, text, bed, ref):
         key, L = self.hen_key(base, text, ref)
@@ -122,9 +121,9 @@ class Radio:
                 p = Path(d) / n
                 p.write_bytes(self.state.store.get(k))
                 return p
-            sounds = {m: fetch(self.cluck(m), m + ".mp3") for m in {m for _, m in L}}
+            sounds = {m: fetch(self.state.d["settings"]["hen"][m], m + ".mp3") for m in {m for _, m in L}}
             out = Path(d) / "o.mp3"
-            dur, report = hen.compose(fetch(base, "b.mp3"), bed, text, L, sounds, out)
+            dur, report = hen.compose(fetch(base, "b.mp3"), bed, text, L, sounds, out, .4 if bed == "calm" else .7)
             log.info("שושנה ב-%s: %s", ref, " ; ".join(report))
             if dur:
                 self.state.store.put_file(key, out)
@@ -263,6 +262,7 @@ class Radio:
                 if not self.state.d["settings"].get("starters"):
                     self.starters()
                 self.expire()
+                self.hen_sounds()
                 if seen != self.state.version or time.time() - built > 43200 or (self.retry_at and time.time() > self.retry_at):
                     seen, built, self.retry_at, self.busy = self.state.version, time.time(), 0, "מעדכן את לוח השידורים"
                     missing = self.publish()
@@ -532,13 +532,16 @@ def add_greeting(b: dict = Body()):
     try:
         g = greetings.validate(b)
         day = date.fromisoformat(str(b.get("date")))
-        hour = int(b.get("hour"))
+        at = str(b.get("time") or f"{int(b.get('hour')):02}:00")
+        datetime.strptime(at, "%H:%M")
     except (ValueError, TypeError) as e:
-        bad(e if "invalid" not in str(e).lower() else "תאריך או שעה לא תקינים")
-    if hour not in range(9, 18) or (day.weekday() == 4 and hour > 15) or not 0 <= (day - datetime.now(planner.TZ).date()).days <= 366:
-        bad("אפשר לשדר ברכות בין 9:00 ל-17:00, וביום שישי עד 15:00")
+        bad(e if not any(w in str(e).lower() for w in ("invalid", "format", "none")) else "תאריך או שעה לא תקינים")
+    if len(at) != 5 or not "07:00" <= at <= "18:20" or not 0 <= (day - datetime.now(planner.TZ).date()).days <= 366:
+        bad("אפשר לשדר ברכות בכל יום בין 7:00 ל-18:20")
+    if datetime.combine(day, datetime.strptime(at, "%H:%M").time(), planner.TZ).timestamp() < time.time() + 300:
+        bad("השעה הזאת כבר עברה או קרובה מדי. צריך לפחות 5 דקות מראש")
     with R.state.lock:
-        R.state.d["greetings"].append({"id": "g" + uuid.uuid4().hex[:10], **g, "date": day.isoformat(), "hour": hour})
+        R.state.d["greetings"].append({"id": "g" + uuid.uuid4().hex[:10], **g, "date": day.isoformat(), "time": at})
         R.touch()
     return {"ok": True, "text": greetings.texts(g)[0]}
 

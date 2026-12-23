@@ -7,24 +7,14 @@ import json
 import os
 import re
 import subprocess
-import tempfile
 from pathlib import Path
 
 import audio
 
-SR, VER = 44100, 1
-VOICE = os.getenv("HEN_VOICE_ID", "2WzFZnTxgIBsEmadaRfT")
+SR, VER = 44100, 2
+SOUNDS = json.loads(os.getenv("HEN_SOUNDS", "{}"))  # {מצב רוח: כתובת של קובץ קול}. נשמר ב-R2 בפעם הראשונה
 SEED = json.loads((Path(__file__).parent / "seed" / "hen.json").read_text("utf-8"))
-MOODS, LINES = SEED["moods"], SEED["lines"]
-
-
-def cluck(mood, dst):
-    """קרקור אחד: קול של שחקנית, גבוה ומהיר יותר כדי שיישמע מצויר."""
-    with tempfile.TemporaryDirectory() as d:
-        raw, up = Path(d) / "r.mp3", Path(d) / "u.wav"
-        audio.synth(MOODS[mood], raw, VOICE)
-        audio.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", f"aresample={SR},asetrate={int(SR * 1.3)},aresample={SR},atempo=0.88", str(up)])
-        return audio.master(up, dst, fade=.05, lufs=audio.LUFS)
+LINES = SEED["lines"]
 
 
 def decode(args, stereo=False):
@@ -125,7 +115,7 @@ def places(text, lines):
     return out
 
 
-def compose(src, bed, text, lines, sounds, dst):
+def compose(src, bed, text, lines, sounds, dst, level=.7):
     """sounds: {מצב רוח: קובץ}. מחזיר (משך, דוח)."""
     import numpy as np
     x = decode(["-i", str(src)])
@@ -146,7 +136,7 @@ def compose(src, bed, text, lines, sounds, dst):
     for at, g, mood in sorted(cut):
         h = decode(["-i", str(sounds[mood])])
         loud = np.abs(h) > .02
-        h = h * min(4, .8 * ref / (np.sqrt(np.mean(h[loud] ** 2)) if loud.any() else 1))
+        h = h * min(4, level * ref / (np.sqrt(np.mean(h[loud] ** 2)) if loud.any() else 1))
         i = int(at * SR)
         rest = max(0, g[1] - at)  # מה שנשאר מההפסקה המקורית
         parts += [x[last:i], h, np.zeros(int(SR * max(0, .3 - rest)), "f4")]

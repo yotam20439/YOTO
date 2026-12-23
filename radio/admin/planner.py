@@ -26,7 +26,7 @@ class Plan:
         """say(text, bed, ref) מחזיר (קובץ, משך) או None כשאין קריינות."""
         self.s, self.say_fn, self.t, self.items = state, say, float(start), []
         self.rng, self.decks, self.aired = random.Random(int(start) // 86400), {}, {}
-        self.last_talk = 0.
+        self.last_talk, self.due = 0., []
         self.recent = list(recent)
         self.by = {x["id"]: x for x in state["scripts"]}
         self.media = {}
@@ -39,6 +39,9 @@ class Plan:
 
     def play(self, *kinds, gain=0):
         """משמיע את השיר הבא מהסוג הראשון שקיים. אין חזרה על שיר עד שכל האחרים נוגנו."""
+        if kinds[0] in ("happy", "shabbat", "calm") and not gain <= GAIN["night"]:
+            while self.due and self.due[0][0] <= self.t + 75:  # ברכה נכנסת בין שירים, הכי קרוב לשעה שלה
+                self.greeting(self.due.pop(0)[1])
         kind = next((k for k in kinds if self.media.get(k)), None)
         if not kind:
             return False
@@ -178,8 +181,6 @@ class Plan:
             spoke = self.say(f"{x}-{FEATURES[h]}")
         if not spoke and not (h in (13, 16) and gan and self.say("noon-1")):
             self.hourly(h)
-        for g in self.greet.get(h, []):
-            self.greeting(g)
         if h in (14, 17) and self.media.get("podcast"):
             self.say("noon-10")
             self.play("podcast")
@@ -198,7 +199,6 @@ class Plan:
             if i and self.play("birthday"):  # שיר מושר, אם הועלה, במקום הקראה
                 return
             self.text(t, "שיר יום הולדת" if i else T[g["type"]][0], g["id"], kind="greeting")
-        self.play("happy")
 
     def evening(self, ids, end, new=""):
         """קטע אחד ארוך ואחריו מוזיקה רגועה. עד שהוא מוקלט: הקטעים הקצרים הישנים."""
@@ -229,10 +229,6 @@ class Plan:
                 continue
             if self.t < t:
                 self.t = t
-            self.greet = {}
-            for g in self.s["greetings"]:
-                if g["date"] == day.isoformat():
-                    self.greet.setdefault(g["hour"], []).append(g)
             n = len(self.items)
             if self.t < end - 30:
                 fn(end)
@@ -243,6 +239,11 @@ class Plan:
 
 def valid_refs(state):
     return ({s["id"] for s in state["scripts"] if s["approved"]} | {m["id"] for m in state["media"]} | {g["id"] for g in state["greetings"]})
+
+
+def greet_at(g):
+    h, m = map(int, (g.get("time") or f"{g['hour']}:00").split(":"))
+    return datetime.combine(datetime.fromisoformat(g["date"]).date(), datetime.min.time(), TZ).replace(hour=h, minute=m).timestamp()
 
 
 def replan(state, old, now, say, changed=()):
@@ -258,6 +259,17 @@ def replan(state, old, now, say, changed=()):
     if keep:
         p.t = max(start, keep[-1]["at"] + keep[-1]["dur"])
     p.aired = {x["ref"]: x["at"] for x in keep}
+    due = sorted(((greet_at(g), g) for g in state["greetings"] if greet_at(g) >= now - 300 and g["id"] not in p.aired), key=lambda x: x[0])
+    for at, g in due:
+        spot = next((i for i, x in enumerate(keep) if x["at"] >= max(at - 75, now + 240) and x["kind"] in ("happy", "shabbat", "calm")), None)
+        if at < start and spot is not None:  # נוספה ברגע האחרון, לתוך בלוק שכבר מתוכנן: דוחפים את ההמשך
+            q = Plan(state, say, keep[spot]["at"])
+            q.greeting(g)
+            late = q.t - keep[spot]["at"]
+            keep[spot:] = q.items + [{**x, "at": x["at"] + late} for x in keep[spot:]]
+            p.t = max(p.t, keep[-1]["at"] + keep[-1]["dur"])
+        else:
+            p.due.append((at, g))
     return keep + p.build(start, now + DAYS * 86400)
 
 
