@@ -86,6 +86,10 @@ class State:
         self.d = json.loads(raw) if raw else {"scripts": [], "media": [], "greetings": [], "voice": {}, "settings": {"free_dates": []}}
         have = {s["id"] for s in self.d["scripts"]}
         self.d["scripts"] += [s for s in seed if s["id"] not in have]
+        new = {s["id"]: s for s in seed if s.get("rev")}
+        for s in self.d["scripts"]:  # תיקון נוסח שהגיע עם הקוד. נכנס פעם אחת, ועריכה מאוחרת בפאנל נשמרת
+            if s["id"] in new and s.get("rev", 0) < new[s["id"]]["rev"]:
+                s.update(text=new[s["id"]]["text"], rev=new[s["id"]]["rev"])
         if raw is None:
             self.save()
 

@@ -1,9 +1,8 @@
-{"moods": {
+{
+ "moods": {
   "sleepy": "[sleepy, yawning like a chicken] Bok... bok... boook...",
   "startled": "[startled chicken clucking] Bok bok ba-GAWK!",
   "happy": "[cheerful chicken clucking] Bok bok, ba-bok!"
  },
- "lines": {
-  "m4-a": [["שושנה, תגידי בוקר טוב!", "sleepy"], ["קוקוריקו!", "startled"], ["לא תאמינו.", "happy"]]
- }
+ "lines": {}
 }
