@@ -34,9 +34,11 @@ async function run(req: Request) {
   await (await import("@/lib/push")).adminSummary().catch((e) => console.error("admin summary", e));
   await q("insert into kv(k,v) values('cron_ok',$1) on conflict (k) do update set v=$1", [Date.now()]);
   // keeping data only as long as the privacy page says
-  await q("delete from events where type in ('login_fail','login_fail_ip','signup_ip','reset_ip') and ts < now() - interval '30 days'").catch(() => {});
+  await q("delete from events where type in ('login_fail','login_fail_ip','signup_ip','reset_ip','creator_ip') and ts < now() - interval '30 days'").catch(() => {});
   await q("delete from presence where ts < now() - interval '7 days'").catch(() => {});
   await q("delete from events where ts < now() - interval '24 months'").catch(() => {});
+  await q("delete from sessions where last_seen < now() - interval '24 months'").catch(() => {});
+  await q("delete from admin_notes where sent and at < now() - interval '30 days'").catch(() => {});
   const t0 = Date.now();
   let checked = 0, added = 0;
   for (const c of await dueCards()) {

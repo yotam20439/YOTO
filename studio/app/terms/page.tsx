@@ -1,12 +1,13 @@
 import Top from "@/components/Top";
 import Legal, { Sec } from "@/components/Legal";
 import { pageLang } from "@/lib/lang";
+import { OPERATOR } from "@/lib/operator";
 
 export const metadata = { title: "תנאי שימוש – Myostudio" };
-const MAIL = process.env.CONTACT_EMAIL || "benshalomyotam@gmail.com";
+const MAIL = OPERATOR.email;
 
 const HE: Sec[] = [
-  { h: "השירות", p: ["Myostudio הוא שירות חינמי לשימוש אישי ומשפחתי, ליצירת כרטיסים לנגן Yoto מקישורים וקבצים, ולשיתוף כרטיסים עם משפחות אחרות. האתר מופעל באופן פרטי ואינו מיועד לשימוש מסחרי כלשהו. השירות ניתן כמו שהוא (AS IS), בלי התחייבות שיעבוד תמיד או שכל קישור יצליח.", "לאתר אין כל קשר לחברת Yoto Limited או לכל חברה אחרת, לסימני המסחר שלהן ו/או לצורכי רווח, והוא אינו פועל מטעמן או בשיתוף איתן. השם Yoto מופיע רק כדי לתאר עם איזה נגן האתר עובד, והוא סימן מסחר של Yoto Limited."] },
+  { h: "השירות", p: ["Myostudio הוא שירות חינמי לשימוש אישי ומשפחתי, ליצירת כרטיסים לנגן Yoto מקישורים וקבצים, ולשיתוף כרטיסים עם משפחות אחרות. האתר מופעל באופן פרטי על ידי יותם בן-שלום ואינו מיועד לשימוש מסחרי כלשהו. השירות ניתן כמו שהוא (AS IS), בלי התחייבות שיעבוד תמיד או שכל קישור יצליח.", "לאתר אין כל קשר לחברת Yoto Limited או לכל חברה אחרת, לסימני המסחר שלהן ו/או לצורכי רווח, והוא אינו פועל מטעמן או בשיתוף איתן. השם Yoto מופיע רק כדי לתאר עם איזה נגן האתר עובד, והוא סימן מסחר של Yoto Limited."] },
   { h: "מה מותר להעלות ולשתף", li: [
     ["רק תוכן שמותר לכם", "השתמשו רק בתוכן שיש לכם זכות להשתמש בו: פודקאסטים וסיפורים ציבוריים, תוכן שיצרתם בעצמכם, או קבצים שרכשתם לשימוש אישי."],
     ["בספרייה, רק תוכן חופשי לשיתוף", "בספרייה משתפים רק תוכן ציבורי שמותר להפיץ, או תוכן שלכם. אסור לשתף מוזיקה מסחרית, ספרי שמע בתשלום, תוכן מיוטיוב או הקלטות אישיות של ילדים."],
@@ -25,7 +26,7 @@ const HE: Sec[] = [
 ];
 
 const EN: Sec[] = [
-  { h: "The service", p: ["Myostudio is a free service for personal and family use, for making Yoto player cards from links and files and sharing cards with other families. The site is run privately and is not meant for any commercial use. It's provided as is, with no promise that it always works or that every link succeeds.", "The site has no connection whatsoever with Yoto Limited or any other company, with their trademarks, or with any profit-making purpose, and it doesn't act on their behalf or with them. The name Yoto appears only to describe which player the site works with; it is a trademark of Yoto Limited."] },
+  { h: "The service", p: ["Myostudio is a free service for personal and family use, for making Yoto player cards from links and files and sharing cards with other families. The site is run privately by Yotam Ben-Shalom and is not meant for any commercial use. It's provided as is, with no promise that it always works or that every link succeeds.", "The site has no connection whatsoever with Yoto Limited or any other company, with their trademarks, or with any profit-making purpose, and it doesn't act on their behalf or with them. The name Yoto appears only to describe which player the site works with; it is a trademark of Yoto Limited."] },
   { h: "What you may upload and share", li: [
     ["Only content you may use", "public podcasts and stories, content you made yourself, or files you bought for personal use."],
     ["In the library, only content free to share", "public content that may be passed on, or your own. Don't share commercial music, paid audiobooks, YouTube content or personal recordings of children."],
@@ -46,6 +47,6 @@ const EN: Sec[] = [
 export default async function Terms() {
   const { lang } = await pageLang();
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Terms of use" updated="Last updated: 13 December 2026" intro="The rules for using Myostudio, in short and plain words." secs={EN} />
-    : <Legal lang="he" title="תנאי שימוש" updated="עודכן לאחרונה: 13 בדצמבר 2026" intro="הכללים לשימוש ב-Myostudio, בקצרה ובמילים פשוטות." secs={HE} />}</>);
+    ? <Legal lang="en" title="Terms of use" updated="Last updated: 23 December 2026" intro="The rules for using Myostudio, in short and plain words." secs={EN} />
+    : <Legal lang="he" title="תנאי שימוש" updated="עודכן לאחרונה: 23 בדצמבר 2026" intro="הכללים לשימוש ב-Myostudio, בקצרה ובמילים פשוטות." secs={HE} />}</>);
 }
