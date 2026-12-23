@@ -71,11 +71,14 @@ def voice_key(text, bed):
     return f"radio/cache/{h}.mp3"
 
 
+cost = {"last": 0}
+
+
 def synth(text, dst):
     if PROVIDER == "placeholder":  # צליל במקום דיבור, לבדיקות בלבד
         run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"sine=f=220:d={max(1.5, len(text) / 14):.2f}",
              "-af", "tremolo=f=4:d=0.9", str(dst)])
-        return
+        return 0
     if PROVIDER != "elevenlabs":
         raise AudioError("הקריינות כבויה. צריך להגדיר ELEVENLABS_API_KEY ו-ELEVENLABS_VOICE_ID")
     if not VOICE:
@@ -87,6 +90,7 @@ def synth(text, dst):
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             Path(dst).write_bytes(r.read())
+            cost["last"] = int(r.headers.get("character-cost") or len(text))  # כמה קרדיטים באמת ירדו
     except urllib.error.HTTPError as e:
         raise AudioError(f"ElevenLabs החזיר שגיאה {e.code}: {e.read().decode('utf-8', 'ignore')[:200]}")
     except OSError as e:

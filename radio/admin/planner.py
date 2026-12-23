@@ -18,6 +18,9 @@ NIGHT = [("20:30", "night-1", "rain"), ("22:00", "night-2", "waves"), ("23:00", 
          ("05:00", "night-5", "forest"), ("06:00", "night-9", "musicbox")]
 
 
+FEATURES = {9: "9", 11: "fact", 14: "story", 15: "move", 16: "16", 17: "story"}  # A ביום זוגי, B באי זוגי
+
+
 class Plan:
     def __init__(self, state, say, start, recent=()):
         """say(text, bed, ref) מחזיר (קובץ, משך) או None כשאין קריינות."""
@@ -65,6 +68,11 @@ class Plan:
         if not s or not s["approved"]:
             return False
         return self.text(s["text"], s["title"], sid, mood, None if s["role"] == "breath" else "auto", s.get("recording"), s["role"])
+
+    def has(self, sid, mood="day"):
+        """האם התסריט מאושר וכבר מוקלט."""
+        s = self.by.get(sid)
+        return bool(s and s["approved"] and (s.get("recording") or self.say_fn(s["text"], {"day": "day", "evening": "calm"}[mood], sid)))
 
     def jingle(self, sid):
         """ג'ינגל מדובר עם מוזיקה. עד שהוא מוקלט מתנגן הצליל הקצר."""
@@ -120,9 +128,10 @@ class Plan:
         self.text(t, s["title"], "hourly")
 
     def morning(self, d, n, end):
-        """שלושה קטעי דיבור רצופים, ושלושה שירים אחרי כל אחד: זמן לבצע שני שלבים ברצף."""
+        """שלושה קטעי דיבור, ושלושה שירים אחרי כל אחד: זמן לבצע את מה שעמרי ביקש."""
         self.jingle("jingle-open")
-        for talk in (("open", "step1", "step2"), ("step3", "step4"), ("joke" if n % 2 == 0 else "", "step5", "song")):
+        new = self.has(f"m{d}-a")
+        for talk in ("a", "b", "c") if new else (("open", "step1", "step2"), ("step3", "step4"), ("joke" if n % 2 == 0 else "", "step5", "song")):
             if any([self.say(f"m{d}-{x}") for x in talk]):
                 for _ in range(3):
                     if self.t < end - 20:
@@ -145,27 +154,43 @@ class Plan:
         for h in range(9, 18):
             if d == 5 and h > 15:
                 continue
-            B.append((f"{h:02}:00", lambda end, h=h: self.daytime(h, gan, end)))
+            B.append((f"{h:02}:00", lambda end, h=h: self.daytime(h, d, gan, end)))
         if d == 5:
-            B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("fri-shabbat"), self.fill(end, talk=False, kinds=("shabbat", "happy")))))
-        B.append(("18:00", lambda end: self.fill(end, kinds=("shabbat", "happy") if d == 5 else ("happy",))))
-        B += [("18:30", lambda end: self.evening(["eve-1", "eve-2", "eve-6"], end)), ("19:10", lambda end: self.evening(["eve-8", "eve-7", "eve-5"], end)),
-              ("19:50", lambda end: self.evening(["eve-3", "eve-4", "eve-9"], end)), ("20:22", lambda end: self.evening(["eve-10"], end))]
+            B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("f-shabbat") or self.say("fri-shabbat"), self.fill(end, talk=False, kinds=("shabbat", "happy")))))
+        B.append(("18:00", lambda end: (self.jingle("jingle-open"), self.say("f-18" if d == 5 else "x-18"),
+                                      self.fill(end, talk=False, kinds=("shabbat", "happy") if d == 5 else ("happy",)))))
+        B += [("18:30", lambda end: self.evening(["eve-1", "eve-2", "eve-6"], end, "x-eve1")), ("19:10", lambda end: self.evening(["eve-8", "eve-7", "eve-5"], end, "f-eve2" if d == 5 else "A-eve2")),
+              ("19:50", lambda end: self.evening(["eve-3", "eve-4", "eve-9"], end, "AB"[d % 2] + "-eve3")), ("20:22", lambda end: self.evening(["eve-10"], end, "x-eve4"))]
         return sorted(B, key=lambda b: b[0])
 
-    def daytime(self, h, gan, end):
+    def daytime(self, h, d, gan, end):
+        """פינה קבועה בתחילת השעה, קטע קצר אחד באמצע, והשאר מוזיקה."""
+        x = "AB"[d % 2]
         self.jingle("jingle-open")
-        opened = h in (13, 16) and gan and self.say("noon-1")
-        if not opened:
+        spoke = False
+        if h == 13:
+            spoke = gan and (d == 5 and self.say("f-13") or self.say(f"{x}-13"))
+        elif h == 10 and self.has(f"{x}-riddle") and self.has(f"{x}-answer"):
+            spoke = self.say(f"{x}-riddle")
+            self.play("happy")
+            self.say(f"{x}-answer")
+        elif h in FEATURES:
+            spoke = self.say(f"{x}-{FEATURES[h]}")
+        if not spoke and not (h in (13, 16) and gan and self.say("noon-1")):
             self.hourly(h)
         for g in self.greet.get(h, []):
             self.greeting(g)
         if h in (14, 17) and self.media.get("podcast"):
             self.say("noon-10")
             self.play("podcast")
-        if h in (11, 15):
-            self.say("invite")
-        self.fill(end)
+        self.fill(self.t + (end - self.t) / 2, talk=False)
+        s = self.t < end - 300 and self.pool(["fact", "joke", "story", "move", "riddle"])
+        if s and s["role"] == "riddle":  # התשובה תמיד אחרי שיר אחד
+            self.play("happy")
+            self.text(s["answer"], "התשובה לחידה", s["id"])
+        elif not s and self.t < end - 300:
+            self.jingle("jingle-short")
+        self.fill(end, talk=False)
 
     def greeting(self, g):
         from greetings import T, texts
@@ -175,8 +200,9 @@ class Plan:
             self.text(t, "שיר יום הולדת" if i else T[g["type"]][0], g["id"], kind="greeting")
         self.play("happy")
 
-    def evening(self, ids, end):
-        for sid in ids:
+    def evening(self, ids, end, new=""):
+        """קטע אחד ארוך ואחריו מוזיקה רגועה. עד שהוא מוקלט: הקטעים הקצרים הישנים."""
+        for sid in [new] if self.has(new, "evening") else ids:
             self.say(sid, "evening")
             for _ in range(2):
                 if self.t < end - 20:
@@ -186,7 +212,7 @@ class Plan:
 
     def night(self, sid, sound, end):
         """לכל היותר משפט אחד בשעה, ורק נוף הצליל שהמשפט מתאר."""
-        if self.media.get(sound):
+        if self.media.get(sound) and not self.has("x-eve4", "evening"):  # אחרי "לילה טוב" של עמרי אין דיבורים
             self.say(sid, "night")
         while self.t < end - 60 and self.play(sound, "calm", gain=GAIN["night"]):
             pass

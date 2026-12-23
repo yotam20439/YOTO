@@ -81,9 +81,29 @@ class T(unittest.TestCase):
 
     def test_friday_and_saturday(self):
         p = self.plan()
-        fri = [self.loc(x) for x in p if x["ref"] == "fri-shabbat"]
+        fri = [self.loc(x) for x in p if x["ref"] == "f-shabbat"]
         self.assertEqual([(t.weekday(), t.hour, t.minute // 10) for t in fri], [(4, 15, 3)])
         self.assertFalse([x for x in p if x["ref"] == "noon-1" and self.loc(x).weekday() == 5])
+
+    def test_new_host_day(self):
+        p = self.plan()
+        at = lambda ref, d: [self.loc(x).strftime("%H:%M") for x in p if x["ref"] == ref and self.loc(x).date() == date(2026, 12, d)]
+        self.assertEqual([len(at(f"m4-{k}", 24)) for k in "abc"], [4, 4, 4])
+        self.assertEqual([len(at(f"m5-{k}", 25)) for k in "abc"], [4, 4, 4])
+        for ref, d, h in (("A-9", 24, "09:0"), ("A-riddle", 24, "10:0"), ("A-13", 24, "13:0"), ("A-move", 24, "15:0"), ("A-16", 24, "16:0"), ("x-18", 24, "18:0"),
+                          ("x-eve1", 24, "18:3"), ("A-eve2", 24, "19:1"), ("A-eve3", 24, "19:5"), ("x-eve4", 24, "20:2"), ("B-9", 25, "09:0"), ("f-13", 25, "13:0"),
+                          ("B-story", 25, "14:0"), ("f-shabbat", 25, "15:3"), ("f-18", 25, "18:0"), ("f-eve2", 25, "19:1"), ("B-eve3", 25, "19:5"), ("x-eve4", 25, "20:2")):
+            self.assertEqual([t[:4] for t in at(ref, d)], [h], ref)
+        i = next(i for i, x in enumerate(p) if x["ref"] == "A-riddle")
+        self.assertEqual((p[i + 1]["kind"], p[i + 2]["ref"]), ("happy", "A-answer"))
+        self.assertFalse([x for x in p if x["ref"].startswith("night-")])
+
+    def test_old_scripts_until_recorded(self):
+        new = {s["id"] for s in SEED if s.get("auto")}
+        p = P.replan(state(), [], NOW, lambda t, b, r: None if r in new else say(t, b, r))
+        refs = {x["ref"] for x in p}
+        self.assertFalse(refs & new)
+        self.assertTrue({"m4-open", "fri-shabbat", "eve-1", "night-2", "hourly", "noon-1"} <= refs)
 
     def test_free_day_has_no_gan(self):
         st = state()
@@ -160,7 +180,7 @@ class T(unittest.TestCase):
 
     def test_dst_change(self):
         p = self.plan(now=ts(2027, 3, 25, 20, 0))  # מעבר לשעון קיץ ב-26.3.2027
-        self.assertTrue([x for x in p if x["ref"] == "m5-open" and self.loc(x).strftime("%d %H:%M")[:7] == "26 07:0"])
+        self.assertTrue([x for x in p if x["ref"] == "m5-a" and self.loc(x).strftime("%d %H:%M")[:7] == "26 07:0"])
 
     def test_full_name_rejected(self):
         with self.assertRaises(ValueError):

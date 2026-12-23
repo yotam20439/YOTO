@@ -32,7 +32,7 @@ USER, PASSWORD = os.getenv("ADMIN_USERNAME", "admin"), os.getenv("ADMIN_PASSWORD
 RADIO_URL = os.getenv("RADIO_URL", "https://radio.myostudio.net").rstrip("/")
 CONTROL_TOKEN = os.getenv("CONTROL_TOKEN", "")
 LEAD = float(os.getenv("PLAY_NOW_LEAD", "165"))
-TTS_MAX = int(os.getenv("TTS_MAX_CHARS", "4000"))  # תקרה מצטברת. מעבר לה לא נשלח כלום ל-ElevenLabs
+TTS_MAX = int(os.getenv("TTS_MAX_CREDITS", "0"))  # תקרת קרדיטים מצטברת. מעבר לה לא נשלח כלום ל-ElevenLabs
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "80")) * 1024 * 1024
 PREFIX = {"happy": "day", "shabbat": "day", "podcast": "day", "calm": "night", "rain": "night", "waves": "night",
           "forest": "night", "stream": "night", "musicbox": "night", "jingle": "jingles", "birthday": "jingles"}
@@ -45,15 +45,8 @@ class Budget(audio.AudioError):
 
 
 def rank(item):
-    """מה מקליטים קודם כשהקרדיטים מוגבלים. בתוך כל דרגה: לפי סדר השידור."""
-    (text, _), ref = item
-    if ref.startswith("jingle-"):
-        return -1
-    if ref in ("night-3", "night-4", "night-5", "night-6", "night-7", "night-9", "night-10") or ref.endswith("-song"):
-        return 2
-    if ref == "hourly":
-        return 0 if any(f"עכשיו {planner.HOUR[h]}." in text for h in (9, 0, 3, 5)) else 1
-    return 0
+    """ג'ינגלים קודם, ואז לפי סדר השידור."""
+    return 0 if item[1].startswith("jingle-") else 1
 
 
 class Radio:
@@ -74,9 +67,10 @@ class Radio:
         with self.voice_lock:
             v = self.state.d["voice"].get(key)
             if not v:
-                used = self.state.d["settings"].get("tts_chars", 0)
-                if audio.PROVIDER == "elevenlabs" and used + len(text) > TTS_MAX:
-                    raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} תווים). מה שכבר הוקלט ממשיך להתנגן.")
+                used = self.state.d["settings"].get("tts_credits", 0)
+                rate = self.state.d["settings"].get("tts_rate", 1)  # קרדיטים לתו, לפי ההקלטה הקודמת
+                if audio.PROVIDER == "elevenlabs" and used + len(text) * rate > TTS_MAX:
+                    raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} קרדיטים). מה שכבר הוקלט ממשיך להתנגן.")
                 with tempfile.TemporaryDirectory() as d:
                     p = Path(d) / "v.mp3"
                     dur = audio.voice(text, p, bed)
@@ -84,7 +78,9 @@ class Radio:
                 with self.state.lock:
                     self.state.d["voice"][key] = v = dur
                     if audio.PROVIDER == "elevenlabs":
-                        self.state.d["settings"]["tts_chars"] = used + len(text)
+                        c = audio.cost["last"]
+                        self.state.d["settings"].update(tts_credits=used + c, tts_rate=c / len(text))
+                        log.info("הוקלט: %d תווים, %d קרדיטים, %d שניות. סך הכול %d", len(text), c, dur, used + c)
                     self.state.save(replan=False)
         return key, v
 
@@ -101,7 +97,10 @@ class Radio:
             self.plan = planner.replan(self.state.d, self.plan, time.time(), say, changed)
             text = planner.dump(self.plan)
         self.state.store.put_text("radio/plan/plan.txt", text)
-        log.info("לוח השידורים עודכן: %d פריטים, %d קריינויות חסרות", len(self.plan), len(missing))
+        # מקליטים לבד רק ג'ינגלים, ברכות ותסריטים שסומנו auto. התסריטים הישנים לא מוציאים קרדיטים
+        auto = {s["id"] for s in self.state.d["scripts"] if s.get("auto") or s["role"] == "jingle"} | {g["id"] for g in self.state.d["greetings"]}
+        missing = {k: r for k, r in missing.items() if r in auto}
+        log.info("לוח השידורים עודכן: %d פריטים, %d קריינויות להקלטה", len(self.plan), len(missing))
         return missing
 
     def play_now(self, m):
@@ -344,8 +343,11 @@ def edit_script(id: str, b: dict = Body()):
                 v = str(b[f]).strip()
                 if not 1 <= len(v) <= 3000:
                     bad("אורך הטקסט לא תקין")
-                s[f] = v
+                if s[f] != v:
+                    s[f], s["auto"] = v, True  # תסריט שנערך בפאנל מוקלט לבד, בתוך התקרה
         if type(b.get("approved")) is bool:
+            if b["approved"] and not s["approved"]:
+                s["auto"] = True
             s["approved"] = b["approved"]
         if b.get("remove_recording") and s.get("recording"):
             R.state.store.delete(s.pop("recording")["key"])
