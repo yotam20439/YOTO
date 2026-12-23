@@ -228,7 +228,8 @@ class Radio:
                                 self.tts_error, self.retry_at = str(e), time.time() + 900
                                 log.warning("קריינות: %s", e)
                                 break
-                        self.publish()
+                        if self.publish() and not self.tts_error:  # קטע שהוקלט פותח קטעים שתלויים בו (המשך הבוקר, תשובה לחידה)
+                            seen = -1
             except Exception:
                 log.exception("העדכון נכשל, מנסה שוב בעוד דקה")
                 seen = -1
