@@ -16,7 +16,7 @@ const HE: Sec[] = [
   ] },
   { h: "איך בדקנו", p: ["ב-23 בדצמבר 2026 בדקנו את העמודים העיקריים בכלי אוטומטי ובמעבר עם מקלדת, בדפדפן Chrome. עוד לא נעשתה בדיקה עם קורא מסך או בדיקה של מומחה נגישות, ולכן ייתכן שיש בעיות שלא מצאנו."] },
   { h: "מה עוד לא נגיש", li: [
-    ["הקלטות וכרטיסים", "לתוכן הקולי, כולל ההפקות שלנו, אין תמלול באתר. צריכים תמלול של הפקה שלנו? כתבו לנו."],
+    ["דוגמאות האזנה", "לקטעי ההאזנה הקצרים בספרייה אין תמלול. לכל כרטיס יש שם ורשימת רצועות בטקסט, ולרוב גם תיאור."],
     ["תוכן של משתמשים ויוצרים אחרים", "שמות, תיאורים ותמונות של כרטיסים נכתבים על ידי מי ששיתף אותם, ואנחנו לא עורכים את כולם. באתר באנגלית חלק מהם נשארים בעברית."],
     ["אתרים אחרים", "חיבור החשבון נעשה באתר של Yoto, והתמיכה באפליקציית Bit. הנגישות שלהם לא בשליטתנו."],
   ] },
@@ -32,7 +32,7 @@ const EN: Sec[] = [
   ] },
   { h: "How we checked", p: ["On 23 December 2026 we checked the main pages with an automatic tool and by keyboard, in Chrome. The site hasn't yet been tested with a screen reader or by an accessibility expert, so there may be problems we haven't found."] },
   { h: "What isn't accessible yet", li: [
-    ["Recordings and cards", "Audio, including our own productions, has no transcript on the site. Need a transcript of one of our productions? Write to us."],
+    ["Listening samples", "The short samples in the library have no transcript. Every card has its name and track list as text, and usually a description too."],
     ["Content from other users and creators", "Card names, descriptions and pictures are written by whoever shared them, and we don't edit them all. In the English site, some of them stay in Hebrew."],
     ["Other websites", "Connecting your account happens on Yoto's site, and support payments in the Bit app. We don't control how accessible they are."],
   ] },
