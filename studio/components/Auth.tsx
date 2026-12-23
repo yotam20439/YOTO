@@ -40,17 +40,17 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
     <form className="panel" onSubmit={submit} style={{ maxWidth: 440, margin: "0 auto" }}>
       {deleted && <div className="okbox small" style={{ marginBottom: 12 }}>החשבון נמחק. תודה שהייתם איתנו 💛</div>}
       <div className="tabs">
-        <button type="button" className={mode === "signup" ? "on" : ""} onClick={() => setMode("signup")}>משתמש חדש</button>
-        <button type="button" className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>כבר יש לי משתמש</button>
+        <button type="button" aria-pressed={mode === "signup"} className={mode === "signup" ? "on" : ""} onClick={() => setMode("signup")}>משתמש חדש</button>
+        <button type="button" aria-pressed={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>כבר יש לי משתמש</button>
       </div>
-      {mode === "signup" && (<><label>איך לקרוא לך?</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" /></>)}
-      <label>מייל</label>
-      <input type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+      {mode === "signup" && (<><label htmlFor="au-name">איך לקרוא לך?</label><input id="au-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" /></>)}
+      <label htmlFor="au-mail">מייל</label>
+      <input id="au-mail" type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
       {mode === "signup" ? <NewPassword pw={password} setPw={setPassword} pw2={password2} setPw2={setPassword2} /> : (<>
-        <label>סיסמה</label>
-        <PasswordInput required name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
+        <label htmlFor="au-pw">סיסמה</label>
+        <PasswordInput id="au-pw" required name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
       </>)}
-      {err && <div className="err">{err}</div>}
+      {err && <div className="err" role="alert">{err}</div>}
       {mode === "signup" && (
         <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400, marginTop: 10, cursor: "pointer" }}>
           <input type="checkbox" checked={mailOk} onChange={(e) => setMailOk(e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
@@ -58,9 +58,9 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
         </label>
       )}
       <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy || (mode === "signup" && !pwChecks(password, password2).ok)}>
-        {busy ? <span className="spin" /> : mode === "signup" ? "יוצרים משתמש ומתחילים" : "התחברות"}
+        {busy ? <span className="spin" role="img" aria-label="טוען" /> : mode === "signup" ? "יוצרים משתמש ומתחילים" : "התחברות"}
       </button>
-      {mode === "login" && <p className="small" style={{ marginTop: 10, textAlign: "center" }}><button type="button" className="linkbtn" onClick={() => setForgot(!forgot)}>שכחתי סיסמה</button></p>}
+      {mode === "login" && <p className="small" style={{ marginTop: 10, textAlign: "center" }}><button type="button" className="linkbtn" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>שכחתי סיסמה</button></p>}
       {mode === "login" && forgot && (
         <div className="note small">
           {recover === "none" && <p style={{ margin: "0 0 8px" }}><b>חשבון ה-Yoto הזה לא מחובר לאף משתמש באתר.</b> אולי חיברתם חשבון Yoto אחר?</p>}
@@ -68,9 +68,9 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
           <p style={{ margin: "0 0 8px" }}>אם חיברתם את האתר לחשבון ה-Yoto שלכם, נכנסים דרכו ובוחרים סיסמה חדשה.</p>
           <a className="btn primary small" href="/api/yoto/recover"><Ico n="key" />כניסה עם חשבון ה-Yoto</a>
           <p style={{ margin: "10px 0 4px" }}><b>לא חיברתם Yoto, או שאתם בחשבון משפחתי?</b> כתבו את המייל שלכם, ונשלח לכם קישור לבחירת סיסמה חדשה.</p>
-          {helpSent ? <p className="okbox" style={{ margin: 0 }}><Ico n="check" />אם המייל רשום אצלנו, שלחנו אליו קישור לבחירת סיסמה חדשה. כדאי לבדוק גם בתיקיית הספאם.</p> : (
+          {helpSent ? <p className="okbox" role="status" style={{ margin: 0 }}><Ico n="check" />אם המייל רשום אצלנו, שלחנו אליו קישור לבחירת סיסמה חדשה. כדאי לבדוק גם בתיקיית הספאם.</p> : (
             <div className="row" style={{ gap: 6 }}>
-              <input type="email" dir="ltr" placeholder="המייל שלכם" value={helpMail || email} onChange={(e) => setHelpMail(e.target.value)} style={{ flex: 1 }} />
+              <input type="email" dir="ltr" placeholder="המייל שלכם" aria-label="המייל שלכם" value={helpMail || email} onChange={(e) => setHelpMail(e.target.value)} style={{ flex: 1 }} />
               <button type="button" className="btn ghost small" onClick={async () => { await fetch("/api/auth/reset-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: helpMail || email }) }).catch(() => {}); setHelpSent(true); }}>לבקש קישור</button>
             </div>)}
         </div>

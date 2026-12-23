@@ -62,7 +62,7 @@ export default async function PodcastPage({ params, searchParams }: Props) {
         </div>
 
         <div className="panel">
-          <h3 style={{ marginTop: 0 }}><Ico n="books" />על הפודקאסט</h3>
+          <h2 className="h3" style={{ marginTop: 0 }}><Ico n="books" />על הפודקאסט</h2>
           {p.about.map((t, i) => <p key={i} style={{ lineHeight: 1.7 }}>{t}</p>)}
           <a className="btn primary" href={p.site} target="_blank" rel="noopener"><Ico n="link" />{p.siteLabel}</a>
         </div>

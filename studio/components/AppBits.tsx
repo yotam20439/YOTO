@@ -67,7 +67,7 @@ export function NotifyPrompt() {
         <b>רוצים לדעת כשיש כרטיסים חדשים?</b>
         <span className="small muted">{st === "blocked" ? blockedHelp() : st === "dismissed" ? "לא אושר. לוחצים שוב על \"להפעיל\" ובוחרים \"אפשר\"." : st === "off" ? "משהו נכשל בהפעלה. אפשר לנסות שוב." : "התראה קצרה כשנוספים כרטיסים לספרייה וכשכרטיס שלכם מוכן. לכל היותר פעם ביום, ואפשר לכבות בכל רגע."}</span>
       </div>
-      {st !== "blocked" && <button className="btn primary sm" disabled={st === "busy"} onClick={async () => { setSt("busy"); setSt(await turnOn()); }}>{st === "busy" ? <span className="spin" /> : "להפעיל"}</button>}
+      {st !== "blocked" && <button className="btn primary sm" disabled={st === "busy"} onClick={async () => { setSt("busy"); setSt(await turnOn()); }}>{st === "busy" ? <span className="spin" role="img" aria-label="טוען" /> : "להפעיל"}</button>}
       <button className="x" onClick={later} aria-label="לא עכשיו" title="לא עכשיו"><Ico n="x" /></button>
     </div>
   );
@@ -88,8 +88,8 @@ export function NotifyMenuItem() {
     })();
   }, []);
   if (!st || st === "on") return null;
-  if (st === "blocked") return <button className="menuitem" role="menuitem" onClick={() => tell(blockedHelp())}><Ico n="bell" />ההתראות חסומות</button>;
-  return <button className="menuitem" role="menuitem" disabled={st === "busy"} onClick={async () => { setSt("busy"); const r = await turnOn(); setSt(r === "on" ? "on" : r === "blocked" ? "blocked" : "show"); }}><Ico n="bell" />{st === "busy" ? "מפעילים…" : "הפעלת התראות"}</button>;
+  if (st === "blocked") return <button className="menuitem" onClick={() => tell(blockedHelp())}><Ico n="bell" />ההתראות חסומות</button>;
+  return <button className="menuitem" disabled={st === "busy"} onClick={async () => { setSt("busy"); const r = await turnOn(); setSt(r === "on" ? "on" : r === "blocked" ? "blocked" : "show"); }}><Ico n="bell" />{st === "busy" ? "מפעילים…" : "הפעלת התראות"}</button>;
 }
 
 /** 🔔 "Tell me when it's ready": turns on notifications for this device. */
@@ -115,7 +115,7 @@ export function NotifyButton({ label = "🔔 תודיעו לי כשהכרטיס 
   if (st === "on") return compact ? null : <p className="small muted notify"><Ico n="bell" />ההתראות פועלות במכשיר הזה.</p>;
   if (st === "blocked") return compact ? null : <p className="small muted notify"><Ico n="bell_off" />{blockedHelp()}</p>;
   if (st === "ios") return compact ? null : <p className="small muted notify"><Ico n="bell" />באייפון אפשר לקבל התראות אחרי שמוסיפים את האתר למסך הבית (שיתוף ← "הוספה למסך הבית").</p>;
-  return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" /> : <IcoText t={label} />}</button>;
+  return <button type="button" className={`btn ghost notify ${compact ? "sm" : ""}`} onClick={on} disabled={st === "busy"}>{st === "busy" ? <span className="spin" role="img" aria-label="טוען" /> : <IcoText t={label} />}</button>;
 }
 
 /** 📲 Install as an app: a tap on the banner opens the browser's own install prompt where there is one (Android, desktop Chrome).
@@ -155,7 +155,7 @@ export function InstallBanner() {
         <button className="x" onClick={(e) => { e.stopPropagation(); close(); }} aria-label="סגירה"><Ico n="x" /></button>
       </div>
       {guide && (
-        <div className={`a2hs ${ios} ${side}`} onClick={() => setGuide(false)} role="dialog" aria-modal="true">
+        <div className={`a2hs ${ios} ${side}`} onClick={() => setGuide(false)} role="dialog" aria-modal="true" aria-label="הוספה למסך הבית">
           <div className="a2hsbox">
             <img src="/icon-192.png" alt="" />
             <ol>
@@ -164,7 +164,7 @@ export function InstallBanner() {
               <li>לוחצים <b>"הוסף"</b>, וזהו</li>
             </ol>
             <p className="small muted">אחר כך פותחים את Myostudio מהאייקון במסך הבית.</p>
-            <button className="btn ghost sm">הבנתי</button>
+            <button className="btn ghost sm" data-esc>הבנתי</button>
           </div>
           <div className="a2hsarrow" aria-hidden="true"><Ico n="up" size={56} /></div>
         </div>

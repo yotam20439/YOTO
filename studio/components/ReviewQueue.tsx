@@ -89,7 +89,7 @@ export function SuspectQueue({ rows, lastScan }: { rows: SuspectRow[]; lastScan:
     <>
       <p className="small muted row" style={{ gap: 8, flexWrap: "wrap" }}>
         <span>{lastScan ? `סריקה אחרונה: ${when(lastScan)}` : "עוד לא הייתה סריקה"}</span>
-        <button className="btn ghost small" onClick={scan} disabled={busy}>{busy ? <span className="spin" /> : <><Ico n="search" />לסרוק עכשיו</>}</button>
+        <button className="btn ghost small" onClick={scan} disabled={busy}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="search" />לסרוק עכשיו</>}</button>
         <a href="/admin/cards?suspect=1">כל החשודים בעמוד כל הכרטיסים</a>
       </p>
       {!list.length ? <p className="muted small"><Ico n="check" />אין כרטיסים חשודים שמחכים לבדיקה.</p> : (

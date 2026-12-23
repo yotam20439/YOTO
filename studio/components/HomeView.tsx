@@ -70,8 +70,8 @@ export default function HomeView({ moveCard }: { moveCard?: React.ReactNode }) {
       {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
       {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
       {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
-      {flash === "denied" && <div className="err">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}
-      {flash === "retry" && <div className="err">החיבור ל-Yoto לא הושלם. לחצו שוב על "חיבור ל-Yoto" (בלי לרענן את המסך של Yoto באמצע).</div>}
+      {flash === "denied" && <div className="err" role="alert">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}
+      {flash === "retry" && <div className="err" role="alert">החיבור ל-Yoto לא הושלם. לחצו שוב על "חיבור ל-Yoto" (בלי לרענן את המסך של Yoto באמצע).</div>}
 
       {(!me.yoto || !firstDone) && (
         <div className="panel">
@@ -124,7 +124,7 @@ export default function HomeView({ moveCard }: { moveCard?: React.ReactNode }) {
                 <span className="jobstate">
                 {j.helper && !me?.helperOnline
                   ? <span className="pill wait"><Ico n="play" />מחכה לעוזר ליוטיוב במחשב</span>
-                  : <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" />}{STATUS[j.status] || j.status}</span>}
+                  : <span className={`pill ${j.status === "review" || j.status === "needs_yoto" ? "wait" : "run"}`}>{j.status !== "review" && j.status !== "needs_yoto" && <span className="spin" role="img" aria-label="טוען" />}{STATUS[j.status] || j.status}</span>}
                 <button className="jobx" title="ביטול ההכנה" aria-label="ביטול ההכנה" onClick={async (e) => {
                   e.preventDefault(); e.stopPropagation();
                   if (!await ask(`לבטל את ההכנה של "${j.title || "כרטיס חדש"}"?`)) return;

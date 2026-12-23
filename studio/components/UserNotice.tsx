@@ -19,7 +19,7 @@ export default function UserNotice({ msgs }: { msgs: Msg[] }) {
         <h3>{m.kind === "warning" ? <><Ico n="warn" />הודעה חשובה מצוות Myostudio</> : <><Ico n="mail" />הודעה מצוות Myostudio</>}</h3>
         {m.entry_title && <p className="small muted">לגבי הכרטיס <b translate="no" dir="auto">"{m.entry_title}"</b></p>}
         <p dir="auto" translate="no" style={{ whiteSpace: "pre-wrap" }}>{m.text}</p>
-        <div className="row"><button className="btn primary" onClick={ok}>הבנתי</button></div>
+        <div className="row"><button className="btn primary" data-esc onClick={ok}>הבנתי</button></div>
       </div>
     </div>
   );

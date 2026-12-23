@@ -22,7 +22,7 @@ export default async function SharedCardsGuide() {
         </div>
 
         <div className="panel">
-          <h3 style={{ marginTop: 0 }}><Ico n="bulb" />איך זה עובד</h3>
+          <h2 className="h3" style={{ marginTop: 0 }}><Ico n="bulb" />איך זה עובד</h2>
           <ol style={{ margin: 0, paddingInlineStart: 20, lineHeight: 1.8 }}>
             <li>לוחצים על "לסנכרון מ-Yoto" למטה.</li>
             <li>מסמנים "לכלול גם כרטיסים שאחרים שיתפו איתי ב-Yoto".</li>
@@ -32,7 +32,7 @@ export default async function SharedCardsGuide() {
         </div>
 
         <div className="panel">
-          <h3 style={{ marginTop: 0 }}><Ico n="memo" />מה כדאי לדעת</h3>
+          <h2 className="h3" style={{ marginTop: 0 }}><Ico n="memo" />מה כדאי לדעת</h2>
           <ul style={{ margin: 0, paddingInlineStart: 20, lineHeight: 1.8 }}>
             <li>הכרטיס המקורי שקיבלתם לא משתנה. ההעתק הוא שלכם: אפשר לשנות בו שם, אייקונים, סדר ורצועות.</li>
             <li>כרטיסים של Yoto עצמה (שנקנו בחנות או חינמיים) לא מופיעים ברשימה ולא מועתקים.</li>

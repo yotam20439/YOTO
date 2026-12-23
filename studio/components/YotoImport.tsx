@@ -119,8 +119,8 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
         <h3><Ico n="refresh" />סנכרון מה-Yoto שלי</h3>
         <p className="note small" style={{ marginTop: 0 }}><Ico n="warn" />{RIGHTS}</p>
 
-        {step === "load" && <p className="muted"><span className="spin" /> בודקים אילו כרטיסים יש לכם ב-Yoto…</p>}
-        {step === "error" && <div className="err">{err}</div>}
+        {step === "load" && <p className="muted"><span className="spin" role="img" aria-label="טוען" /> בודקים אילו כרטיסים יש לכם ב-Yoto…</p>}
+        {step === "error" && <div className="err" role="alert">{err}</div>}
 
         {step === "list" && (
           <>
@@ -170,8 +170,8 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                 <b>לכלול גם כרטיסים שאחרים שיתפו איתי ב-Yoto</b>
               </label>
               <p className="muted small" style={{ margin: "6px 0 0" }}>כרטיסים שמופיעים אצלכם באפליקציה תחת Shared cards. כל כרטיס שתבחרו יועתק לחשבון שלכם ככרטיס חדש שלכם, שאפשר לערוך כאן. הכרטיס המקורי לא משתנה. כרטיסים של Yoto עצמה (שנקנו או חינמיים) לא מופיעים כאן.</p>
-              {withShared && sState === "load" && <p className="muted small"><span className="spin" /> בודקים אילו כרטיסים שותפו איתכם…</p>}
-              {withShared && sState === "error" && <div className="err">{sErr}</div>}
+              {withShared && sState === "load" && <p className="muted small"><span className="spin" role="img" aria-label="טוען" /> בודקים אילו כרטיסים שותפו איתכם…</p>}
+              {withShared && sState === "error" && <div className="err" role="alert">{sErr}</div>}
               {withShared && sState === "list" && (() => {
                 const sFresh = sCards.filter((c) => !c.imported);
                 const sDoneN = sCards.length - sFresh.length;
@@ -200,7 +200,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
 
         {step === "run" && (
           <>
-            <p><span className="spin" /> מייבאים… {progress[0]}/{progress[1]}</p>
+            <p><span className="spin" role="img" aria-label="טוען" /> מייבאים… {progress[0]}/{progress[1]}</p>
             <div className="bar"><i style={{ width: `${progress[1] ? Math.round((100 * progress[0]) / progress[1]) : 0}%` }} /></div>
           </>
         )}
@@ -224,7 +224,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                   ))}
                 </div>
                 <div className="row" style={{ marginTop: 10, gap: 8 }}>
-                  <button className="btn primary" disabled={!share.size || shareState === "run"} onClick={doShare}>{shareState === "run" ? <span className="spin" /> : <Ico n="globe" />}{share.size > 1 ? `לשתף ${share.size} כרטיסים` : "לשתף בספרייה"}</button>
+                  <button className="btn primary" disabled={!share.size || shareState === "run"} onClick={doShare}>{shareState === "run" ? <span className="spin" role="img" aria-label="טוען" /> : <Ico n="globe" />}{share.size > 1 ? `לשתף ${share.size} כרטיסים` : "לשתף בספרייה"}</button>
                   <button className="btn ghost" onClick={() => onClose(true)}>לא עכשיו</button>
                 </div>
               </div>
@@ -232,7 +232,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
             {shareState === "ok" && (
               <>
                 {share.size - shareErr.length > 0 && <p className="okbox"><Ico n="globe" />{share.size - shareErr.length === 1 ? "הכרטיס נשלח לספרייה. תודה! הוא יופיע שם אחרי שנאשר אותו." : `${share.size - shareErr.length} כרטיסים נשלחו לספרייה. תודה! הם יופיעו שם אחרי שנאשר אותם.`}</p>}
-                {shareErr.length > 0 && <div className="err">{shareErr.map((e, i) => <div key={i}>{e}</div>)}</div>}
+                {shareErr.length > 0 && <div className="err" role="alert">{shareErr.map((e, i) => <div key={i}>{e}</div>)}</div>}
               </>
             )}
             {(shareState === "ok" || !done.length) && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => onClose(true)}>סיום</button>}

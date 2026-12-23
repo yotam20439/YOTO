@@ -54,12 +54,12 @@ export default function CardLanding({ id, title, about, tracks, likes, adds, v, 
       </p>
       {listen && preview === undefined && <div style={{ textAlign: "center", marginBottom: 10 }}>
         <button className={`btn ghost${playing ? " on" : ""}`} onClick={listenNow} title="האזנה לחצי דקה מהרצועה הראשונה">
-          {playing ? (playing.loading ? <span className="spin" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
+          {playing ? (playing.loading ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
         </button>
       </div>}
-      {err && <div className="err">{err}</div>}
+      {err && <div className="err" role="alert">{err}</div>}
       {preview === undefined && <div style={{ textAlign: "center" }}>
-        <button className="btn primary big" onClick={add} disabled={busy}>{busy ? <span className="spin" /> : loggedIn ? (yoto ? <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</> : <><Ico n="link" />{"לחבר Yoto ולהוסיף"}</>) : <><Ico n="plus" />{"אני רוצה את הכרטיס הזה"}</>}</button>
+        <button className="btn primary big" onClick={add} disabled={busy}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : loggedIn ? (yoto ? <><Ico n="plus" />{"להוסיף ל-Yoto שלי"}</> : <><Ico n="link" />{"לחבר Yoto ולהוסיף"}</>) : <><Ico n="plus" />{"אני רוצה את הכרטיס הזה"}</>}</button>
         <div style={{ marginTop: 14 }}><p className="muted small" style={{ margin: "0 0 6px" }}>מכירים מישהו שהכרטיס הזה יתאים לו?</p><WhatsAppShare id={id} title={title} /></div>
         {loggedIn && <p className="small"><a href="/library">לעוד כרטיסים בספרייה ←</a></p>}
       </div>}

@@ -110,7 +110,7 @@ export default function AllCards({ cards, suspectFirst, lastScan, words }: { car
         <textarea rows={3} value={wordsText} onChange={(e) => setWordsText(e.target.value)} style={{ width: "100%", margin: "4px 0 8px" }} dir="auto" />
         <button className="btn primary small" onClick={scan}><Ico n="search" />לשמור ולסרוק עכשיו</button> <span className="small">{scanMsg}</span>
       </details>
-      {err && <div className="err">{err}</div>}
+      {err && <div className="err" role="alert">{err}</div>}
       <p className="small muted" style={{ textAlign: "center" }}>{shown.length} כרטיסים</p>
       <div className="gallery libgrid">
         {shown.map((c) => (
@@ -141,7 +141,7 @@ export default function AllCards({ cards, suspectFirst, lastScan, words }: { car
                     {c.library === "hidden" && <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => libHide(c, false)}><Ico n="books" />להציג שוב בספרייה</button>}
                     <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} onClick={() => setMsg(msg === c.id ? null : c.id)}><Ico n="mail" />הודעה או אזהרה למשתמש</button>
                     {msg === c.id && <MessageBox userId={c.owner.id} name={c.owner.name} warning={warnFor(c.owner.name, c.title)} />}
-                    <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} disabled={busy === c.id} onClick={() => remove(c)}>{busy === c.id ? <span className="spin" /> : <><Ico n="trash" />{c.onYoto ? "הסרת הכרטיס (מהאתר ומ-Yoto)" : "הסרת הכרטיס"}</>}</button>
+                    <button className="btn ghost small" style={{ width: "100%", marginTop: 6, padding: "6px" }} disabled={busy === c.id} onClick={() => remove(c)}>{busy === c.id ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="trash" />{c.onYoto ? "הסרת הכרטיס (מהאתר ומ-Yoto)" : "הסרת הכרטיס"}</>}</button>
                     {c.onYoto && <button className="linkbtn small" style={{ display: "block", margin: "6px auto 0" }} disabled={busy === c.id} onClick={() => remove(c, true)}>להסיר רק מהאתר</button>}
                   </details>
                 </div>

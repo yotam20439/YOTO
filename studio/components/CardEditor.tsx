@@ -71,7 +71,7 @@ export default function CardEditor({ id }: { id: string }) {
       if (d.share && location.hash === "#share") setTimeout(() => document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     });
   }, [id]);
-  if (err && !tracks) return <div className="wrap"><div className="err">{err}</div><a href="/home">חזרה</a></div>;
+  if (err && !tracks) return <div className="wrap"><div className="err" role="alert">{err}</div><a href="/home">חזרה</a></div>;
   if (!tracks) return <Loader />;
   const on = tracks.filter((t) => t.included);
   const off = tracks.filter((t) => !t.included);
@@ -104,8 +104,8 @@ export default function CardEditor({ id }: { id: string }) {
       {coverOffer && <PodcastCoverOffer cardId={id} title="כריכה חדשה עם התמונה של הפודקאסט" onDone={() => { setPodcastCover(true); setCover({ theme: "podcast" }); setHasPhoto(false); setExact(0); }} />}
       <p className="muted">משנים אייקונים, שמות, סדר וכריכה. בשמירה הכרטיס מתעדכן ב-Yoto, וגם הכרטיס הפיזי יתעדכן בפעם הבאה שהנגן יתחבר לרשת. לא צריך לקשר אותו מחדש.</p>
       <div className="panel">
-        <label style={{ marginTop: 0 }}>שם הכרטיס</label>
-        <input type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
+        <label htmlFor="ce-title" style={{ marginTop: 0 }}>שם הכרטיס</label>
+        <input id="ce-title" type="text" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
         <details className="coverbox" open>
           <summary><Ico n="palette" /><b>כריכה ורקע</b></summary>
           <CoverPicker artCard={podcastCover ? id : undefined} title={title} icons={on.map((t) => t.icon).filter(Boolean) as string[]} titles={on.map((t) => t.title)} value={cover} hasSavedPhoto={hasPhoto} exactSrc={exact ? `/api/img/cover/${id}?v=${exact}` : undefined}
@@ -113,15 +113,21 @@ export default function CardEditor({ id }: { id: string }) {
         </details>
       </div>
       <div className="panel">
-        <div className="row between"><h3 style={{ margin: 0 }}>רצועות</h3><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
+        <div className="row between"><h2 className="h3" style={{ margin: 0 }}>רצועות</h2><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
         <p className="muted small">גוררים את הידית ⠿ כדי לשנות את הסדר, ולוחצים על אייקון כדי להחליף אותו.</p>
         <ul className="tracks">
           {on.map((t, i) => (
             <li key={t.id} className={drag === t.id ? "dragging" : ""} onDragOver={(e) => { if (drag) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); if (drag && drag !== t.id) moveTo(drag, t.id); setDrag(null); }}>
-              <span className="handle" draggable onDragStart={(e) => { setDrag(t.id); e.dataTransfer.setData("text/plain", t.id); }} onDragEnd={() => setDrag(null)}>⠿</span>
+              <span className="handle" role="button" tabIndex={0} aria-label={`הזזת הרצועה ${t.title}: חץ למעלה או למטה`} onKeyDown={(e) => {
+                const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0, el = e.currentTarget;
+                if (!d) return;
+                e.preventDefault();
+                if (d < 0 && i > 0) moveTo(t.id, on[i - 1].id); if (d > 0 && i < on.length - 1) moveTo(on[i + 1].id, t.id);
+                setTimeout(() => el.focus(), 0);
+              }} draggable onDragStart={(e) => { setDrag(t.id); e.dataTransfer.setData("text/plain", t.id); }} onDragEnd={() => setDrag(null)}>⠿</span>
               <span className="num">{i + 1}</span>
               <button className="icobtn" title="לבחור אייקון אחר" onClick={() => setPicker(t.id)}><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" /></button>
-              <input type="text" value={t.title} onChange={(e) => set(t.id, { title: e.target.value })} />
+              <input type="text" aria-label={`שם רצועה ${i + 1}`} value={t.title} onChange={(e) => set(t.id, { title: e.target.value })} />
               <span className="dur">{fmt(t.duration || 0)}</span>
               {i > 0 && <button className="btn ghost mobile-only" style={{ padding: "4px 9px" }} title="למעלה" onClick={() => moveTo(t.id, on[i - 1].id)}>↑</button>}
               <button className="btn ghost" style={{ padding: "4px 10px" }} title="להוריד מהכרטיס" onClick={() => set(t.id, { included: false })}><Ico n="x" /></button>
@@ -139,20 +145,20 @@ export default function CardEditor({ id }: { id: string }) {
         {adding ? <div className="okbox" style={{ marginTop: 12 }}><Ico n="hourglass" />{`מוסיפים ${adding.n} ${adding.n === 1 ? "רצועה" : "רצועות"} לכרטיס. זה לוקח כמה דקות, ואפשר לסגור את הדף.`} <a href={`/jobs/${adding.job}`}><b>לראות את ההתקדמות ←</b></a></div>
           : <AddTracks cardId={id} onAdded={(job, n) => setAdding({ job, n })} />}
       </div>
-      {err && <div className="err">{err}</div>}
-      {saved && <div className="okbox"><Ico n="check" />נשמר! הכרטיס עודכן ב-Yoto.</div>}
+      {err && <div className="err" role="alert">{err}</div>}
+      {saved && <div className="okbox" role="status"><Ico n="check" />נשמר! הכרטיס עודכן ב-Yoto.</div>}
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
+        <button className="btn primary big" onClick={save} disabled={busy || !on.length}>{busy ? <><span className="spin" role="img" aria-label="טוען" /> מעדכנים ב-Yoto…</> : "שמירה ועדכון ב-Yoto ✓"}</button>
         <a className="btn ghost" href="/home">חזרה</a>
       </div>
       </>}
       {fromYoto && (
         <div className="panel">
-          <div className="row between"><h3 style={{ margin: 0 }}>רצועות</h3><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
+          <div className="row between"><h2 className="h3" style={{ margin: 0 }}>רצועות</h2><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
           <ul className="tracks">{on.map((t, i) => (
             <li key={t.id}><span className="num">{i + 1}</span><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" width={24} height={24} /><span className="t">{t.title}</span><span className="dur">{fmt(t.duration || 0)}</span></li>
           ))}</ul>
-          {err && <div className="err">{err}</div>}
+          {err && <div className="err" role="alert">{err}</div>}
         </div>
       )}
       {follow?.can && (
@@ -186,7 +192,7 @@ export default function CardEditor({ id }: { id: string }) {
                 <span>בכרטיס יש {share.privateCount === 1 ? "הקלטה או קובץ" : `${share.privateCount} הקלטות או קבצים`} שהעליתם בעצמכם. אני מאשר/ת שהם נוצרו על ידי (או שקיבלתי אישור לשתף), ושאין בהם פרטים אישיים כמו שם מלא, כתובת או טלפון, וגם לא הקלטות אישיות של ילדים. אחרי השיתוף הם יהיו גלויים לכל מי שבאתר.</span>
               </label>
             )}
-            {share.shareable && !share.pending && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}
+            {share.shareable && !share.pending && <input type="text" value={about} onChange={(e) => setAbout(e.target.value)} aria-label="תיאור קצר לספרייה" placeholder="משפט קצר לספרייה, למשל: שירי ערש לגיל 2-5" maxLength={200} />}
             {shareMsg && <p className="small" style={{ margin: "6px 0 0" }}><b>{shareMsg}</b></p>}
           </div>
           {share.shareable && !share.pending && (
@@ -202,7 +208,7 @@ export default function CardEditor({ id }: { id: string }) {
         <button className="btn ghost dangerbtn" onClick={() => setDel(true)}><Ico n="trash" />מחיקת הכרטיס</button>
       </div>
       {del && (
-        <div className="modal" onClick={() => !busy && setDel(false)}>
+        <div className="modal" role="dialog" aria-modal="true" onClick={() => !busy && setDel(false)}>
           <div className="panel" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>למחוק את "{title}"?</h3>
             <p className="small">הכרטיס יימחק מהאתר. אי אפשר לבטל את זה.</p>
@@ -211,8 +217,8 @@ export default function CardEditor({ id }: { id: string }) {
               <span>למחוק גם מספריית ה-Yoto<br /><span className="muted small" style={{ fontWeight: 400 }}>אם הכרטיס מקושר לכרטיס פיזי, הכרטיס הפיזי יפסיק לנגן את התוכן הזה, ואפשר יהיה לקשר אותו לתוכן אחר.</span></span>
             </label>}
             <div className="row" style={{ marginTop: 16 }}>
-              <button className="btn primary dangerfill" onClick={remove} disabled={busy}>{busy ? <span className="spin" /> : "כן, למחוק"}</button>
-              <button className="btn ghost" onClick={() => setDel(false)} disabled={busy}>ביטול</button>
+              <button className="btn primary dangerfill" onClick={remove} disabled={busy}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : "כן, למחוק"}</button>
+              <button className="btn ghost" data-esc onClick={() => setDel(false)} disabled={busy}>ביטול</button>
             </div>
           </div>
         </div>

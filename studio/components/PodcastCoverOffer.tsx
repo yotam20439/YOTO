@@ -18,7 +18,7 @@ export default function PodcastCoverOffer({ cardId, title, onDone }: { cardId: s
   }
   return (
     <div className="panel">
-      {title && <h3 style={{ marginTop: 0 }}>{title}</h3>}
+      {title && <h2 className="h3" style={{ marginTop: 0 }}>{title}</h2>}
       <div className="row" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
         <figure style={{ margin: 0, textAlign: "center" }}><img src={`/api/img/cover/${cardId}`} alt="הכריכה עכשיו" style={{ width: 120, borderRadius: 10 }} /><figcaption className="small muted">עכשיו</figcaption></figure>
         <figure style={{ margin: 0, textAlign: "center" }}><img src={`/api/podcast-covers/${cardId}/preview`} alt="הכריכה החדשה" style={{ width: 120, borderRadius: 10 }} /><figcaption className="small muted">החדשה</figcaption></figure>

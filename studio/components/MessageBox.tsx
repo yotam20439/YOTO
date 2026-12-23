@@ -30,10 +30,10 @@ export default function MessageBox({ userId, name, entryId, entryTitle, warning,
         <button className={`agechip${kind === "warning" ? " on" : ""}`} onClick={() => { setKind("warning"); setText(warning ?? warningText(name, entryTitle)); }}><Ico n="warn" />אזהרה</button>
         <button className={`agechip${kind === "note" ? " on" : ""}`} onClick={() => { setKind("note"); setText(`שלום ${name},\n`); }}><Ico n="mail" />הודעה רגילה</button>
       </div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} dir="auto" />
+      <textarea aria-label="ההודעה" value={text} onChange={(e) => setText(e.target.value)} rows={6} dir="auto" />
       {entryId && <label className="small" style={{ display: "flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={remove} onChange={(e) => setRemove(e.target.checked)} style={{ width: "auto" }} />להוריד גם את הכרטיס מהספרייה</label>}
-      {st && st !== "busy" && <div className="err">{st}</div>}
-      <button className="btn primary" disabled={st === "busy" || !text.trim()} onClick={send}>{st === "busy" ? <span className="spin" /> : <><Ico n="send" />לשלוח</>}</button>
+      {st && st !== "busy" && <div className="err" role="alert">{st}</div>}
+      <button className="btn primary" disabled={st === "busy" || !text.trim()} onClick={send}>{st === "busy" ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="send" />לשלוח</>}</button>
     </div>
   );
 }

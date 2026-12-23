@@ -17,10 +17,10 @@ export default function NewPassword({ pw, setPw, pw2, setPw2, label = "סיסמ�
   );
   return (
     <>
-      <label>{label}</label>
-      <PasswordInput required name={name} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} onBlur={() => setTouched(true)} dir="ltr" />
-      <label>{label} שוב, לאימות</label>
-      <PasswordInput required name={`${name}-again`} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} dir="ltr"
+      <label htmlFor={`np-${name}`}>{label}</label>
+      <PasswordInput id={`np-${name}`} required name={name} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} onBlur={() => setTouched(true)} dir="ltr" />
+      <label htmlFor={`np-${name}-2`}>{label} שוב, לאימות</label>
+      <PasswordInput id={`np-${name}-2`} required name={`${name}-again`} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} dir="ltr"
         aria-invalid={pw2.length > 0 && !c.match} />
       {show && (
         <ul className="pwcheck" aria-live="polite">

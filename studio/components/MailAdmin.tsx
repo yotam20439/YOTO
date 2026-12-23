@@ -28,7 +28,7 @@ export default function MailAdmin() {
         הסכימו לקבל מיילים: <b>{s.optin}</b> · ביקשו הסרה: <b>{s.unsub}</b> · עוד לא נשאלו (יראו את השאלה באתר): <b>{s.unasked}</b><br />
         מייל "הכרטיס הראשון" (יוצא לבד כל ערב למי שהסכים, חיבר Yoto לפני יום ומעלה ועוד לא יצר כרטיס): ממתינים <b>{s.starters}</b> · נשלחו <b>{s.sent_starter}</b>
       </p>
-      <button className="btn ghost small" disabled={!s.ready || !!busy} onClick={() => run("test")}>{busy === "test" ? <span className="spin" /> : <Ico n="send" />}מייל בדיקה אליי</button>
+      <button className="btn ghost small" disabled={!s.ready || !!busy} onClick={() => run("test")}>{busy === "test" ? <span className="spin" role="img" aria-label="טוען" /> : <Ico n="send" />}מייל בדיקה אליי</button>
       {msg && <p className="small" style={{ margin: "8px 0 0" }}>{msg}</p>}
     </div>
   );

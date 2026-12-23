@@ -4,6 +4,8 @@ import { isAdmin } from "@/lib/track";
 import Top from "@/components/Top";
 import CardEditor from "@/components/CardEditor";
 
+export const metadata = { title: "עריכת כרטיס – Myostudio" };
+
 export const dynamic = "force-dynamic";
 
 export default async function EditCard({ params }: { params: Promise<{ id: string }> }) {

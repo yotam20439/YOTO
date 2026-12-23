@@ -8,7 +8,7 @@ export default function Legal({ title, updated, intro, secs, lang }: { title: st
       <p>{intro}</p>
       {secs.map((s, i) => (
         <section key={i} className="panel">
-          <h3>{s.h}</h3>
+          <h2 className="h3">{s.h}</h2>
           {s.p?.map((t, j) => <p key={j}>{t}</p>)}
           {s.li && <ul>{s.li.map(([b, t], j) => <li key={j}><b>{b}</b>{lang === "he" ? " – " : " – "}{t}</li>)}</ul>}
         </section>

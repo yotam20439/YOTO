@@ -41,7 +41,7 @@ export default function FeedStack() {
                 ? { transform: gone ? `translateX(${gone === "r" ? -130 : 130}%) rotate(${gone === "r" ? -14 : 14}deg)` : `translateX(${dx}px) rotate(${dx / 18}deg)`, opacity: gone ? 0 : 1, transition: start.current ? "none" : undefined, zIndex: 5 }
                 : { transform: `translateY(${i * 14}px) scale(${1 - i * 0.05}) rotate(${i % 2 ? 2.5 : -2.5}deg)`, zIndex: 5 - i };
               return (
-                <article key={it.key} className={`fcard ${TONE[it.kind] || "sun"}`} style={st} aria-hidden={!isTop}
+                <article key={it.key} className={`fcard ${TONE[it.kind] || "sun"}`} style={st} aria-hidden={!isTop} inert={!isTop}
                   onPointerDown={isTop ? (e) => { start.current = { x: e.clientX, y: e.clientY, t: Date.now() }; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); } : undefined}
                   onPointerMove={isTop ? (e) => { if (start.current) setDx(e.clientX - start.current.x); } : undefined}
                   onPointerUp={isTop ? (e) => {

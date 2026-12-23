@@ -12,13 +12,13 @@ export const moveNoticeOn = () => !process.env.RAILWAY_ENVIRONMENT;
 export function MoveStrip() {
   if (!moveNoticeOn()) return null;
   return (
-    <div className="movestrip" role="note">
+    <aside className="movestrip" aria-label="כתובת חדשה">
       <a href={NEW_ADDRESS}>
         <Ico n="sparkle" />
         <b>בקרוב עוברים לכתובת חדשה:</b>
         <span className="addr" dir="ltr" translate="no">{SHOWN}</span>
       </a>
-    </div>
+    </aside>
   );
 }
 

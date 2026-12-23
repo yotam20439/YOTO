@@ -116,7 +116,7 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
             <h3 id="blk-t" style={{ justifyContent: "center" }}><Ico n="warn" size={28} />אי אפשר להשתמש בתוכן הזה</h3>
             <p>{blockPop}</p>
             <p className="muted small">אפשר להסיר את הקישור ולנסות עם תוכן אחר.</p>
-            <button className="btn primary" onClick={() => setBlockPop(null)}>הבנתי</button>
+            <button className="btn primary" data-esc onClick={() => setBlockPop(null)}>הבנתי</button>
           </div>
         </div>
       )}
@@ -151,8 +151,8 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
             </>}
             {ytPop === "search" && <>
               <h3><Ico n="search" />חיפוש במקורות אחרים</h3>
-              {altErr && <div className="err">{altErr}</div>}
-              {!alts && !altErr && <p className="muted"><span className="spin" /> מחפשים בפודקאסטים ובספרייה…</p>}
+              {altErr && <div className="err" role="alert">{altErr}</div>}
+              {!alts && !altErr && <p className="muted"><span className="spin" role="img" aria-label="טוען" /> מחפשים בפודקאסטים ובספרייה…</p>}
               {alts && left === 0 && <div className="okbox small"><Ico n="check" />כל הקישורים מיוטיוב הוחלפו במקורות שאפשר להוריד מהם.</div>}
               {alts?.map((r) => (
                 <div key={r.url} className="altgroup">
@@ -176,7 +176,7 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
         </div>
       )}
       <div className="steps">
-        <div className="step now"><div className="b">1</div>קישורים</div>
+        <div className="step now" aria-current="step"><div className="b">1</div>קישורים</div>
         <div className="step"><div className="b">2</div>איסוף</div>
         <div className="step"><div className="b">3</div>אישור</div>
         <div className="step"><div className="b">4</div>העלאה</div>
@@ -186,8 +186,8 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
       <p className="muted">הדביקו קישורים, כל קישור בשורה, או העלו קבצים מהמכשיר. אפשר לערבב.</p>
       {!yoto && <div className="note">לפני שמתחילים צריך לחבר את חשבון ה-Yoto. <a href="/api/yoto/connect?back=/new"><b>חיבור עכשיו</b></a></div>}
       <div className="panel">
-        <label style={{ marginTop: 0 }}><Ico n="link" />קישורים</label>
-        <textarea value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://open.spotify.com/show/...\nhttps://podcasts.apple.com/...\nhttps://www.kan.org.il/content/kids/..."} />
+        <label htmlFor="nw-links" style={{ marginTop: 0 }}><Ico n="link" />קישורים</label>
+        <textarea id="nw-links" value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://open.spotify.com/show/...\nhttps://podcasts.apple.com/...\nhttps://www.kan.org.il/content/kids/..."} />
         <div className="chips">
           <span><Ico n="mic" />פודקאסט: RSS, Spotify או Apple Podcasts</span><span><Ico n="book" />עמוד עם סיפורים להאזנה</span><span><Ico n="note" />קישור לקובץ MP3</span><span><Ico n="mic" />הקלטה שלכם</span>
         </div>
@@ -195,7 +195,8 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
         {sp && <div className="note small"><Ico n="headphones" />שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
 
         <label><Ico n="folder" />קבצים מהמכשיר</label>
-        <div className={`dropzone${over ? " over" : ""}`} onClick={() => pick.current?.click()}
+        <div className={`dropzone${over ? " over" : ""}`} role="button" tabIndex={0} onClick={() => pick.current?.click()}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.current?.click(); } }}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}>
           <b>גררו לכאן קבצי שמע</b>, או לחצו לבחירה מהמחשב או מהטלפון
@@ -214,17 +215,17 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
                 <span className="t">{u.name}</span>
                 <span className="dur">{u.error || (u.pathname ? MB(u.size) : `${Math.round(u.pct)}%`)}</span>
                 {!u.pathname && !u.error && <div className="bar" style={{ width: 90 }}><i style={{ width: `${u.pct}%` }} /></div>}
-                <button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => removeUp(u.key)}><Ico n="x" /></button>
+                <button className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => removeUp(u.key)} aria-label={`להסיר את ${u.name}`}><Ico n="x" /></button>
               </li>
             ))}
           </ul>
         )}
         <p className="muted small"><Ico n="lock" />הקבצים נשמרים באחסון פרטי, ונמחקים מיד אחרי שהם עולים ל-Yoto.</p>
-        {err && <div className="err">{err}</div>}
+        {err && <div className="err" role="alert">{err}</div>}
         {sim.length > 0 && <div ref={simBox}><Similar matches={sim} where="new" /></div>}
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn primary big" onClick={() => go()} disabled={busy || uploading || (!links.trim() && !done.length) || !yoto}>
-            {busy ? <span className="spin" /> : uploading ? "מחכים שההעלאה תסתיים…" : sim.length ? "ליצור כרטיס משלי בכל זאת →" : "מצאו לי את התוכן →"}
+            {busy ? <span className="spin" role="img" aria-label="טוען" /> : uploading ? "מחכים שההעלאה תסתיים…" : sim.length ? "ליצור כרטיס משלי בכל זאת →" : "מצאו לי את התוכן →"}
           </button>
           <a className="btn ghost" href="/home">ביטול</a>
         </div>
@@ -270,7 +271,7 @@ function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) =>
   return (
     <div className="grandma">
       <p className="small" style={{ margin: "10px 0 6px" }}><b>סבא וסבתא רחוקים?</b> שלחו להם קישור, והם יקליטו מהטלפון שלהם, בלי להירשם.</p>
-      <button type="button" className="btn ghost" onClick={invite} disabled={busy}>{busy ? <span className="spin" /> : <><Ico n="send" />{"לבקש מהם להקליט"}</>}</button>
+      <button type="button" className="btn ghost" onClick={invite} disabled={busy}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="send" />{"לבקש מהם להקליט"}</>}</button>
       {msg && <p className="small" style={{ margin: "6px 0 0" }}>{msg}</p>}
       {recs.length > 0 && (
         <div className="recs">
@@ -280,7 +281,7 @@ function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) =>
               <li key={r.id}>
                 <span>{inCard(r) ? <Ico n="check" /> : <Ico n="pause" />}</span>
                 <span className="t"><span translate="no">{r.title}</span>{r.from && <span className="muted small"> · <span translate="no">{r.from}</span></span>}</span>
-                <audio controls preload="none" src={`/api/invites/rec/${r.id}`} style={{ height: 32, maxWidth: 180 }} />
+                <audio controls aria-label="ההקלטה" preload="none" src={`/api/invites/rec/${r.id}`} style={{ height: 32, maxWidth: 180 }} />
                 {!inCard(r) && <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => setUps((u) => [...u, { key: `rec-${r.id}`, name: r.title, size: r.size, pct: 100, pathname: r.pathname }])}><Ico n="plus" /></button>}
                 <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => dismiss(r)} title="מחיקת ההקלטה"><Ico n="trash" /></button>
               </li>

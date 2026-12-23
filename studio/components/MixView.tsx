@@ -70,8 +70,8 @@ export default function MixView() {
       ) : (
         <div className="mixgrid">
           <div className="panel mixsrc">
-            <div className="row between"><h3 style={{ margin: 0 }}><Ico n="chest" />הכרטיסים שלי</h3>
-              <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="חיפוש כרטיס או רצועה" style={{ maxWidth: 210 }} /></div>
+            <div className="row between"><h2 className="h3" style={{ margin: 0 }}><Ico n="chest" />הכרטיסים שלי</h2>
+              <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="חיפוש כרטיס או רצועה" aria-label="חיפוש כרטיס או רצועה" style={{ maxWidth: 210 }} /></div>
             {shown.map((c) => {
               const isOpen = open === c.id || (!!filter.trim() && c.tracks.some((t) => t.title.includes(filter.trim())));
               const inMix = c.tracks.filter((t) => chosen.has(t.id)).length;
@@ -98,8 +98,8 @@ export default function MixView() {
             })}
           </div>
           <div className="panel mixout">
-            <h3 style={{ marginTop: 0 }}><Ico n="headphones" />המיקס</h3>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="שם למיקס, למשל: לפני השינה של נועה" maxLength={80} />
+            <h2 className="h3" style={{ marginTop: 0 }}><Ico n="headphones" />המיקס</h2>
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="שם למיקס" placeholder="שם למיקס, למשל: לפני השינה של נועה" maxLength={80} />
             <p className="muted small" style={{ margin: "8px 0" }}>{picks.length ? `${picks.length} רצועות · ${mins(total)}` : "עוד לא נבחרו רצועות. לוחצים על + ליד רצועה."}{picks.length >= max ? ` · הגעתם למקסימום (${max})` : ""}</p>
             {picks.map((p, i) => (
               <div key={p.id} className="mixrow on">
@@ -110,9 +110,9 @@ export default function MixView() {
                 <button className="icobtn" title="להוציא" onClick={() => remove(p.id)}><Ico n="x" /></button>
               </div>
             ))}
-            {err && <p className="err">{err}</p>}
+            {err && <p className="err" role="alert">{err}</p>}
             <button className="btn primary big" style={{ marginTop: 10, width: "100%" }} disabled={busy || !yoto || picks.length < 2 || !title.trim()} onClick={create}>
-              {busy ? <><span className="spin" />יוצרים את המיקס…</> : <><Ico n="sparkle" />יצירת המיקס ב-Yoto</>}
+              {busy ? <><span className="spin" role="img" aria-label="טוען" />יוצרים את המיקס…</> : <><Ico n="sparkle" />יצירת המיקס ב-Yoto</>}
             </button>
             {picks.length === 1 && <p className="muted small">בוחרים לפחות שתי רצועות.</p>}
           </div>

@@ -13,7 +13,7 @@ export default function ResetLinkButton({ userId, name, email }: { userId: strin
     setLink(d.link);
   }
   const text = `שלום ${name}, זה קישור לבחירת סיסמה חדשה ב-Myostudio (עובד פעם אחת, ל-48 שעות): ${link}`;
-  if (!link) return <><button className="btn ghost" onClick={make}><Ico n="key" />קישור לאיפוס סיסמה</button>{err && <span className="small err">{err}</span>}</>;
+  if (!link) return <><button className="btn ghost" onClick={make}><Ico n="key" />קישור לאיפוס סיסמה</button>{err && <span className="small err" role="alert">{err}</span>}</>;
   return (
     <div className="msgbox" style={{ width: "100%" }}>
       <p className="small" style={{ margin: 0 }}>שלחו את הקישור ל{name}. הוא עובד פעם אחת, ל-48 שעות:</p>

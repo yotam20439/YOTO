@@ -35,11 +35,11 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
     if (same && history.length > 1) history.back(); else location.href = "/home";
   }
-  const item = (href: string, label: string) => <a className={`menuitem${here === href ? " on" : ""}`} href={href} role="menuitem"><IcoText t={label} /></a>;
+  const item = (href: string, label: string) => <a className={`menuitem${here === href ? " on" : ""}`} href={href}><IcoText t={label} /></a>;
   return (
     <div className="top">
       <div className="topstart">
-      {showBack && <button className="backbtn" onClick={goBack} aria-label="חזרה" title="חזרה"><span className="arr">→</span><span className="bt">חזרה</span></button>}
+      {showBack && <button className="backbtn" onClick={goBack} aria-label="חזרה" title="חזרה"><span className="arr" aria-hidden="true">→</span><span className="bt">חזרה</span></button>}
       <a className="logo" href={name ? "/home" : "/"}><span className="dot"><img src="/api/img/icon/radio" alt="" /></span> <span className="wordmark">Myo<b>studio</b></span></a>
       </div>
       {!name && (
@@ -50,16 +50,16 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
           <a className="navlogin" href="/#auth">כניסה</a>
         </nav>
       )}
-      {!name && <button className="langbtn" translate="no" onClick={() => switchLang(other)} aria-label={other === "en" ? "English" : "עברית"}>{other === "en" ? "EN" : "עב"}</button>}
+      {!name && <button className="langbtn" translate="no" onClick={() => switchLang(other)} lang={other} aria-label={other === "en" ? "EN – English" : "עב – עברית"}>{other === "en" ? "EN" : "עב"}</button>}
       {name && (
         <div className="usermenu" ref={box}>
-          <button className="userbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="התפריט שלי">
+          <button className="userbtn" onClick={() => setOpen(!open)} aria-expanded={open} title="התפריט שלי">
             <span className="avwrap"><Avatar seed={seed || name} />{level?.stars ? <span className="avstars"><Stars n={level.stars} size={11} /></span> : null}</span>
             <span className="uname" translate="no">{name}</span>
-            <span className="caret">▾</span>
+            <span className="caret" aria-hidden="true">▾</span>
           </button>
           {open && (
-            <div className="menu" role="menu">
+            <div className="menu">
               <div className="menuhead"><span className="avwrap"><Avatar seed={seed || name} size={44} />{level?.stars ? <span className="avstars big"><Stars n={level.stars} size={15} /></span> : null}</span><b translate="no">{name}</b></div>
               {level && <a className="menulevel" href="/account#level" title={level.next ? `עוד ${level.next.left} ל${level.next.name}` : "הדרגה הגבוהה ביותר"}>
                 <Ico n={level.icon} size={30} /><span><b>{level.name}</b><i className="lvbar"><i style={{ width: `${level.pct}%` }} /></i></span>
@@ -72,14 +72,14 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
               <hr className="menusep" />
               {item("/guide/podcast-to-yoto", "📖 מדריך")}
               {ABOUT && item("/about", "🙋 מי אני")}
-              {support && <a className="menuitem" role="menuitem" href="/support"><Ico n="heart" />תמיכה באתר</a>}
+              {support && <a className="menuitem" href="/support"><Ico n="heart" />תמיכה באתר</a>}
               <hr className="menusep" />
               {item("/account", "👤 החשבון שלי")}
               <NotifyMenuItem />
-              <button className="menuitem" role="menuitem" translate="no" onClick={() => switchLang(other)}><Ico n="globe" />{other === "en" ? "English" : "עברית"}</button>
+              <button className="menuitem" translate="no" onClick={() => switchLang(other)}><Ico n="globe" />{other === "en" ? "English" : "עברית"}</button>
               <hr className="menusep" />
               {admin && item("/admin", "🔒 אדמין")}
-              <button className="menuitem" role="menuitem" onClick={logout}><Ico n="door" />יציאה</button>
+              <button className="menuitem" onClick={logout}><Ico n="door" />יציאה</button>
             </div>
           )}
         </div>

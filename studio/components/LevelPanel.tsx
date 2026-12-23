@@ -8,7 +8,7 @@ export default function LevelPanel({ score, shares, founder }: { score: number; 
   const s = starsOf(shares);
   return (
     <div className="panel" id="level">
-      <h3><Ico n="star" />הדרגה שלי בסטודיו</h3>
+      <h2 className="h3"><Ico n="star" />הדרגה שלי בסטודיו</h2>
       <div className="lvhero">
         <span className="lvbig"><Ico n={l.icon} size={84} /></span>
         <div>

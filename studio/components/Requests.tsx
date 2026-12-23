@@ -52,12 +52,12 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
       </button>
       {open && <>
         <form className="reqform" onSubmit={add}>
-          <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="חסר לי כרטיס של… למשל: שירים של נעמי שמר" maxLength={140} />
-          <button className="btn primary" disabled={busy || text.trim().length < 3}>{busy ? <span className="spin" /> : "לבקש"}</button>
+          <input type="text" aria-label="איזה כרטיס חסר לכם?" value={text} onChange={(e) => setText(e.target.value)} placeholder="חסר לי כרטיס של… למשל: שירים של נעמי שמר" maxLength={140} />
+          <button className="btn primary" disabled={busy || text.trim().length < 3}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : "לבקש"}</button>
         </form>
         <p className="muted small" style={{ margin: "4px 0 10px" }}>מישהו שיש לו את התוכן יוצר כרטיס, משתף אותו בספרייה ומסמן כאן "יש לי". כל מי שביקש יקבל התראה.</p>
-        {err && <div className="err small">{err}</div>}
-        {list === null ? <span className="spin" /> : !list.length ? <p className="muted small">עוד אין בקשות. תהיו הראשונים!</p> : (
+        {err && <div className="err small" role="alert">{err}</div>}
+        {list === null ? <span className="spin" role="img" aria-label="טוען" /> : !list.length ? <p className="muted small">עוד אין בקשות. תהיו הראשונים!</p> : (
           <ul className="reqlist">
             {list.map((r) => (
               <li key={r.id} className={r.done ? "done" : ""}>
@@ -71,7 +71,7 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
                 </div>
                 {picking === r.id && (
                   <div className="pickrow">
-                    <select value={pick} onChange={(e) => setPick(e.target.value)}>
+                    <select aria-label="כרטיס מהספרייה" value={pick} onChange={(e) => setPick(e.target.value)}>
                       <option value="">בחרו את הכרטיס מהספרייה…</option>
                       {shelf.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
                     </select>

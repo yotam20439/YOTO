@@ -35,5 +35,5 @@ export default function CookieConsent() {
 
 /** Footer link that reopens the choice. */
 export function CookieSettingsLink() {
-  return <a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event("ys-cookies")); }}>הגדרות עוגיות</a>;
+  return <a href="#" role="button" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event("ys-cookies")); }}>הגדרות עוגיות</a>;
 }

@@ -24,7 +24,7 @@ export default function PersonalSoon({ show, onSettled }: { show: boolean; onSet
         <p style={{ margin: "0 0 12px" }}><b>בקרוב נשלח אותו למשתמשים נבחרים</b>, כתודה למי שתורם לקהילה: משתף כרטיסים בספרייה ועוזר למשפחות אחרות למצוא תוכן טוב.</p>
         <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <a className="btn primary" href="/home#mycards" onClick={seen}><Ico n="globe" />לשתף כרטיס בספרייה</a>
-          <button className="btn ghost" onClick={seen}>הבנתי</button>
+          <button className="btn ghost" data-esc onClick={seen}>הבנתי</button>
         </div>
       </div>
     </div>

@@ -4,6 +4,8 @@ import { isConnected } from "@/lib/yoto";
 import Top from "@/components/Top";
 import NewView from "@/components/NewView";
 
+export const metadata = { title: "כרטיס חדש – Myostudio" };
+
 export const dynamic = "force-dynamic";
 
 export default async function NewPage() {

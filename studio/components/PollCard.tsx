@@ -37,11 +37,11 @@ export default function PollCard() {
         </div>
       ) : (
         <>
-          <h3>{p.question}</h3>
+          <h2 className="h3">{p.question}</h2>
           <div className="pollopts">
             {p.options.map((o) => (
               <button key={o.id} className={`pollopt${p.mine === o.id ? " on" : ""}`} onClick={() => pick(o.id)} disabled={!!busy}>
-                {busy === o.id ? <span className="spin" /> : <Ico n={o.icon} size={30} />}<span>{o.label}</span>
+                {busy === o.id ? <span className="spin" role="img" aria-label="טוען" /> : <Ico n={o.icon} size={30} />}<span>{o.label}</span>
               </button>
             ))}
           </div>

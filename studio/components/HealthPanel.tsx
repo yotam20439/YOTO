@@ -32,8 +32,8 @@ export default function HealthPanel() {
       {last?.checked_at && <p className="small" style={{ margin: "0 0 6px" }}><Ico n={last.check_ok ? "check" : "x"} />{`בדיקת שחזור (${when(last.checked_at)}): ${last.check_note || ""}`}</p>}
       <p className="muted small" style={{ margin: "0 0 8px" }}>בנוסף, ב-Neon אפשר להחזיר את המסד לכל רגע ב-6 השעות האחרונות. הגיבוי שלנו מכסה את מה שמעבר לזה.</p>
       <div className="backupbox">
-        <button className="btn ghost" disabled={!!busy} onClick={() => act("backup")}>{busy === "backup" ? <span className="spin" /> : <><Ico n="save" />{"גיבוי עכשיו"}</>}</button>
-        <button className="btn ghost" disabled={!!busy || !last} onClick={() => act("check")}>{busy === "check" ? <span className="spin" /> : <><Ico n="search" />{"בדיקת שחזור"}</>}</button>
+        <button className="btn ghost" disabled={!!busy} onClick={() => act("backup")}>{busy === "backup" ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="save" />{"גיבוי עכשיו"}</>}</button>
+        <button className="btn ghost" disabled={!!busy || !last} onClick={() => act("check")}>{busy === "check" ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="search" />{"בדיקת שחזור"}</>}</button>
         <a className="btn ghost" href="/admin/studio"><Ico n="mic" />הפקות מקור</a>
       </div>
       {msg && <p className="small" style={{ margin: "8px 0 0" }}>{msg}</p>}

@@ -3,6 +3,8 @@ import { currentUser } from "@/lib/auth";
 import Top from "@/components/Top";
 import JobView from "@/components/JobView";
 
+export const metadata = { title: "יצירת כרטיס – Myostudio" };
+
 export const dynamic = "force-dynamic";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {

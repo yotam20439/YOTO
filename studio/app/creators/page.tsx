@@ -25,7 +25,7 @@ export default async function Creators() {
         </div>
         <CreatorsTool en={en} />
         <div className="panel small">
-          <h3><Ico n="bulb" />{en ? "How it works" : "איך זה עובד"}</h3>
+          <h2 className="h3"><Ico n="bulb" />{en ? "How it works" : "איך זה עובד"}</h2>
           <ol style={{ margin: 0, paddingInlineStart: 20, lineHeight: 1.7 }}>
             <li>{en ? "Paste a public link to your podcast (Spotify, Apple Podcasts, RSS) or your page." : "מדביקים קישור ציבורי לפודקאסט (ספוטיפיי, אפל פודקאסטים, RSS) או לעמוד התוכן."}</li>
             <li>{en ? "Share the link, the ready post or the button with your audience." : "משתפים עם הקהל את הקישור, את הפוסט המוכן או את הכפתור."}</li>

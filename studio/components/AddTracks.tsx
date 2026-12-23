@@ -65,26 +65,26 @@ export default function AddTracks({ cardId, onAdded }: { cardId: string; onAdded
     <div className="addtracks">
       <h3 style={{ marginTop: 0 }}><Ico n="plus" />להוסיף רצועות</h3>
       <p className="muted small">הרצועות החדשות יצטרפו בסוף הכרטיס, והכרטיס יתעדכן בנגן. אפשר לשנות את הסדר אחר כך.</p>
-      <label><Ico n="link" />קישורים</label>
-      <textarea value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://podcasts.apple.com/...\nhttps://.../song.mp3"} rows={2} />
-      <button className="btn ghost" disabled={!links.trim() || busy === "read"} onClick={read}>{busy === "read" ? <><span className="spin" /> קוראים את הקישורים…</> : <><Ico n="search" />למצוא רצועות</>}</button>
+      <label htmlFor="at-links"><Ico n="link" />קישורים</label>
+      <textarea id="at-links" value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://podcasts.apple.com/...\nhttps://.../song.mp3"} rows={2} />
+      <button className="btn ghost" disabled={!links.trim() || busy === "read"} onClick={read}>{busy === "read" ? <><span className="spin" role="img" aria-label="טוען" /> קוראים את הקישורים…</> : <><Ico n="search" />למצוא רצועות</>}</button>
       {notes.map((n, i) => <p key={i} className="note small">{n}</p>)}
       {found && (found.length ? <>
         <div className="row between" style={{ marginTop: 10 }}><b className="small">{`נמצאו ${found.length} רצועות. סמנו מה להוסיף:`}</b>
           <span className="small"><button className="linkbtn" onClick={() => setPick(new Set(found.slice(0, room).map((_, i) => i)))}>הכול</button> · <button className="linkbtn" onClick={() => setPick(new Set())}>כלום</button></span></div>
         <ul className="tracks pickable">{found.map((t, i) => (
-          <li key={i} onClick={() => toggle(i)} className={pick.has(i) ? "on" : ""}><input type="checkbox" checked={pick.has(i)} readOnly style={{ width: "auto" }} /><span className="t" dir="auto">{t.title}</span><span className="dur">{fmt(t.duration)}</span></li>
+          <li key={i} onClick={() => toggle(i)} className={pick.has(i) ? "on" : ""}><input type="checkbox" aria-label={t.title} checked={pick.has(i)} readOnly style={{ width: "auto" }} /><span className="t" dir="auto">{t.title}</span><span className="dur">{fmt(t.duration)}</span></li>
         ))}</ul>
       </> : <p className="small muted">לא נמצאו רצועות חדשות בקישורים האלה (או שהן כבר בכרטיס).</p>)}
       <label><Ico n="folder" />או קבצים מהמכשיר</label>
       <button className="btn ghost" onClick={() => fileRef.current?.click()}><Ico n="folder" />לבחור קבצים</button>
       <input ref={fileRef} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
       {ups.length > 0 && <ul className="tracks">{ups.map((u) => <li key={u.key}><span className="t" dir="auto">{u.name}</span><span className="dur">{u.error || (u.pathname ? "✓" : `${Math.round(u.pct)}%`)}</span></li>)}</ul>}
-      {count > room && <p className="err">{`בכרטיס נשאר מקום ל-${room} רצועות. הורידו כמה מהסימון.`}</p>}
-      {err && <div className="err">{err}</div>}
+      {count > room && <p className="err" role="alert">{`בכרטיס נשאר מקום ל-${room} רצועות. הורידו כמה מהסימון.`}</p>}
+      {err && <div className="err" role="alert">{err}</div>}
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn primary" disabled={!count || count > room || uploading || busy === "add"} onClick={add}>
-          {busy === "add" ? <span className="spin" /> : uploading ? "מחכים שההעלאה תסתיים…" : count ? `להוסיף ${count} ${count === 1 ? "רצועה" : "רצועות"} לכרטיס` : "להוסיף לכרטיס"}
+          {busy === "add" ? <span className="spin" role="img" aria-label="טוען" /> : uploading ? "מחכים שההעלאה תסתיים…" : count ? `להוסיף ${count} ${count === 1 ? "רצועה" : "רצועות"} לכרטיס` : "להוסיף לכרטיס"}
         </button>
         <button className="btn ghost" onClick={() => setOpen(false)}>ביטול</button>
       </div>

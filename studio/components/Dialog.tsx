@@ -71,17 +71,17 @@ export default function Dialogs() {
       <div className={`modalbox dlgbox${(cur.kind === "ask" || cur.kind === "choice") && cur.danger ? " danger" : ""}`}>
         <p id="dlg-t" className="dlgtext">{cur.text}</p>
         {cur.kind === "choice" && (
-          <div className="dlgopts" role="radiogroup">
+          <div className="dlgopts" role="radiogroup" aria-labelledby="dlg-t">
             {cur.options.map((op) => (
               <label key={op.id} className={`dlgopt${pick === op.id ? " on" : ""}`}>
                 <input type="radio" name="dlgpick" checked={pick === op.id} onChange={() => { setPick(op.id); if (op.id === cur.other) setTimeout(() => inRef.current?.focus(), 0); }} />
                 <span>{op.label}</span>
               </label>
             ))}
-            {pick === cur.other && <textarea ref={inRef} rows={2} value={val} onChange={(e) => setVal(e.target.value)} dir="auto" placeholder="מה לכתוב למי ששיתף (זה מה שיקבל)" maxLength={200} />}
+            {pick === cur.other && <textarea aria-label="מה לכתוב למי ששיתף" ref={inRef} rows={2} value={val} onChange={(e) => setVal(e.target.value)} dir="auto" placeholder="מה לכתוב למי ששיתף (זה מה שיקבל)" maxLength={200} />}
           </div>
         )}
-        {cur.kind === "text" && <textarea ref={inRef} rows={3} value={val} onChange={(e) => setVal(e.target.value)} dir="auto"
+        {cur.kind === "text" && <textarea aria-labelledby="dlg-t" ref={inRef} rows={3} value={val} onChange={(e) => setVal(e.target.value)} dir="auto"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); close(true); } }} />}
         <div className="row dlgbtns">
           <button ref={okRef} className={`btn ${(cur.kind === "ask" || cur.kind === "choice") && cur.danger ? "danger" : "primary"}`} onClick={() => close(true)}>

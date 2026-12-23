@@ -77,7 +77,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   }
   const playBtn = (e: Entry) => e.preview && !off(e) ? (
     <button className={`share play${playing?.id === e.id ? " on" : ""}`} onClick={() => preview(e)} title="האזנה לחצי דקה מהרצועה הראשונה">
-      {playing?.id === e.id ? (playing.loading ? <span className="spin" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
+      {playing?.id === e.id ? (playing.loading ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="pause" />{`${playing.left}`}</>) : <><Ico n="play" />{"האזנה"}</>}
     </button>) : null;
   async function report(e: Entry) {
     const reason = await askText(`מה הבעיה בכרטיס "${e.title}"?\nלמשל: לא מתאים לילדים, זכויות יוצרים, לא עובד`);
@@ -215,7 +215,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
             <ul className="tracks pick">
               {picker.e.tracks.map((t, i) => (
                 <li key={i} onClick={() => setPicker({ ...picker, on: picker.on.map((v, k) => (k === i ? !v : v)) })} className={picker.on[i] ? "" : "off"}>
-                  <input type="checkbox" checked={picker.on[i]} readOnly />
+                  <input type="checkbox" aria-label={t.title} checked={picker.on[i]} readOnly />
                   {t.icon && <img src={`/api/img/icon/${encodeURIComponent(t.icon)}`} alt="" />}
                   <span className="t">{t.title}</span>
                   {t.duration > 0 && <span className="dur">{Math.round(t.duration / 60)} דק׳</span>}
@@ -235,26 +235,26 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
         <p className="muted">כרטיסים שאנשים כבר הכינו ושעבדו להם. לוחצים על "להוסיף ל-Yoto שלי", והכרטיס נבנה בחשבון שלכם עם אותם אייקונים ואותה כריכה.</p>
       </div>
       <div className="panel" style={{ padding: 14 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, סיפורים…" />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, סיפורים…" aria-label="חיפוש בספרייה" />
         <div className="sorts" role="group" aria-label="מיון">
           {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
-            <button key={k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}><IcoText t={l} /></button>
+            <button key={k} aria-pressed={sort === k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}><IcoText t={l} /></button>
           ))}
           <button className="chipbtn lucky" onClick={feelingLucky} disabled={!luckyPool().length} title="כרטיס אחד בהפתעה"><Ico n="dice" />בא לי הפתעה</button>
         </div>
         <div className="ages" role="group" aria-label="גיל">
           <span className="small muted"><Ico n="baby" />לאיזה גיל?</span>
-          <button className={`chipbtn small${!kid ? " on" : ""}`} onClick={() => chooseAge(null)}>כל הגילים</button>
-          {AGES.map((a) => <button key={a.id} className={`chipbtn small${kid === a.id ? " on" : ""}`} onClick={() => chooseAge(a.id)} title={a.label}>{a.short}</button>)}
+          <button aria-pressed={!kid} className={`chipbtn small${!kid ? " on" : ""}`} onClick={() => chooseAge(null)}>כל הגילים</button>
+          {AGES.map((a) => <button key={a.id} aria-pressed={kid === a.id} className={`chipbtn small${kid === a.id ? " on" : ""}`} onClick={() => chooseAge(a.id)} title={a.label}>{a.short}</button>)}
         </div>
         <div className="ages topics" role="group" aria-label="נושא">
           <span className="small muted"><Ico n="tag" />נושא:</span>
-          <button className={`chipbtn small${!topic ? " on" : ""}`} onClick={() => setTopic(null)}>הכל</button>
-          {TAGS.map((t) => <button key={t.id} className={`chipbtn small${topic === t.id ? " on" : ""}`} onClick={() => setTopic(topic === t.id ? null : t.id)}><IcoText t={t.label} /></button>)}
+          <button aria-pressed={!topic} className={`chipbtn small${!topic ? " on" : ""}`} onClick={() => setTopic(null)}>הכל</button>
+          {TAGS.map((t) => <button key={t.id} aria-pressed={topic === t.id} className={`chipbtn small${topic === t.id ? " on" : ""}`} onClick={() => setTopic(topic === t.id ? null : t.id)}><IcoText t={t.label} /></button>)}
         </div>
       </div>
       {loggedIn && <Requests entries={list || []} admin={admin} />}
-      {err && <div className="err">{err}</div>}
+      {err && <div className="err" role="alert">{err}</div>}
       {admin && <p className="small" style={{ textAlign: "center", margin: "6px 0" }}><label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={abroad} onChange={(e) => { setAbroad(e.target.checked); load(text, e.target.checked); }} /><Ico n="globe" />{"לראות כמו גולש מחו\"ל (בלי הכרטיסים בעברית)"}</label></p>}
       {admin && <div className="admintools"><AdminImport onDone={() => load()} /><AdminAdd onDone={() => load()} />
         {(list || []).some((e) => e.hidden && !e.canShow && !e.pending) && <button className="btn ghost" onClick={async () => {
@@ -304,7 +304,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     {loggedIn && !e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס"><Ico n="flag" /></button>}
                     {!off(e) && <WhatsAppShare id={e.id} title={e.title} small copy={false} />}{!off(e) && <button className="share" onClick={() => share(e)} title="שיתוף בכל מקום">{copied === e.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <Ico n="share" />}</button>}
                   </div>
-                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || off(e)}>{busy === e.id ? <span className="spin" /> : <><Ico n="plus" />{loggedIn ? "להוסיף ל-Yoto שלי" : "אני רוצה את הכרטיס הזה"}</>}</button>
+                  <button className="btn primary" style={{ width: "100%" }} onClick={() => add(e)} disabled={busy === e.id || off(e)}>{busy === e.id ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="plus" />{loggedIn ? "להוסיף ל-Yoto שלי" : "אני רוצה את הכרטיס הזה"}</>}</button>
                   {(e.mine || admin) && (
                     <details className="cardtools" open={off(e) || (admin && e.pending) || undefined}>
                       <summary><Ico n="gear" />ניהול{admin && e.reports ? ` · 🚩 ${e.reports}` : ""}</summary>
@@ -370,7 +370,7 @@ function AdminImport({ onDone }: { onDone: () => void }) {
       <label>קישורי המקור</label>
       <textarea value={links} onChange={(e) => setLinks(e.target.value)} style={{ minHeight: 140, direction: "ltr", fontSize: 12 }} />
       {msg && <div className={msg.startsWith("✅") ? "okbox" : "err"}>{msg}</div>}
-      <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={go} disabled={busy}>{busy ? <><span className="spin" /> קורא מ-Yoto… (עד כמה דקות)</> : <><Ico n="download" />{"לייבא"}</>}</button><button className="btn ghost" onClick={() => setOpen(false)}>סגירה</button></div>
+      <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={go} disabled={busy}>{busy ? <><span className="spin" role="img" aria-label="טוען" /> קורא מ-Yoto… (עד כמה דקות)</> : <><Ico n="download" />{"לייבא"}</>}</button><button className="btn ghost" onClick={() => setOpen(false)}>סגירה</button></div>
     </div>
   );
 }
@@ -413,7 +413,7 @@ function AdminAdd({ onDone }: { onDone: () => void }) {
       <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>
         <option value="">אוטומטי</option>{["night", "stories", "morning", "sky", "meadow", "sea", "space", "candy", "confetti", "forest", "rainbow", "sunset"].map((t) => <option key={t} value={t}>{t}</option>)}
       </select>
-      {msg && <div className="err">{msg}</div>}
+      {msg && <div className="err" role="alert">{msg}</div>}
       <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={save}>הוספה לספרייה</button><button className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
     </div>
   );

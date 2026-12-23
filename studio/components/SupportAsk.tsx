@@ -24,7 +24,7 @@ export default function SupportAsk({ show }: { show: boolean }) {
         <p style={{ margin: "6px 0 12px" }}>איזה כיף שהאתר עוזר לכם. Myostudio חינמי ונשאר חינמי, אבל יש לו עלויות של שרתים, אחסון והקראה. אם בא לכם לעזור לו להמשיך ולגדול, אפשר להעביר כל סכום ב-Bit. <b>לגמרי בהתנדבות.</b></p>
         <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <SupportButton label="לתמוך ב-Bit" from="ask" onDone={seen} />
-          <button className="btn ghost" onClick={seen}>לא עכשיו</button>
+          <button className="btn ghost" data-esc onClick={seen}>לא עכשיו</button>
         </div>
         <p className="muted small" style={{ margin: "10px 0 0" }}>לא נשאל שוב. אפשר תמיד למצוא את זה בתפריט, תחת "תמיכה באתר".</p>
       </div>

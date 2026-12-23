@@ -41,7 +41,7 @@ export default function FamilyPanel() {
   const text = `הצטרפו לחשבון המשפחתי שלנו ב-Myostudio, וכל כרטיס שתיצרו יעלה ישר לנגן ה-Yoto שלנו: ${link}`;
   return (
     <div className="panel" id="family" ref={box}>
-      <h3><Ico n="grandma" />חשבון משפחתי</h3>
+      <h2 className="h3"><Ico n="grandma" />חשבון משפחתי</h2>
       {!f && <>
         <p className="muted small">כמו באפליקציה של Yoto: מזמינים בני משפחה (בן/בת זוג, סבא וסבתא), והם יוצרים כאן כרטיסים שעולים ישר לנגן ה-Yoto שלכם, בלי לחבר Yoto בעצמם. כולם רואים את הכרטיסים של המשפחה.</p>
         {d.yoto ? <button className="btn primary" onClick={() => act({ action: "invite" })}><Ico n="plus" />להזמין בן/בת משפחה</button>
@@ -62,14 +62,14 @@ export default function FamilyPanel() {
       {link && (
         <div className="msgbox">
           <p className="small" style={{ margin: 0 }}>שלחו את הקישור למי שרוצים להזמין. הוא עובד פעם אחת, ל-14 יום:</p>
-          <input type="text" readOnly dir="ltr" value={link} onFocus={(e) => e.target.select()} />
+          <input type="text" aria-label="קישור הזמנה" readOnly dir="ltr" value={link} onFocus={(e) => e.target.select()} />
           <div className="row" style={{ gap: 8 }}>
             <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Ico n="whatsapp" />לשלוח בוואטסאפ</a>
             <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(link).then(() => setMsg("הקישור הועתק"))}><Ico n="link" />להעתיק</button>
           </div>
         </div>
       )}
-      {msg && <p className="small">{msg}</p>}
+      {msg && <p className="small" role="status">{msg}</p>}
       {f && <p className="small" style={{ marginTop: 14 }}>
         <button className="linkbtn small" onClick={() => act({ action: "leave" }, f.me === "owner" ? "לסגור את החשבון המשפחתי? כל אחד יחזור לחשבון שלו, וכדי ליצור כרטיסים יצטרך לחבר Yoto בעצמו." : "לצאת מהחשבון המשפחתי? כדי ליצור כרטיסים תצטרכו לחבר Yoto משלכם.")}>
           {f.me === "owner" ? "לסגור את החשבון המשפחתי" : "לצאת מהחשבון המשפחתי"}

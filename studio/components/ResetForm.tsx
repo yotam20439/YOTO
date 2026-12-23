@@ -20,8 +20,8 @@ export default function ResetForm({ name, email }: { name: string; email: string
       <p>{`היי ${name}, נכנסת דרך Yoto. בוחרים סיסמה חדשה למשתמש ${email}:`}</p>
       <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
       <NewPassword pw={pw} setPw={setPw} pw2={pw2} setPw2={setPw2} label="סיסמה חדשה" />
-      {err && <div className="err">{err}</div>}
-      <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy || !pwChecks(pw, pw2).ok}>{busy ? <span className="spin" /> : "שמירה והתחברות"}</button>
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn primary big" style={{ width: "100%", marginTop: 16 }} disabled={busy || !pwChecks(pw, pw2).ok}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : "שמירה והתחברות"}</button>
     </form>
   );
 }

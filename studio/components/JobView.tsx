@@ -183,8 +183,8 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
           <div className={`panel dropcard${over?.g === g.key ? " over" : ""}`} key={g.key} {...dropProps(g.key, g.ids.length)}>
             <div className="row between">
               <div style={{ flex: 1, minWidth: 220 }}>
-                <label style={{ marginTop: 0 }}>שם הכרטיס {groups.length > 1 ? gi + 1 : ""}</label>
-                <input type="text" value={g.title ?? defTitle(gi)} onChange={(e) => setTitle(g.key, e.target.value)} />
+                <label htmlFor={`jb-${g.key}`} style={{ marginTop: 0 }}>שם הכרטיס {groups.length > 1 ? gi + 1 : ""}</label>
+                <input id={`jb-${g.key}`} type="text" value={g.title ?? defTitle(gi)} onChange={(e) => setTitle(g.key, e.target.value)} />
               </div>
               <span className={`pill${tooBig(g) ? " bad" : ""}`}>{g.ids.length} רצועות · {fmt(secs)}{tooBig(g) ? " · יותר מדי!" : ""}</span>
             </div>
@@ -199,16 +199,22 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
                 return (
                   <li key={id} className={`${drag === id ? "dragging" : ""}${over?.g === g.key && over.i === i && drag !== id ? " dropline" : ""}`}
                     {...dropProps(g.key, i)}>
-                    <span className="handle" draggable title="גררו כדי להזיז" onDragStart={(e) => { setDrag(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => { setDrag(null); setOver(null); }}>⠿</span>
+                    <span className="handle" role="button" tabIndex={0} aria-label={`הזזת הרצועה ${r.title}: חץ למעלה או למטה`} onKeyDown={(e) => {
+                const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0, el = e.currentTarget;
+                if (!d) return;
+                e.preventDefault();
+                if (d < 0 && i > 0) move(id, g.key, i - 1); if (d > 0 && i < g.ids.length - 1) move(id, g.key, i + 2);
+                setTimeout(() => el.focus(), 0);
+              }} draggable title="גררו כדי להזיז" onDragStart={(e) => { setDrag(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => { setDrag(null); setOver(null); }}>⠿</span>
                     <span className="num">{i + 1}</span>
                     <button className={`icobtn${picked[id] ? " mine" : ""}`} title="לבחור אייקון אחר" onClick={() => setPicker(id)}>
-                      {iconOf(id) ? <img src={`/api/img/icon/${encodeURIComponent(iconOf(id)!)}`} alt="" /> : <span className="spin" />}
+                      {iconOf(id) ? <img src={`/api/img/icon/${encodeURIComponent(iconOf(id)!)}`} alt="" /> : <span className="spin" role="img" aria-label="טוען" />}
                     </button>
-                    <input type="text" value={r.title} onChange={(e) => rename(id, e.target.value)} />
+                    <input type="text" aria-label={`שם רצועה ${i + 1}`} value={r.title} onChange={(e) => rename(id, e.target.value)} />
                     <span className="dur">{r.duration ? fmt(r.duration) : "~" + fmt(est(r))}</span>
                     {r.kind === "youtube" && <span className="pill"><Ico n="play" /></span>}
                     <label className="mover" title="העברה לכרטיס אחר"><Ico n="swap" />
-                      <select value="" onChange={(e) => { const t = e.target.value; if (t) move(id, t === "new" ? "new" : Number(t)); }}>
+                      <select aria-label="העברה לכרטיס אחר" value="" onChange={(e) => { const t = e.target.value; if (t) move(id, t === "new" ? "new" : Number(t)); }}>
                         <option value="">להעביר אל…</option>
                         {groups.map((o, oi) => o.key !== g.key && <option key={o.key} value={o.key}>כרטיס {oi + 1}: {(o.title ?? defTitle(oi)).slice(0, 30)}</option>)}
                         <option value="new">+ כרטיס חדש</option>
@@ -235,8 +241,8 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
         </details>
       )}
       {skipped.length > 0 && <p className="muted small">דילגנו על {skipped.length} רצועות ארוכות משעה. Yoto לא מקבל רצועה אחת ארוכה מזה.</p>}
-      {bad && <div className="err">יש כרטיס עם יותר מ-100 רצועות או יותר מ-5 שעות. העבירו חלק מהרצועות לכרטיס אחר או לכרטיס חדש.</div>}
-      {err && <div className="err">{err}</div>}
+      {bad && <div className="err" role="alert">יש כרטיס עם יותר מ-100 רצועות או יותר מ-5 שעות. העבירו חלק מהרצועות לכרטיס אחר או לכרטיס חדש.</div>}
+      {err && <div className="err" role="alert">{err}</div>}
       {!fromLib && (
         <label className="sharecheck">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
@@ -246,7 +252,7 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
         </label>
       )}
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn primary big" onClick={approve} disabled={busy || !groups.length || bad}>{busy ? <span className="spin" /> : `מאשרים, ליצור ${groups.length === 1 ? "את הכרטיס" : `${groups.length} כרטיסים`} ✓`}</button>
+        <button className="btn primary big" onClick={approve} disabled={busy || !groups.length || bad}>{busy ? <span className="spin" role="img" aria-label="טוען" /> : `מאשרים, ליצור ${groups.length === 1 ? "את הכרטיס" : `${groups.length} כרטיסים`} ✓`}</button>
         <button className="btn ghost" onClick={async () => { await fetch(`/api/jobs/${v.job.id}`, { method: "DELETE" }); location.href = "/home"; }}>ביטול</button>
       </div>
       {picker && byId[picker] && (
@@ -333,7 +339,7 @@ export default function JobView({ id }: { id: string }) {
       {reason && <p className="helpbar"><button className="linkbtn" onClick={() => setHelpOpen(true)}><Ico n="chat" />משהו לא עבד? כתבו לי</button></p>}
       <Steps at={at} />
       {st === "needs_yoto" && (
-        <div className="err">החיבור ל-Yoto פג. <a href={`/api/yoto/connect?back=/jobs/${id}`}><b>לחצו כאן כדי להתחבר מחדש</b></a>, וההעלאה תמשיך מאיפה שעצרה.</div>
+        <div className="err" role="alert">החיבור ל-Yoto פג. <a href={`/api/yoto/connect?back=/jobs/${id}`}><b>לחצו כאן כדי להתחבר מחדש</b></a>, וההעלאה תמשיך מאיפה שעצרה.</div>
       )}
       {st === "resolving" && (
         <>
@@ -345,7 +351,7 @@ export default function JobView({ id }: { id: string }) {
                 <li key={s.id}>
                   <span className="t" dir="ltr" style={{ textAlign: "left" }}>{s.label || s.url}</span>
                   {s.status === "ready" && <span className="pill ok">נמצאו {v.items.filter((i) => i.source_id === s.id).length} רצועות</span>}
-                  {["pending", "resolving", "listing"].includes(s.status) && <span className="pill run"><span className="spin" /> בודק…</span>}
+                  {["pending", "resolving", "listing"].includes(s.status) && <span className="pill run"><span className="spin" role="img" aria-label="טוען" /> בודק…</span>}
                   {s.status === "needs_helper" && <span className="pill wait">ממתין לעוזר ▶️</span>}
                   {s.status === "error" && <span className="pill bad" title={s.error}>לא נמצא</span>}
                 </li>
@@ -385,7 +391,7 @@ export default function JobView({ id }: { id: string }) {
           {ytOpen > 0 && st !== "done" && <Helper online={helperOnline} needed={`${ytOpen} רצועות מיוטיוב מחכות להורדה.`} />}
           {done.length > 0 && (
             <div className="panel">
-              <h3>{done.length === 1 ? "הכרטיס שלכם" : "הכרטיסים שלכם"}</h3>
+              <h2 className="h3">{done.length === 1 ? "הכרטיס שלכם" : "הכרטיסים שלכם"}</h2>
               <p className="muted small">לחצו על הכרטיס כדי להפוך אותו ולראות את הרשימה.</p>
               <div className="gallery" style={{ marginTop: 10 }}>{done.map((c) => <FlipCard key={c.id} card={c} />)}</div>
               <div className="okbox small" style={{ marginTop: 16 }}>
@@ -400,7 +406,7 @@ export default function JobView({ id }: { id: string }) {
             return (
               <div className="panel" key={c.id}>
                 <div className="row between"><h3>{c.title}</h3>
-                  <span className={`pill ${c.status === "done" ? "ok" : c.status === "error" ? "bad" : "run"}`}>{c.status === "building" ? <><span className="spin" /> מצייר ויוצר…</> : c.status === "done" ? "נוצר ✓" : c.status === "error" ? "נכשל" : `${its.filter((i) => i.status === "ready").length}/${its.length}`}</span>
+                  <span className={`pill ${c.status === "done" ? "ok" : c.status === "error" ? "bad" : "run"}`}>{c.status === "building" ? <><span className="spin" role="img" aria-label="טוען" /> מצייר ויוצר…</> : c.status === "done" ? "נוצר ✓" : c.status === "error" ? "נכשל" : `${its.filter((i) => i.status === "ready").length}/${its.length}`}</span>
                 </div>
                 <ul className="tracks">
                   {its.map((i, n) => {
@@ -408,7 +414,7 @@ export default function JobView({ id }: { id: string }) {
                     return (
                       <li key={i.id}>
                         <span className="num">{n + 1}</span><span className="t">{i.title}</span>
-                        <span className={`pill ${cls}`} title={i.error || ""}>{cls === "run" && <span className="spin" />}{t}</span>
+                        <span className={`pill ${cls}`} title={i.error || ""}>{cls === "run" && <span className="spin" role="img" aria-label="טוען" />}{t}</span>
                       </li>
                     );
                   })}

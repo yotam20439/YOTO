@@ -21,7 +21,7 @@ export default function MailAsk({ show }: { show: boolean }) {
         <p style={{ margin: "6px 0 12px" }}>כדי שנוכל לספר לכם על דברים גדולים שקורים באתר, לפני כולם, אפשר לשלוח לכם מייל מדי פעם? <b>רק כשיש משהו ששווה לשמוע</b>, בלי ניוזלטר ובלי עדכונים קבועים. בכל מייל יש הסרה בלחיצה.</p>
         <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <button className="btn primary" onClick={() => answer(true)}><Ico n="check" />כן, אפשר</button>
-          <button className="btn ghost" onClick={() => answer(false)}>לא, תודה</button>
+          <button className="btn ghost" data-esc onClick={() => answer(false)}>לא, תודה</button>
         </div>
         <p className="muted small" style={{ margin: "10px 0 0" }}>אפשר לשנות בכל רגע בהגדרות החשבון.</p>
       </div>

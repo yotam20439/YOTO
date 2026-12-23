@@ -38,7 +38,7 @@ export default function OwnShareAsk({ show, onSettled }: { show: boolean; onSett
           ))}
         </div>
         <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-          <button className="btn ghost" onClick={() => answer("later")}>אולי אחר כך</button>
+          <button className="btn ghost" data-esc onClick={() => answer("later")}>אולי אחר כך</button>
           <button className="btn ghost" onClick={() => answer("no")}>לא, תודה</button>
         </div>
       </div>

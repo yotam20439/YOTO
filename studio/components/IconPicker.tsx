@@ -12,14 +12,14 @@ export default function IconPicker({ title, current, onPick, onClose }: { title:
     return () => clearTimeout(t);
   }, [text]);
   return (
-    <div className="modal" onClick={onClose}>
+    <div className="modal" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="panel picker" onClick={(e) => e.stopPropagation()}>
-        <div className="row between"><h3 style={{ margin: 0 }}>בחירת אייקון</h3><button className="btn ghost" style={{ padding: "4px 12px" }} onClick={onClose}><Ico n="x" /></button></div>
+        <div className="row between"><h3 style={{ margin: 0 }}>בחירת אייקון</h3><button className="btn ghost" style={{ padding: "4px 12px" }} onClick={onClose} data-esc aria-label="סגירה"><Ico n="x" /></button></div>
         <p className="muted small">"{title}"{total ? ` · חיפוש בתוך ${total} אייקונים רשמיים של Yoto` : ""}</p>
-        <input type="text" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="חפשו: ארנב, ירח, rocket…" />
+        <input type="text" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="חפשו: ארנב, ירח, rocket…" aria-label="חיפוש אייקון" />
         <div className="icongrid">
-          {list === null ? <span className="spin" /> : list.length ? list.map((i) => (
-            <button key={i.ref} className={`icobtn big${i.ref === current ? " mine" : ""}`} title={i.title} onClick={() => onPick(i.ref)}>
+          {list === null ? <span className="spin" role="img" aria-label="טוען" /> : list.length ? list.map((i) => (
+            <button key={i.ref} className={`icobtn big${i.ref === current ? " mine" : ""}`} title={i.title} aria-pressed={i.ref === current} onClick={() => onPick(i.ref)}>
               <img src={`/api/img/icon/${encodeURIComponent(i.ref)}`} alt={i.title} loading="lazy" />
             </button>
           )) : <p className="muted small">לא נמצא. נסו מילה אחרת, למשל "חיה", "לילה", "music".</p>}

@@ -15,7 +15,7 @@ export default function FamilyJoin({ token, owner, already }: { token: string; o
     <a className="btn primary big" href="/new">ליצור כרטיס</a>
   </>;
   return <>
-    {st && st !== "…" && <div className="err">{st}</div>}
-    <button className="btn primary big" onClick={join} disabled={st === "…"}>{st === "…" ? <span className="spin" /> : <><Ico n="heart" />להצטרף למשפחה</>}</button>
+    {st && st !== "…" && <div className="err" role="alert">{st}</div>}
+    <button className="btn primary big" onClick={join} disabled={st === "…"}>{st === "…" ? <span className="spin" role="img" aria-label="טוען" /> : <><Ico n="heart" />להצטרף למשפחה</>}</button>
   </>;
 }

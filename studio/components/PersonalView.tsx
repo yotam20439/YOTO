@@ -35,7 +35,7 @@ export default function PersonalView() {
   return (
     <>
       <div className="panel small">
-        <h3 style={{ marginTop: 0 }}><Ico n="bulb" />איך זה עובד</h3>
+        <h2 className="h3" style={{ marginTop: 0 }}><Ico n="bulb" />איך זה עובד</h2>
         <ol style={{ margin: 0, paddingInlineStart: 20, lineHeight: 1.7 }}>
           <li>משפחות שנבחרו מקבלות הזמנה, ומספרות לנו על הילד/ה: שם, גיל, מה הוא/היא אוהב/ת, ולאיזה רגע הסיפור.</li>
           <li>אנחנו כותבים סיפור קצר שהוא/היא הגיבור/ה שלו, ומקריאים אותו בקול.</li>
@@ -50,7 +50,7 @@ export default function PersonalView() {
 
       {!ok && (d.invited ? (
         <div className="panel">
-          <h3 style={{ marginTop: 0 }}><Ico n="gift" />נבחרתם! ספרו לנו על הילד/ה</h3>
+          <h2 className="h3" style={{ marginTop: 0 }}><Ico n="gift" />נבחרתם! ספרו לנו על הילד/ה</h2>
           <p className="small" style={{ marginTop: 0 }}>תודה שאתם חלק מהקהילה של Myostudio. כמה פרטים, ונכתוב סיפור במיוחד בשבילו/ה.</p>
           <label className="small">שם הילד/ה (כמו שקוראים לו/ה בבית)<input type="text" value={f.child_name} onChange={set("child_name")} maxLength={40} placeholder="למשל: נועה" /></label>
           <label className="small">גיל
@@ -62,12 +62,12 @@ export default function PersonalView() {
           </label>
           <label className="small">עוד משהו שכדאי שנדע? (לא חובה)<textarea value={f.details} onChange={set("details")} maxLength={600} rows={3} placeholder="למשל: עוברים לגן חדש בספטמבר ויש קצת חששות" /></label>
           <p className="muted small">אל תכתבו פרטים מזהים כמו שם משפחה, כתובת או טלפון. השם והפרטים משמשים רק לכתיבת הסיפור, והטקסט נשלח להקראה בשירות ElevenLabs. אפשר למחוק את הבקשה בכל רגע, והיא נמחקת גם עם מחיקת החשבון. <a href="/privacy#personal">מדיניות הפרטיות</a></p>
-          {err && <p className="err">{err}</p>}
-          <button className="btn primary big" onClick={send} disabled={busy || !f.child_name.trim() || !f.loves.trim()}>{busy ? <><span className="spin" />שולחים…</> : <><Ico n="send" />שליחת הפרטים</>}</button>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn primary big" onClick={send} disabled={busy || !f.child_name.trim() || !f.loves.trim()}>{busy ? <><span className="spin" role="img" aria-label="טוען" />שולחים…</> : <><Ico n="send" />שליחת הפרטים</>}</button>
         </div>
       ) : (
         <div className="panel" style={{ textAlign: "center" }}>
-          <h3 style={{ marginTop: 0, justifyContent: "center" }}><Ico n="hourglass" />בקרוב, למשתמשים נבחרים</h3>
+          <h2 className="h3" style={{ marginTop: 0, justifyContent: "center" }}><Ico n="hourglass" />בקרוב, למשתמשים נבחרים</h2>
           <p><b>מה זה?</b> כרטיס Yoto עם סיפור מקורי שנכתב ומוקרא במיוחד בשביל הילד/ה שלכם: הוא/היא הגיבור/ה, עם השם שלו/ה והדברים שהוא/היא אוהב/ת.</p>
           <p>את הכרטיסים האישיים הראשונים נשלח כתודה למשפחות שתורמות לקהילה: משתפות כרטיסים בספרייה, ועוזרות למשפחות אחרות למצוא תוכן טוב.</p>
           <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
@@ -80,7 +80,7 @@ export default function PersonalView() {
 
       {d.requests.some((r) => r.status !== "invited") && (
         <div className="panel">
-          <h3 style={{ marginTop: 0 }}><Ico n="gift" />הבקשות שלי</h3>
+          <h2 className="h3" style={{ marginTop: 0 }}><Ico n="gift" />הבקשות שלי</h2>
           {d.requests.filter((r) => r.status !== "invited").map((r) => (
             <div key={r.id} className="row between" style={{ padding: "8px 0", borderTop: "1px dashed var(--line)", flexWrap: "wrap", gap: 8 }}>
               <div>

@@ -90,15 +90,15 @@ export default function Recorder({ onFile, useLabel = "✅ להוסיף לכרט
       )}
       {(state === "done" || state === "busy") && (
         <div className="rec-done">
-          <audio controls src={url} />
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={namePlaceholder} maxLength={80} />
+          <audio controls aria-label="ההקלטה" src={url} />
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={namePlaceholder} aria-label={namePlaceholder} maxLength={80} />
           <div className="row">
-            <button type="button" className="btn primary" onClick={use} disabled={state === "busy"}>{state === "busy" ? <span className="spin" /> : useLabel}</button>
+            <button type="button" className="btn primary" onClick={use} disabled={state === "busy"}>{state === "busy" ? <span className="spin" role="img" aria-label="טוען" /> : useLabel}</button>
             <button type="button" className="btn ghost" onClick={reset} disabled={state === "busy"}><Ico n="trash" />להקליט מחדש</button>
           </div>
         </div>
       )}
-      {err && <div className="err small">{err}</div>}
+      {err && <div className="err small" role="alert">{err}</div>}
     </div>
   );
 }

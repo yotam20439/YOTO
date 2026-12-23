@@ -11,21 +11,23 @@ export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack, ba
   const total = card.tracks.reduce((s, t) => s + (t.duration || 0), 0);
   return (
     <div>
-      <div className={`flip ${on ? "on" : ""}`} onClick={() => setOn(!on)} role="button" aria-label="הפוך כרטיס">
+      <div className={`flip ${on ? "on" : ""}`} onClick={() => setOn(!on)}>
+        {/* the keyboard's and the screen reader's way to flip: mouse and touch go through it to the card */}
+        <button type="button" className="flipbtn" aria-pressed={on} aria-label={`הפוך כרטיס: ${card.title}`} />
         <div className="inner">
           <div className="face front">
             {noCover ? (
               <div style={{ width: "100%", height: "100%", background: "linear-gradient(160deg,#2b2350,#c483a8)", color: "#ffe14a", display: "grid", placeItems: "center", fontWeight: 800, fontSize: 22, padding: 16, textAlign: "center" }}>{card.title}</div>
             ) : (
-              <img src={coverSrc || `/api/img/cover/${card.id}?v=${card.updated_at || 0}`} alt={card.title} onError={() => setNoCover(true)} />
+              <img src={coverSrc || `/api/img/cover/${card.id}?v=${card.updated_at || 0}`} alt="" onError={() => setNoCover(true)} />
             )}
             {badge && <div className="coverbadge">{badge}</div>}
-            <div className="hint">לחצו כדי להפוך ↻</div>
+            <div className="hint" aria-hidden="true">לחצו כדי להפוך ↻</div>
           </div>
           <div className="face back">
-            <h4 translate="no">{card.title}</h4>
+            <p className="fliptitle" translate="no">{card.title}</p>
             {emptyBack}
-            <ol>
+            <ol tabIndex={on ? 0 : undefined} aria-label="הרצועות">
               {card.tracks.map((t, i) => (
                 <li key={i}>
                   <img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" />

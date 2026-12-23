@@ -47,15 +47,15 @@ export default function InviteRecord({ token, name, note, direct }: { token: str
         {note && <p className="note" translate="no">“{note}”</p>}
       </div>
       <div className="panel">
-        <label style={{ marginTop: 0 }}>איך לחתום על ההקלטה?</label>
-        <input type="text" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="למשל: סבתא רחל" maxLength={40} />
+        <label htmlFor="ir-from" style={{ marginTop: 0 }}>איך לחתום על ההקלטה?</label>
+        <input id="ir-from" type="text" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="למשל: סבתא רחל" maxLength={40} />
         <label><Ico n="mic" />מקליטים</label>
         <p className="muted small" style={{ margin: "0 0 6px" }}>לוחצים על הכפתור, מאשרים גישה למיקרופון, ומדברים. בסוף לוחצים "סיום", נותנים שם להקלטה ושולחים. אפשר להקליט עד 30 דקות.</p>
         <Recorder useLabel="📨 לשלוח" namePlaceholder="שם להקלטה, למשל: הסיפור על הכלב של סבא" onFile={(f) => send(f, titleOf(f))} />
         <p className="muted small" style={{ marginTop: 10 }}>יש לכם כבר קובץ שמע? <button className="linkbtn" onClick={() => pick.current?.click()}>לבחור קובץ</button></p>
         <input ref={pick} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) send(f, titleOf(f)).catch(() => {}); }} />
         {pct !== null && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${pct}%` }} /></div>}
-        {err && <div className="err">{err}</div>}
+        {err && <div className="err" role="alert">{err}</div>}
         {sent.length > 0 && (
           <div className="okbox" style={{ marginTop: 12 }}>
             <b><Ico n="check" />נשלח! תודה רבה 💛</b>

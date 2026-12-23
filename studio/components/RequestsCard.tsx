@@ -30,7 +30,7 @@ export default function RequestsCard() {
     <div className="panel pollcard reqcard" role="region" aria-label="בקשות לספרייה">
       <button className="x" onClick={close} aria-label="סגירה" title="סגירה">✕</button>
       <p className="pollkick"><Ico n="chat" />מבקשים בספרייה</p>
-      <h3>{list.length === 1 ? "מישהו מחפש כרטיס. יש לכם?" : "משפחות מחפשות כרטיסים. יש לכם?"}</h3>
+      <h2 className="h3">{list.length === 1 ? "מישהו מחפש כרטיס. יש לכם?" : "משפחות מחפשות כרטיסים. יש לכם?"}</h2>
       <ul className="reqlist">
         {list.map((r) => (
           <li key={r.id}>

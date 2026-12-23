@@ -38,14 +38,14 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <div className="row between"><h2 style={{ margin: 0 }}><Ico n="books" />כרטיסים מוכנים שמשפחות כבר מוסיפות</h2><a className="small" href="/library">לכל הספרייה ←</a></div>
             <p className="muted small" style={{ margin: "4px 0 10px" }}>אפשר להסתכל בלי להירשם. לחיצה על כרטיס מראה מה יש בו.</p>
             <div className="shelfrow">
-              {shelf.map((e) => <a key={e.id} href={`/c/${e.id}`} className="exitem"><img src={`/api/img/library/${e.id}?v=${e.updated_at}`} alt={e.title} loading="lazy" /><b translate="no">{e.title}</b></a>)}
+              {shelf.map((e) => <a key={e.id} href={`/c/${e.id}`} className="exitem"><img src={`/api/img/library/${e.id}?v=${e.updated_at}`} alt="" loading="lazy" /><b translate="no">{e.title}</b></a>)}
             </div>
           </div>
         )}
         <div className="feat">
-          <div className="c1"><Px name="singbird" size={44} /><h3>1. מדביקים קישורים</h3><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>
-          <div className="c2"><Px name="hands" size={44} /><h3>2. בודקים ומאשרים</h3><p className="muted small">רואים את רשימת הרצועות וכמה כרטיסים זה ייתן, ומשנים שמות אם רוצים.</p></div>
-          <div className="c3"><Px name="medals" size={44} /><h3>3. הכרטיס מוכן</h3><p className="muted small">עם אייקונים וכריכה, ישר בספרייה שלכם באפליקציית Yoto.</p></div>
+          <div className="c1"><Px name="singbird" size={44} /><h2 className="h3">1. מדביקים קישורים</h2><p className="muted small">פודקאסט, עמוד סיפורים, קובץ MP3 או הקלטה שלכם.</p></div>
+          <div className="c2"><Px name="hands" size={44} /><h2 className="h3">2. בודקים ומאשרים</h2><p className="muted small">רואים את רשימת הרצועות וכמה כרטיסים זה ייתן, ומשנים שמות אם רוצים.</p></div>
+          <div className="c3"><Px name="medals" size={44} /><h2 className="h3">3. הכרטיס מוכן</h2><p className="muted small">עם אייקונים וכריכה, ישר בספרייה שלכם באפליקציית Yoto.</p></div>
         </div>
         <div id="auth"><Auth next={next} /></div>
         <div className="sharebox">

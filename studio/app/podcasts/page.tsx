@@ -33,7 +33,7 @@ export default async function Podcasts() {
         </div>
         {LIVE_PARTNERS.length ? <PodStrips partners={LIVE_PARTNERS} about /> : <p className="muted" style={{ textAlign: "center" }}>הפודקאסטים יופיעו כאן בקרוב.</p>}
         <div className="panel small" style={{ marginTop: 20 }}>
-          <h3 style={{ marginTop: 0 }}><Ico n="mic" />יוצרים פודקאסט או תוכן לילדים?</h3>
+          <h2 className="h3" style={{ marginTop: 0 }}><Ico n="mic" />יוצרים פודקאסט או תוכן לילדים?</h2>
           <p style={{ margin: "0 0 10px", lineHeight: 1.7 }}>אשמח שגם התוכן שלכם יהיה כאן, בחינם ועם קרדיט מלא.</p>
           <a className="btn ghost small" href="/creators">ליוצרי תוכן ←</a>
         </div>
