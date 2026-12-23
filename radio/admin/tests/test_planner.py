@@ -147,18 +147,39 @@ class T(unittest.TestCase):
         for g in st["greetings"]:
             x = [x for x in p if x["ref"] == g["id"]]
             self.assertEqual(len(x), 2)
-            self.assertTrue(-76 <= x[0]["at"] - P.greet_at(g) <= 260, (g["time"], self.loc(x[0])))
+            self.assertTrue(-76 <= x[0]["at"] - P.greet_at(g) <= 480, (g["time"], self.loc(x[0])))
         old, now = self.plan(), ts(2026, 12, 22, 16, 5)
         old = P.replan(state(), old, now, say)
         st["greetings"] = [{"id": "late", "date": "2026-12-22", "time": "16:20", **base}]
         p = P.replan(st, old, now, say)
         x = [x for x in p if x["ref"] == "late"]
         self.assertEqual(len(x), 2)
-        self.assertTrue(-76 <= x[0]["at"] - P.greet_at(st["greetings"][0]) <= 260, self.loc(x[0]))
+        self.assertTrue(-76 <= x[0]["at"] - P.greet_at(st["greetings"][0]) <= 480, self.loc(x[0]))
         for a, b in zip(p, p[1:]):
             self.assertGreaterEqual(b["at"] - a["at"] - a["dur"], -1)
         again = P.replan(st, p, now + 600, say)
         self.assertEqual(len([x for x in again if x["ref"] == "late"]), 2)
+
+    def test_greeting_never_breaks_a_talk(self):
+        """לפני ברכה ואחריה תמיד מוזיקה: עמרי הבטיח שיר, או תשובה לחידה, והברכה לא נכנסת באמצע."""
+        base, music, worst = greetings.validate({"type": "proud", "gender": "f", "name": "נועה", "what": "ציור"}), ("happy", "calm", "shabbat", "jingle"), 0
+        for d in ("2026-12-23", "2026-12-24", "2026-12-25"):
+            for m in range(7 * 60, 18 * 60 + 21, 7):
+                g = {"id": "g", "date": d, "time": f"{m // 60:02}:{m % 60:02}", **base}
+                for late in (False, True):
+                    st = state()
+                    now = P.greet_at(g) - (300 if late else 7200)
+                    old = self.plan(st, now - 3600) if late else ()
+                    st["greetings"] = [g]
+                    p = self.plan(st, now, old)
+                    i = [k for k, x in enumerate(p) if x["ref"] == "g"]
+                    self.assertEqual(len(i), 1, (d, g["time"], late))
+                    i = i[0]
+                    self.assertIn(p[i - 1]["kind"], music, (d, g["time"], late))
+                    self.assertIn(p[i + 1]["kind"], music, (d, g["time"], late))
+                    worst = max(worst, p[i]["at"] - P.greet_at(g))
+        self.assertLessEqual(worst, 480)
+        print("worst", round(worst))
 
     def test_sung_birthday_song_only_after_greeting(self):
         st = state()

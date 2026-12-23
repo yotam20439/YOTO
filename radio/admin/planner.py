@@ -40,7 +40,7 @@ class Plan:
     def play(self, *kinds, gain=0):
         """משמיע את השיר הבא מהסוג הראשון שקיים. אין חזרה על שיר עד שכל האחרים נוגנו."""
         if kinds[0] in ("happy", "shabbat", "calm") and not gain <= GAIN["night"]:
-            while self.due and self.due[0][0] <= self.t + 75:  # ברכה נכנסת בין שירים, הכי קרוב לשעה שלה
+            while self.due and self.due[0][0] <= self.t + 75 and (not self.items or self.items[-1]["kind"] in GREET_AFTER):  # ברכה נכנסת בין שירים, הכי קרוב לשעה שלה
                 self.greeting(self.due.pop(0)[1])
         kind = next((k for k in kinds if self.media.get(k)), None)
         if not kind:
@@ -241,6 +241,10 @@ def valid_refs(state):
     return ({s["id"] for s in state["scripts"] if s["approved"]} | {m["id"] for m in state["media"]} | {g["id"] for g in state["greetings"]})
 
 
+# ברכה נכנסת רק אחרי מוזיקה: לא מיד אחרי עמרי, שמסיים ב"עכשיו שיר", ולא בין חידה לתשובה
+GREET_AFTER = ("happy", "calm", "shabbat", "jingle", "podcast", "birthday", "greeting")
+
+
 def greet_at(g):
     h, m = map(int, (g.get("time") or f"{g['hour']}:00").split(":"))
     return datetime.combine(datetime.fromisoformat(g["date"]).date(), datetime.min.time(), TZ).replace(hour=h, minute=m).timestamp()
@@ -261,7 +265,7 @@ def replan(state, old, now, say, changed=()):
     p.aired = {x["ref"]: x["at"] for x in keep}
     due = sorted(((greet_at(g), g) for g in state["greetings"] if greet_at(g) >= now - 300 and g["id"] not in p.aired), key=lambda x: x[0])
     for at, g in due:
-        spot = next((i for i, x in enumerate(keep) if x["at"] >= max(at - 75, now + 240) and x["kind"] in ("happy", "shabbat", "calm")), None)
+        spot = next((i for i, x in enumerate(keep) if x["at"] >= max(at - 75, now + 240) and x["kind"] in ("happy", "shabbat", "calm") and (not i or keep[i - 1]["kind"] in GREET_AFTER)), None)
         if at < start and spot is not None:  # נוספה ברגע האחרון, לתוך בלוק שכבר מתוכנן: דוחפים את ההמשך
             q = Plan(state, say, keep[spot]["at"])
             q.greeting(g)
