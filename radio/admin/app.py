@@ -1,5 +1,6 @@
 """פאנל הניהול של הרדיו (Railway). מעלה ל-R2 בלבד; השידור עצמו רץ ב-VPS."""
 import asyncio
+import hashlib
 import html
 import json
 import logging
@@ -21,6 +22,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 import audio
 import greetings
+import hen
 import planner
 from store import State, open_store
 
@@ -54,8 +56,9 @@ class Radio:
         self.state = State(open_store())
         self.plan, self.busy, self.tts_error, self.changed = [], "", "", set()
         self.plan = planner.parse((self.state.store.get("radio/plan/plan.txt") or b"").decode())
+        self.hen_at = 0
         self.stop, self.wake, self.retry_at = threading.Event(), threading.Event(), 0
-        self.voice_lock = threading.Lock()
+        self.voice_lock, self.hens = threading.Lock(), {}
 
     def touch(self, *refs):
         self.changed.update(refs)
@@ -84,13 +87,63 @@ class Radio:
                     self.state.save(replan=False)
         return key, v
 
+    def hen_key(self, base, text, ref):
+        L = [x for x in hen.LINES.get(ref, []) if x[0] in text]
+        if not L:
+            return None, L
+        h = hashlib.sha256(json.dumps([base, L, [hen.MOODS[m] for _, m in L], hen.VOICE, hen.VER], ensure_ascii=False).encode()).hexdigest()[:24]
+        return f"radio/cache/{h}.mp3", L
+
+    def cluck(self, mood):
+        """קרקור מוקלט פעם אחת ונשמר. נספר בתקרת הקרדיטים."""
+        text, S = hen.MOODS[mood], self.state.d["settings"]
+        key = "radio/cache/hen-" + hashlib.sha256(json.dumps([text, hen.VOICE, 1]).encode()).hexdigest()[:20] + ".mp3"
+        with self.voice_lock:
+            if key not in self.state.d["voice"]:
+                used, rate = S.get("tts_credits", 0), S.get("tts_rate", 1)
+                if audio.PROVIDER == "elevenlabs" and used + len(text) * rate > TTS_MAX:
+                    raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} קרדיטים). שושנה עוד לא הוקלטה.")
+                with tempfile.TemporaryDirectory() as d:
+                    p = Path(d) / "h.mp3"
+                    audio.cost["last"] = 0
+                    dur = hen.cluck(mood, p)
+                    self.state.store.put_file(key, p)
+                with self.state.lock:
+                    self.state.d["voice"][key] = dur
+                    S["tts_credits"] = used + audio.cost["last"]
+                    self.state.save(replan=False)
+                log.info("שושנה (%s): %d קרדיטים, %.1f שניות. סך הכול %d", mood, audio.cost["last"], dur, S["tts_credits"])
+        return key
+
+    def add_hen(self, base, text, bed, ref):
+        key, L = self.hen_key(base, text, ref)
+        with tempfile.TemporaryDirectory() as d:
+            def fetch(k, n):
+                p = Path(d) / n
+                p.write_bytes(self.state.store.get(k))
+                return p
+            sounds = {m: fetch(self.cluck(m), m + ".mp3") for m in {m for _, m in L}}
+            out = Path(d) / "o.mp3"
+            dur, report = hen.compose(fetch(base, "b.mp3"), bed, text, L, sounds, out)
+            log.info("שושנה ב-%s: %s", ref, " ; ".join(report))
+            if dur:
+                self.state.store.put_file(key, out)
+        with self.state.lock:
+            self.state.d["voice"][key] = dur or 0  # 0 = לא נמצא מקום, משדרים את המקור
+            self.state.save(replan=False)
+
     def publish(self):
         """בונה את הלוח מהקריינות שכבר קיימת ומחזיר מה חסר."""
-        missing = {}
+        missing, self.hens = {}, {}
         with self.state.lock:
             def say(text, bed, ref):
                 key = audio.voice_key(text, bed)
                 if key in self.state.d["voice"]:
+                    hk, _ = self.hen_key(key, text, ref)
+                    if hk and hk not in self.state.d["voice"]:
+                        self.hens[ref] = (key, text, bed, ref)
+                    elif hk and self.state.d["voice"][hk]:
+                        return hk, self.state.d["voice"][hk]
                     return key, self.state.d["voice"][key]
                 missing[(text, bed)] = ref
             changed, self.changed = self.changed, set()
@@ -236,6 +289,16 @@ class Radio:
                 self.busy = "העדכון נכשל, מנסה שוב"
                 self.stop.wait(60)
                 continue
+            try:
+                if self.hens and audio.PROVIDER != "off" and time.time() > self.hen_at:
+                    for x in list(self.hens.values()):
+                        self.busy = "מוסיף את שושנה"
+                        self.add_hen(*x)
+                        self.changed.add(x[3])
+                    self.publish()
+            except Exception as e:
+                self.tts_error, self.hen_at = str(e), time.time() + 1800
+                log.warning("שושנה: %s", e)
             self.busy = ""
             self.wake.wait(30)
             self.wake.clear()
@@ -417,6 +480,9 @@ def hear_script(id: str):
     bed = None if s["role"] == "breath" else {"evening": "calm", "night": None, "jingle": "jingle"}.get(s["slot"], "day")
     try:
         key, _ = R.make_voice(text, bed)
+        hk, _ = R.hen_key(key, text, id)
+        if hk and R.state.d["voice"].get(hk):
+            key = hk
     except audio.AudioError as e:
         bad(e, 502)
     return Response(R.state.store.get(key), media_type="audio/mpeg")

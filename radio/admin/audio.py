@@ -74,7 +74,7 @@ def voice_key(text, bed):
 cost = {"last": 0}
 
 
-def synth(text, dst):
+def synth(text, dst, voice=None):
     if PROVIDER == "placeholder":  # צליל במקום דיבור, לבדיקות בלבד
         run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"sine=f=220:d={max(1.5, len(text) / 14):.2f}",
              "-af", "tremolo=f=4:d=0.9", str(dst)])
@@ -84,8 +84,8 @@ def synth(text, dst):
     if not VOICE:
         raise AudioError("חסר ELEVENLABS_VOICE_ID")
     req = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128",
-        data=json.dumps({"text": text, "model_id": MODEL, "language_code": "he"}).encode(),
+        f"https://api.elevenlabs.io/v1/text-to-speech/{voice or VOICE}?output_format=mp3_44100_128",
+        data=json.dumps({"text": text, "model_id": MODEL, **({} if voice else {"language_code": "he"})}).encode(),
         headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
