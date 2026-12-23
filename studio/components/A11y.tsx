@@ -73,11 +73,18 @@ export default function A11y() {
 /** Footer link: stop the moving decorations, or let them move again. */
 export function MotionLink() {
   const [still, setStill] = useState(false);
-  useEffect(() => setStill(isStill()), []);
+  useEffect(() => {
+    setStill(isStill());
+    // the accessibility toolbar's "stop flashing" is the same switch
+    const sync = (e: Event) => setStill(!!(e as CustomEvent).detail);
+    window.addEventListener("ys-still-sync", sync);
+    return () => window.removeEventListener("ys-still-sync", sync);
+  }, []);
   return <a href="#" role="button" onClick={(e) => {
     e.preventDefault();
     const v = !still; setStill(v);
     document.documentElement.classList.toggle("still", v);
     try { if (v) localStorage.setItem(STILL, "1"); else localStorage.removeItem(STILL); } catch {}
+    window.dispatchEvent(new CustomEvent("ys-still", { detail: v }));
   }}>{still ? "הפעלת אנימציות" : "עצירת אנימציות"}</a>;
 }

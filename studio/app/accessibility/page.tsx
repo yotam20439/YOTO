@@ -13,6 +13,7 @@ const HE: Sec[] = [
     ["קורא מסך", "לשדות, לכפתורים ולחלונות יש שמות, הודעות שגיאה מוקראות כשהן מופיעות, והכותרות מסודרות לפי הנושאים בעמוד."],
     ["צבעים וגודל", "לטקסט בכפתורים ובעמודים יש ניגודיות מספקת, ואפשר להגדיל את התצוגה בדפדפן."],
     ["תנועה", "אפשר לעצור את האנימציות בקישור \"עצירת אנימציות\" בתחתית כל עמוד. מי שביקש במכשיר להפחית תנועה מקבל את זה לבד."],
+    ["סרגל נגישות", "כפתור הנגישות בצד ימין של המסך פותח סרגל עם: התאמה לקורא מסך (מסתיר קישוטים ועוצר תנועה), ניווט מקלדת (סימון בולט של המקום שבו נמצאים וקישור דילוג גלוי), חסימת הבהובים, גופן קריא, הדגשת קישורים, ניגודיות בהירה, ניגודיות כהה, גווני אפור והגדלת טקסט עד 150%. הבחירה נשמרת בדפדפן, ו\"ביטול נגישות\" מחזיר הכל. אפשר להסתיר את הכפתור, ולפתוח את הסרגל שוב בקישור \"סרגל נגישות\" בתחתית כל עמוד."],
   ] },
   { h: "איך בדקנו", p: ["ב-23 בדצמבר 2026 בדקנו את העמודים העיקריים בכלי אוטומטי ובמעבר עם מקלדת, בדפדפן Chrome. עוד לא נעשתה בדיקה עם קורא מסך או בדיקה של מומחה נגישות, ולכן ייתכן שיש בעיות שלא מצאנו."] },
   { h: "מה עוד לא נגיש", li: [
@@ -29,6 +30,7 @@ const EN: Sec[] = [
     ["Screen readers", "Fields, buttons and popups have names, error messages are announced when they appear, and headings follow the topics on the page."],
     ["Colours and size", "Text on buttons and pages has enough contrast, and you can zoom in with your browser."],
     ["Motion", "You can stop the animations with the \"Stop animations\" link at the foot of every page. If your device is set to reduce motion, it happens by itself."],
+    ["Accessibility toolbar", "The accessibility button on the right side of the screen opens a toolbar with: screen reader mode (hides decorations and stops motion), keyboard navigation (a strong mark of where you are and a visible skip link), stop flashing, readable font, highlighted links, light contrast, dark contrast, grayscale, and text up to 150%. Your choice is kept in your browser, and \"Reset all\" undoes everything. You can hide the button and open the toolbar again from the \"Accessibility toolbar\" link at the foot of every page."],
   ] },
   { h: "How we checked", p: ["On 23 December 2026 we checked the main pages with an automatic tool and by keyboard, in Chrome. The site hasn't yet been tested with a screen reader or by an accessibility expert, so there may be problems we haven't found."] },
   { h: "What isn't accessible yet", li: [

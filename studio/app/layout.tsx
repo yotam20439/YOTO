@@ -14,6 +14,7 @@ import RadioPlayer from "@/components/RadioPlayer";
 import RadioInvite from "@/components/RadioInvite";
 import { radioAccess } from "@/lib/radio-test";
 import A11y from "@/components/A11y";
+import A11yBar from "@/components/A11yBar";
 import Footer from "@/components/Footer";
 import Dialogs from "@/components/Dialog";
 import { MoveStrip } from "@/components/MoveNotice";
@@ -39,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Secular+One&display=swap" />
       </head>
-      <body><A11y /><StagingBar /><MoveStrip /><Doodles /><Beacon /><CookieConsent /><SW /><NavLoader />{radio.access === "invited" ? <RadioInvite text={radio.text || ""} /> : radio.access && <RadioPlayer tester={radio.access === "tester"} />}<Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content" id="content">{children}<Footer /></main></body>
+      <body><A11y /><A11yBar /><StagingBar /><MoveStrip /><Doodles /><Beacon /><CookieConsent /><SW /><NavLoader />{radio.access === "invited" ? <RadioInvite text={radio.text || ""} /> : radio.access && <RadioPlayer tester={radio.access === "tester"} />}<Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content" id="content">{children}<Footer /></main></body>
     </html>
   );
 }
