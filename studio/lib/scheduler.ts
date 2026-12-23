@@ -33,6 +33,16 @@ export function startScheduler() {
       if (j.every && m % j.every === 0) run(j.path);
       if (j.at?.some(([ah, am]) => ah === h && am === m)) run(j.path);
     }
+    // the radio panel (Railway service radio-admin) sleeps when nobody uses it; it plans the broadcast a week ahead
+    // and refreshes that plan when it wakes, so we wake it every 6 hours (any request does)
+    if (m === 7 && h % 6 === 1) wakeRadioPanel();
   }, 15_000).unref?.();
   console.log("scheduler: started");
+}
+
+function wakeRadioPanel() {
+  const panel = (process.env.RADIO_ADMIN_URL || "https://radio-admin-production.up.railway.app").replace(/\/$/, "");
+  fetch(`${panel}/credits`, { signal: AbortSignal.timeout(120_000) })
+    .then((r) => { if (!r.ok) console.error("radio wake", r.status); })
+    .catch((e) => console.error("radio wake", e?.message || e));
 }
