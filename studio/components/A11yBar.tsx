@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { OPERATOR } from "@/lib/operator";
 
 /**
@@ -111,10 +112,12 @@ export default function A11yBar() {
   function close() { setOpen(false); requestAnimationFrame(() => fab.current?.focus()); }
   function hideFab() { setHidden(true); try { localStorage.setItem(HIDE, "1"); } catch {} }
 
+  // the admin's own screens don't carry the floating button (the admin asked, 23 Dec 2026); the footer link still opens the toolbar
+  const adminPage = (usePathname() || "").startsWith("/admin");
   const mail = `mailto:${OPERATOR.email}?subject=${encodeURIComponent(t("משוב נגישות – Myostudio", "Accessibility feedback – Myostudio"))}`;
   return (
     <div className="a11yroot" translate="no" lang={en ? "en" : "he"} dir={en ? "ltr" : "rtl"}>
-      {!hidden && (
+      {!hidden && !adminPage && (
         <div className={`a11yfab${open ? " away" : ""}`}>
           <button ref={fab} type="button" className="a11yopen" aria-expanded={open} aria-controls="a11ypanel" onClick={() => setOpen(true)}
             aria-label={t("פתיחת סרגל הנגישות", "Open the accessibility toolbar")} title={t("נגישות", "Accessibility")}><Person /></button>
