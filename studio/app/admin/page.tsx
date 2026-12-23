@@ -85,6 +85,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         <p className="row" style={{ gap: 8, flexWrap: "wrap", margin: "6px 0 10px" }}>
           <a className="btn ghost small" href="/admin/cards"><Ico n="chest" />כל הכרטיסים של המשתמשים</a>
           <a className="btn ghost small" href="/admin/radio"><Ico n="headphones" />ניהול הרדיו</a>
+          <a className="btn ghost small" href="/admin/radio/testers"><Ico n="chat" />בודקי הרדיו</a>
           <a className="btn ghost small" href="/radio"><Ico n="note" />עמוד הרדיו</a>
           <a className="btn ghost small" href="/admin/poll"><Ico n="chat" />תוצאות הסקר</a>
           <a className="btn ghost small" href="https://railway.com/project/d40ba487-5504-4701-86db-867eb8ab83bf/service/6326a4d6-1236-4516-843c-4305b1cb6218?environmentId=ec5380db-ccae-4cfc-8b03-1a2af5d6a17a" target="_blank" rel="noreferrer"><Ico n="up" />פרסום לאתר החי (Railway)</a>

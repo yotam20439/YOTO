@@ -11,7 +11,8 @@ import Translate from "@/components/Translate";
 import LangSwitch from "@/components/LangSwitch";
 import { pageLang } from "@/lib/lang";
 import RadioPlayer from "@/components/RadioPlayer";
-import { radioOpen } from "@/lib/radio-live";
+import RadioInvite from "@/components/RadioInvite";
+import { radioAccess } from "@/lib/radio-test";
 import A11y from "@/components/A11y";
 import Footer from "@/components/Footer";
 import Dialogs from "@/components/Dialog";
@@ -31,13 +32,14 @@ export const viewport = { themeColor: "#ff5c8a", colorScheme: "only light" as co
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { lang, user, saved, cookie } = await pageLang();
+  const radio = await radioAccess(user);
   return (
     <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Secular+One&display=swap" />
       </head>
-      <body><A11y /><StagingBar /><MoveStrip /><Doodles /><Beacon /><CookieConsent /><SW /><NavLoader />{radioOpen(user?.email) && <RadioPlayer />}<Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content" id="content">{children}<Footer /></main></body>
+      <body><A11y /><StagingBar /><MoveStrip /><Doodles /><Beacon /><CookieConsent /><SW /><NavLoader />{radio.access === "invited" ? <RadioInvite text={radio.text || ""} /> : radio.access && <RadioPlayer tester={radio.access === "tester"} />}<Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content" id="content">{children}<Footer /></main></body>
     </html>
   );
 }

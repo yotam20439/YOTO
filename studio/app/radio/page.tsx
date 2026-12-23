@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import Top from "@/components/Top";
 import RadioView from "@/components/RadioView";
 import { currentUser } from "@/lib/auth";
-import { radioLive, radioOpen } from "@/lib/radio-live";
+import RadioInvite, { RadioFeedback } from "@/components/RadioInvite";
+import { radioLive } from "@/lib/radio-live";
+import { radioAccess } from "@/lib/radio-test";
 
 export const dynamic = "force-dynamic";
 export function generateMetadata(): Metadata {
@@ -12,6 +14,9 @@ export function generateMetadata(): Metadata {
 
 export default async function Radio() {
   const u = await currentUser().catch(() => null);
-  if (!radioOpen(u?.email)) notFound();
-  return <div className="wrap"><Top /><RadioView /></div>;
+  const { access, text } = await radioAccess(u);
+  if (!access) notFound();
+  if (access === "invited") return <div className="wrap"><Top /><RadioInvite inline text={text || ""} /></div>;
+  const trying = access !== "open";
+  return <div className="wrap"><Top /><RadioView trying={trying} />{trying && <div className="radiopage"><RadioFeedback tester={access === "tester"} /></div>}</div>;
 }

@@ -15,7 +15,7 @@ function partNow() {
 }
 
 /** The radio page: the big play button, what is on now, the day's parts, and the address for a Yoto card. */
-export default function RadioView() {
+export default function RadioView({ trying }: { trying?: boolean }) {
   const r = useRadio();
   const [part, setPart] = useState(-1), [copied, setCopied] = useState(false);
   useEffect(() => { setPart(partNow()); const t = setInterval(() => setPart(partNow()), 30_000); return () => clearInterval(t); }, []);
@@ -25,7 +25,7 @@ export default function RadioView() {
   }
   return (
     <div className="radiopage">
-      <h1>הרדיו לילדים</h1>
+      <h1>הרדיו לילדים{trying && <> <span className="radiopill">בבדיקה</span></>}</h1>
       <p className="lead">סיפורים, שירים וצחוקים בעברית, כל היום</p>
       <div className="panel radiolive">
         <button className={`radiobig${r.on ? " on" : ""}`} onClick={radioToggle} aria-label={r.on ? "השתקת הרדיו" : "הפעלת הרדיו"}>

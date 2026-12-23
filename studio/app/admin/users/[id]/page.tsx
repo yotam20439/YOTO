@@ -7,6 +7,8 @@ import MessageBox from "@/components/MessageBox";
 import RoleSelect from "@/components/RoleSelect";
 import ResetLinkButton from "@/components/ResetLinkButton";
 import { roleOf } from "@/lib/track";
+import { RadioInviteBox } from "@/components/RadioTesters";
+import { INVITE_TEXT } from "@/lib/radio-test";
 import CopyText from "@/components/CopyText";
 import { userReport, summaryText } from "@/lib/userdata";
 import { EV_LABEL } from "@/lib/ev-labels";
@@ -58,6 +60,12 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
           {r.reportsAboutTheirCards.length > 0 && <p className="small"><b>{`🚩 ${r.reportsAboutTheirCards.length} דיווחים על כרטיסים ששיתף/ה`}</b>{": "}{r.reportsAboutTheirCards.slice(0, 5).map((x: any) => `"${x.title}"${x.reason ? ` (${x.reason})` : ""}`).join(", ")}</p>}
           {r.messagesFromAdmin.length > 0 && <ul className="small replist">{r.messagesFromAdmin.map((m: any, i: number) => <li key={i}>{m.kind === "warning" ? "⚠️ אזהרה" : "✉️ הודעה"} · {when(m.created_at)} · {m.read_at ? `נקרא ${when(m.read_at)}` : "עוד לא נקרא"}<div className="muted" dir="auto" style={{ whiteSpace: "pre-wrap" }}>{m.text}</div></li>)}</ul>}
           <details><summary className="small"><b>לכתוב הודעה</b></summary><MessageBox userId={p.id} name={p.name} /></details>
+        </div>}
+
+        {!isAdmin(p.email) && <div className="panel">
+          <h3>הרדיו לילדים (בבדיקה)</h3>
+          <p className="muted small">רק מי שהוזמן/ה והסכים/ה רואה את הרדיו. כל המוזמנים והפידבק: <a href="/admin/radio/testers">בודקי הרדיו</a>.</p>
+          <RadioInviteBox userId={p.id} name={p.name} status={r.radioTest?.status || null} text={INVITE_TEXT} />
         </div>}
 
         <div className="panel">

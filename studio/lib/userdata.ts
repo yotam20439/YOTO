@@ -61,6 +61,8 @@ export async function userReport(id: string) {
     messagesFromAdmin: await q("select kind, text, entry_title, created_at, read_at from user_msgs where user_id=$1 order by created_at desc", [id]),
     reportsAboutTheirCards: await q("select l.title, r.reason, r.created_at from library_reports r join library l on l.id=r.entry_id where l.owner=$1 order by r.created_at desc", [id]),
     recordings: { invites, recordings: recs }, notifications: { weekly: u.weekly, devices: push }, presence,
+    radioTest: await one("select status, invited_at, answered_at, last_at, plays, minutes from radio_testers where user_id=$1", [id]).catch(() => null),
+    radioFeedback: await q("select rating, places, text, created_at from radio_feedback where user_id=$1 order by created_at desc", [id]).catch(() => []),
     personalCards: await q("select child_name, age, loves, occasion, details, status, note, created_at from personal_requests where user_id=$1 order by created_at desc", [id]).catch(() => []),
   };
 }

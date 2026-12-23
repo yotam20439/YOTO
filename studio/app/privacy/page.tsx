@@ -1,7 +1,7 @@
 import Top from "@/components/Top";
 import Legal, { Sec } from "@/components/Legal";
 import { pageLang } from "@/lib/lang";
-import { radioLive } from "@/lib/radio-live";
+import { radioAccess } from "@/lib/radio-test";
 import { OPERATOR } from "@/lib/operator";
 
 export const metadata = { title: "מדיניות פרטיות – Myostudio" };
@@ -79,7 +79,7 @@ const HE = (PROVIDERS_HE: Sec): Sec[] => [
   { h: "עוגיות ואחסון בדפדפן", li: [
     ["ys_session", "שומרת אתכם מחוברים."], ["ys_vid", "מזהה אקראי של הדפדפן, לסטטיסטיקה. נוצר רק אם בחרתם \"מסכים/ה להכל\" בחלון העוגיות."], ["ys_consent", "הבחירה שלכם בחלון העוגיות (הכל או רק הכרחיות), לשנה."], ["ys_lang", "השפה שבחרתם."],
     ["ys_oauth, ys_reset", "זמניות, ל-15 דקות, בזמן חיבור ל-Yoto ושחזור סיסמה."],
-    ["אחסון מקומי", "אם הסתרתם את הצעת ההתקנה של האפליקציה, אילו הודעות, סקרים ובקשות כבר ראיתם או סגרתם, אם עצרתם את האנימציות, ואם הביקור הנוכחי כבר נספר." + (radioLive() ? " כשמקשיבים לרדיו נשמר גם שהוא פועל, עד שסוגרים את הלשונית." : "")],
+    ["אחסון מקומי", "אם הסתרתם את הצעת ההתקנה של האפליקציה, אילו הודעות, סקרים ובקשות כבר ראיתם או סגרתם, אם עצרתם את האנימציות, ואם הביקור הנוכחי כבר נספר."],
   ], p: ["העוגיות ys_session, ys_lang, ys_oauth, ys_reset ו-ys_consent הכרחיות לפעולת האתר. את ys_vid אפשר לסרב לה: בחלון העוגיות, או בכל רגע בקישור \"הגדרות עוגיות\" בתחתית כל עמוד. בלעדיה האתר עובד אותו דבר. צפיות עדיין נספרות, אבל בלי שנדע אם אותו דפדפן חזר, ואם אתם מחוברים הן נרשמות עם החשבון שלכם.", "אין באתר עוגיות של פרסום או של מעקב מצד שלישי."] },
   PROVIDERS_HE,
   { h: "מי רואה מה", p: ["מי שמפעיל את האתר רואה בעמוד האדמין שמות, מיילים, פעילות, קישורים שנכשלו ומי מחובר כרגע, לצורך תפעול ותמיכה בלבד.", "מנהל האתר יכול לראות כל כרטיס שנוצר באתר, גם כרטיסים שלא שותפו בספרייה. במידה ומתקבלת בקשה להסיר כרטיס עקב הפרת זכויות יוצרים, האתר שומר לעצמו את הזכות להסיר את הכרטיס מהספרייה ומחשבונות המשתמשים במידת הצורך, כולל מחשבון ה-Yoto.", "משתמשים אחרים רואים רק כרטיסי ספרייה ששיתפתם, בלי השם והמייל שלכם, וכמה לבבות והוספות קיבלו. מי שקיבל מכם קישור לכרטיס יכול לראות את הכרטיס.", "בחשבון משפחתי: כל בני המשפחה רואים את השמות של כולם ואת כל הכרטיסים של המשפחה, ומי יצר כל כרטיס. הכרטיסים של בני המשפחה נוצרים בחשבון ה-Yoto של מי שפתח את החשבון המשפחתי, ונשארים שם גם אם מישהו יוצא מהמשפחה או מוחק את החשבון שלו.", "מנהלי האתר יכולים לשלוח התראות ועדכונים לכולם או לקבוצה מסוימת, לפי מדינה, שפה, כמות כרטיסים, דרגה ופעילות באתר. ההתראות נשלחות רק אם הפעלתם אותן, ואפשר לכבות אותן בכל רגע. מנהלי ספרייה שמונו על ידי מפעיל האתר יכולים להסתיר כרטיסים בספרייה ולטפל בדיווחים.", "נמסור מידע לרשויות רק אם נהיה מחויבים לכך לפי דין."] },
@@ -130,9 +130,17 @@ const EN = (PROVIDERS_EN: Sec): Sec[] => [
   { h: "Changes and contact", p: [`If we change this policy we'll update the date at the top, and announce material changes on the site. Questions, requests and complaints: ${MAIL}.`] },
 ];
 
+const RADIO: [string, string][] = [
+  ["הרדיו לילדים (בבדיקה)", "הרדיו נפתח בהזמנה. נשמרים ההזמנה והתשובה שלכם, כמה פעמים וכמה דקות הקשבתם באתר ומתי לאחרונה, והפידבק ששלחתם. הם משמשים רק לשיפור הרדיו. בלשונית שבה הרדיו פועל נשמר שהוא פועל, עד שסוגרים אותה. אפשר להפסיק להשתתף בעמוד הרדיו, ולבקש מחיקה במייל. הכול נמחק עם מחיקת החשבון."],
+  ["Kids' radio (being tried out)", "The radio is by invitation. We keep the invitation and your answer, how many times and minutes you listened on the site and when you last did, and the feedback you sent. These are used only to improve the radio. While it plays, the tab remembers that it is on, until you close it. You can stop taking part on the radio page, and ask by email for deletion. All of it is deleted with your account."],
+];
+const withRadio = (secs: Sec[], on: unknown, i: number): Sec[] => (on ? secs.map((s, k) => (k === 1 ? { ...s, li: [...(s.li || []), RADIO[i]] } : s)) : secs);
+
 export default async function Privacy() {
-  const { lang } = await pageLang();
+  const { lang, user } = await pageLang();
+  // the radio is by invitation: its part shows to the people who see the radio
+  const radio = (await radioAccess(user)).access;
   return (<><Top />{lang === "en"
-    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 23 December 2026" intro="This page explains what Myostudio collects about you, what it's used for, who else gets it and how long it's kept." secs={EN(providers("en"))} />
-    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 23 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Myostudio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={HE(providers("he"))} />}</>);
+    ? <Legal lang="en" title="Privacy policy" updated="Last updated: 23 December 2026" intro="This page explains what Myostudio collects about you, what it's used for, who else gets it and how long it's kept." secs={withRadio(EN(providers("en")), radio, 1)} />
+    : <Legal lang="he" title="מדיניות פרטיות" updated="עודכן לאחרונה: 23 בדצמבר 2026" intro="בעמוד הזה מוסבר איזה מידע Myostudio אוסף עליכם, למה הוא משמש, מי עוד מקבל אותו וכמה זמן הוא נשמר." secs={withRadio(HE(providers("he")), radio, 0)} />}</>);
 }

@@ -203,6 +203,10 @@ const SCHEMA = [
   `alter table sources add column if not exists art_checked bigint`,
   `alter table library add column if not exists art text`,
   `alter table library add column if not exists art_checked bigint`,
+  // trying out the kids' radio, by invitation: status invited | yes | no | out (lib/radio-test)
+  `create table if not exists radio_testers (user_id text primary key references users(id) on delete cascade, status text not null default 'invited', text text not null default '',
+     invited_at timestamptz not null default now(), answered_at timestamptz, last_at timestamptz, plays int not null default 0, minutes int not null default 0, asked boolean not null default false)`,
+  `create table if not exists radio_feedback (id bigserial primary key, user_id text not null references users(id) on delete cascade, rating int, places text not null default '', text text not null default '', created_at timestamptz not null default now())`,
 ];
 
 export async function q(text: string, params: any[] = []): Promise<Row[]> {
