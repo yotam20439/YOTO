@@ -25,7 +25,7 @@ export default function ReportQueue({ rows }: { rows: Row[] }) {
       {list.map((e) => (
         <div key={e.id} className="repcard">
           <div className="row" style={{ gap: 10, alignItems: "flex-start" }}>
-            <img src={`/api/img/library/${e.id}`} alt="" />
+            <img src={`/api/img/library/${e.id}`} alt={`כריכה: ${e.title}`} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <b dir="auto"><a href={`/c/${e.id}`} target="_blank">{e.title}</a></b>
               <div className="small muted">

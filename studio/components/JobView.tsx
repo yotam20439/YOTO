@@ -207,8 +207,8 @@ function Review({ v, onDone }: { v: View; onDone: () => void }) {
                 setTimeout(() => el.focus(), 0);
               }} draggable title="גררו כדי להזיז" onDragStart={(e) => { setDrag(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => { setDrag(null); setOver(null); }}>⠿</span>
                     <span className="num">{i + 1}</span>
-                    <button className={`icobtn${picked[id] ? " mine" : ""}`} title="לבחור אייקון אחר" onClick={() => setPicker(id)}>
-                      {iconOf(id) ? <img src={`/api/img/icon/${encodeURIComponent(iconOf(id)!)}`} alt="" /> : <span className="spin" role="img" aria-label="טוען" />}
+                    <button className={`icobtn${picked[id] ? " mine" : ""}`} title="לבחור אייקון אחר" aria-label={`לבחור אייקון אחר לרצועה ${r.title}`} onClick={() => setPicker(id)}>
+                      {iconOf(id) ? <img src={`/api/img/icon/${encodeURIComponent(iconOf(id)!)}`} alt={`אייקון: ${r.title}`} /> : <span className="spin" role="img" aria-label="טוען" />}
                     </button>
                     <input type="text" aria-label={`שם רצועה ${i + 1}`} value={r.title} onChange={(e) => rename(id, e.target.value)} />
                     <span className="dur">{r.duration ? fmt(r.duration) : "~" + fmt(est(r))}</span>

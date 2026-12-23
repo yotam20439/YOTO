@@ -20,7 +20,7 @@ export default async function Library() {
     <div className="wrap" style={{ paddingBottom: 0, paddingTop: 8 }}>
       <a href="/podcasts" className="panel podstrip" style={{ margin: 0 }}>
         <span className="podcovers">
-          {PARTNERS.filter((p) => p.entryId && byId.has(p.entryId)).slice(0, 3).map((p) => <img key={p.slug} src={`/api/img/library/${p.entryId}?v=${byId.get(p.entryId!)}`} alt="" />)}
+          {PARTNERS.filter((p) => p.entryId && byId.has(p.entryId)).slice(0, 3).map((p) => <img key={p.slug} src={`/api/img/library/${p.entryId}?v=${byId.get(p.entryId!)}`} alt={`כריכה: ${p.name}`} />)}
         </span>
         <span className="podtext">
           <b><Ico n="mic" />יוצרי תוכן מקורי בעברית{anyNew && <span className="newmark">חדש!</span>}</b>

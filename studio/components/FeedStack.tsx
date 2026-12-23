@@ -61,8 +61,8 @@ export default function FeedStack() {
                       <p dir="auto">{it.body}</p>
                     </div>
                     <div className="fpic">
-                      {it.imgs ? <div className="ffan">{it.imgs.slice(0, 3).map((s, j) => <img key={j} src={s} alt="" style={{ transform: `rotate(${(j - 1) * 8}deg) translateX(${(j - 1) * -16}px)`, zIndex: 3 - Math.abs(j - 1) }} />)}</div>
-                        : it.img ? <img src={it.img} alt="" />
+                      {it.imgs ? <div className="ffan">{it.imgs.slice(0, 3).map((s, j) => <img key={j} src={s} alt={`תמונה ${j + 1} מתוך: ${it.title}`} style={{ transform: `rotate(${(j - 1) * 8}deg) translateX(${(j - 1) * -16}px)`, zIndex: 3 - Math.abs(j - 1) }} />)}</div>
+                        : it.img ? <img src={it.img} alt={`תמונה: ${it.title}`} />
                         : <span className="ficon"><Ico n={it.icon || "bell"} size={64} /></span>}
                     </div>
                   </div>

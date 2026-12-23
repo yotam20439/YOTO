@@ -1240,5 +1240,14 @@
 "בחרו סמיילי או כתבו כמה מילים": "Pick a face or write a few words",
 "כבר קיבלנו מכם הרבה פידבק היום, תודה! אפשר להמשיך מחר": "We already got a lot of feedback from you today, thank you! You can go on tomorrow",
 "בודקי הרדיו": "Radio testers",
-"בודקי הרדיו – Myostudio": "Radio testers \u2013 Myostudio"
+"בודקי הרדיו – Myostudio": "Radio testers \u2013 Myostudio",
+"כריכה: {0}": "Cover: {0}",
+"אייקון: {0}": "Icon: {0}",
+"תמונה: {0}": "Picture: {0}",
+"תמונה {0} מתוך: {1}": "Picture {0} of: {1}",
+"לבחור אייקון אחר לרצועה {0}": "Choose another icon for {0}",
+"סמל האפליקציה Myostudio": "Myostudio app icon",
+"התמונה שנבחרה": "The chosen picture",
+"תמונת הסדרה": "Series picture",
+"תמונת הדמות": "Character picture"
 }

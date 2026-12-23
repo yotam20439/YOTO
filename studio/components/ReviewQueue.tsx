@@ -35,7 +35,7 @@ export function PendingQueue({ rows }: { rows: PendingRow[] }) {
       {list.map((e) => (
         <div key={e.id} className="repcard">
           <div className="row" style={{ gap: 10, alignItems: "flex-start" }}>
-            <img src={`/api/img/library/${e.id}`} alt="" />
+            <img src={`/api/img/library/${e.id}`} alt={`כריכה: ${e.title}`} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <b dir="auto"><a href={`/library#${e.id}`} target="_blank">{e.title}</a></b>
               <div className="small muted">
@@ -97,7 +97,7 @@ export function SuspectQueue({ rows, lastScan }: { rows: SuspectRow[]; lastScan:
           {list.map((c) => (
             <div key={c.cardId} className="repcard">
               <div className="row" style={{ gap: 10, alignItems: "flex-start" }}>
-                {c.libId ? <img src={`/api/img/library/${c.libId}`} alt="" /> : <span className="repnoimg"><Ico n="warn" /></span>}
+                {c.libId ? <img src={`/api/img/library/${c.libId}`} alt={`כריכה: ${c.title}`} /> : <span className="repnoimg"><Ico n="warn" /></span>}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <b dir="auto">{c.libId && c.library !== "hidden" ? <a href={`/library#${c.libId}`} target="_blank">{c.title}</a> : c.title}</b>
                   <div className="small muted">

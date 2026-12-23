@@ -146,7 +146,7 @@ export function InstallBanner() {
   return (
     <>
       <div className="install" role="button" tabIndex={0} onClick={go} onKeyDown={(e) => e.key === "Enter" && go()} style={{ cursor: "pointer" }}>
-        <img src="/icon-192.png" alt="" />
+        <img src="/icon-192.png" alt="סמל האפליקציה Myostudio" />
         <div>
           <b><Ico n="phone" />Myostudio כאפליקציה</b>
           <span className="small muted">{ios ? "לחצו כאן ונראה לכם איך מוסיפים למסך הבית. ככה גם מקבלים התראות." : "לחצו כאן להתקנה: אייקון במסך הבית, נפתח במסך מלא, וגם התראות כשהכרטיס מוכן."}</span>
@@ -157,7 +157,7 @@ export function InstallBanner() {
       {guide && (
         <div className={`a2hs ${ios} ${side}`} onClick={() => setGuide(false)} role="dialog" aria-modal="true" aria-label="הוספה למסך הבית">
           <div className="a2hsbox">
-            <img src="/icon-192.png" alt="" />
+            <img src="/icon-192.png" alt="סמל האפליקציה Myostudio" />
             <ol>
               <li>לוחצים על כפתור השיתוף <b><Ico n="up" /></b> {ios === "safari" ? (side === "left" ? "בפס שלמטה, בצד שמאל (ואם לא רואים אותו: על ··· ואז \"שיתוף\")" : "בפס שלמטה, בצד ימין (ואם לא רואים אותו: על ··· ואז \"שיתוף\")") : "למעלה, ליד הכתובת"}</li>
               <li>גוללים ובוחרים <b>"הוספה למסך הבית"</b></li>

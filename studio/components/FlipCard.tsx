@@ -19,7 +19,7 @@ export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack, ba
             {noCover ? (
               <div style={{ width: "100%", height: "100%", background: "linear-gradient(160deg,#2b2350,#c483a8)", color: "#ffe14a", display: "grid", placeItems: "center", fontWeight: 800, fontSize: 22, padding: 16, textAlign: "center" }}>{card.title}</div>
             ) : (
-              <img src={coverSrc || `/api/img/cover/${card.id}?v=${card.updated_at || 0}`} alt="" onError={() => setNoCover(true)} />
+              <img src={coverSrc || `/api/img/cover/${card.id}?v=${card.updated_at || 0}`} alt={`כריכה: ${card.title}`} onError={() => setNoCover(true)} />
             )}
             {badge && <div className="coverbadge">{badge}</div>}
             <div className="hint" aria-hidden="true">לחצו כדי להפוך ↻</div>
@@ -30,7 +30,7 @@ export default function FlipCard({ card, coverSrc, footer, noEdit, emptyBack, ba
             <ol tabIndex={on ? 0 : undefined} aria-label="הרצועות">
               {card.tracks.map((t, i) => (
                 <li key={i}>
-                  <img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" />
+                  <img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt={`אייקון: ${t.title}`} />
                   <span translate="no">{i + 1}. {t.title}</span>
                 </li>
               ))}

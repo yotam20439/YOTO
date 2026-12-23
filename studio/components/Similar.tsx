@@ -21,7 +21,7 @@ export default function Similar({ matches, where, onSkip, skipLabel }: { matches
       <p className="small muted" style={{ margin: "2px 0 8px" }}>מוסיפים אותו ל-Yoto שלכם בלחיצה, בלי לחכות להורדה ולהעלאה.</p>
       {matches.map((m) => (
         <a key={m.id} className="simrow" href={`/c/${m.id}`} onClick={() => send("similar_open", { id: m.id, where })}>
-          <img src={`/api/img/library/${m.id}`} alt="" />
+          <img src={`/api/img/library/${m.id}`} alt={`כריכה: ${m.title}`} />
           <span><b dir="auto">{m.title}</b>
             <small className="muted">{m.reason === "tracks" && m.of ? `${m.matched} מתוך ${m.of} הרצועות שלכם כבר שם` : m.reason === "link" ? "מאותו קישור בדיוק" : m.tracks === 1 ? "רצועה אחת" : `${m.tracks} רצועות`}</small></span>
           <span className="btn sm primary simgo">להוסיף</span>

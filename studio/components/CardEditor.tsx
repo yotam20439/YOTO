@@ -126,7 +126,7 @@ export default function CardEditor({ id }: { id: string }) {
                 setTimeout(() => el.focus(), 0);
               }} draggable onDragStart={(e) => { setDrag(t.id); e.dataTransfer.setData("text/plain", t.id); }} onDragEnd={() => setDrag(null)}>⠿</span>
               <span className="num">{i + 1}</span>
-              <button className="icobtn" title="לבחור אייקון אחר" onClick={() => setPicker(t.id)}><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" /></button>
+              <button className="icobtn" title="לבחור אייקון אחר" aria-label={`לבחור אייקון אחר לרצועה ${t.title}`} onClick={() => setPicker(t.id)}><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt={`אייקון: ${t.title}`} /></button>
               <input type="text" aria-label={`שם רצועה ${i + 1}`} value={t.title} onChange={(e) => set(t.id, { title: e.target.value })} />
               <span className="dur">{fmt(t.duration || 0)}</span>
               {i > 0 && <button className="btn ghost mobile-only" style={{ padding: "4px 9px" }} title="למעלה" onClick={() => moveTo(t.id, on[i - 1].id)}>↑</button>}
@@ -156,7 +156,7 @@ export default function CardEditor({ id }: { id: string }) {
         <div className="panel">
           <div className="row between"><h2 className="h3" style={{ margin: 0 }}>רצועות</h2><span className="pill">{on.length} רצועות · {fmt(on.reduce((n, t) => n + (t.duration || 0), 0))}</span></div>
           <ul className="tracks">{on.map((t, i) => (
-            <li key={t.id}><span className="num">{i + 1}</span><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt="" width={24} height={24} /><span className="t">{t.title}</span><span className="dur">{fmt(t.duration || 0)}</span></li>
+            <li key={t.id}><span className="num">{i + 1}</span><img src={`/api/img/icon/${encodeURIComponent(t.icon || "star")}`} alt={`אייקון: ${t.title}`} width={24} height={24} /><span className="t">{t.title}</span><span className="dur">{fmt(t.duration || 0)}</span></li>
           ))}</ul>
           {err && <div className="err" role="alert">{err}</div>}
         </div>

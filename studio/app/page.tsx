@@ -38,7 +38,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <div className="row between"><h2 style={{ margin: 0 }}><Ico n="books" />כרטיסים מוכנים שמשפחות כבר מוסיפות</h2><a className="small" href="/library">לכל הספרייה ←</a></div>
             <p className="muted small" style={{ margin: "4px 0 10px" }}>אפשר להסתכל בלי להירשם. לחיצה על כרטיס מראה מה יש בו.</p>
             <div className="shelfrow">
-              {shelf.map((e) => <a key={e.id} href={`/c/${e.id}`} className="exitem"><img src={`/api/img/library/${e.id}?v=${e.updated_at}`} alt="" loading="lazy" /><b translate="no">{e.title}</b></a>)}
+              {shelf.map((e) => <a key={e.id} href={`/c/${e.id}`} className="exitem"><img src={`/api/img/library/${e.id}?v=${e.updated_at}`} alt={`כריכה: ${e.title}`} loading="lazy" /><b translate="no">{e.title}</b></a>)}
             </div>
           </div>
         )}

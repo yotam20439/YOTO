@@ -220,7 +220,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
               {picker.e.tracks.map((t, i) => (
                 <li key={i} onClick={() => setPicker({ ...picker, on: picker.on.map((v, k) => (k === i ? !v : v)) })} className={picker.on[i] ? "" : "off"}>
                   <input type="checkbox" aria-label={t.title} checked={picker.on[i]} readOnly />
-                  {t.icon && <img src={`/api/img/icon/${encodeURIComponent(t.icon)}`} alt="" />}
+                  {t.icon && <img src={`/api/img/icon/${encodeURIComponent(t.icon)}`} alt={`אייקון: ${t.title}`} />}
                   <span className="t">{t.title}</span>
                   {t.duration > 0 && <span className="dur">{Math.round(t.duration / 60)} דק׳</span>}
                 </li>

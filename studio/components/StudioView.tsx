@@ -239,7 +239,7 @@ function SeriesPanel({ d, onDone }: { d: Data; onDone: () => void }) {
           <label>רקע לכריכה</label><select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>{THEMES.map((t) => <option key={t} value={t}>{t}</option>)}</select>
           <label>תמונה לכריכה <span className="muted small">(לא חובה; בלעדיה, התמונה של הדמות)</span></label>
           <input type="file" accept="image/*" onChange={async (e) => { const x = e.target.files?.[0]; if (x) setF({ ...f, photo: await pictureB64(x) }); }} />
-          {f.photo ? <img src={`data:image/jpeg;base64,${f.photo}`} alt="" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : f.id && d.series.find((s) => s.id === f.id)?.has_photo ? <img src={`/api/admin/studio/series?photo=${f.id}`} alt="" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : null}
+          {f.photo ? <img src={`data:image/jpeg;base64,${f.photo}`} alt="התמונה שנבחרה" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : f.id && d.series.find((s) => s.id === f.id)?.has_photo ? <img src={`/api/admin/studio/series?photo=${f.id}`} alt="תמונת הסדרה" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : null}
           {msg && <div className="err" role="alert">{msg}</div>}
           <div className="row" style={{ gap: 8, marginTop: 12 }}><button className="btn primary" onClick={save} disabled={!f.title.trim()}>שמירה</button><button className="btn ghost" onClick={() => setF(null)}>ביטול</button></div>
         </div>
@@ -269,7 +269,7 @@ function CharsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
       <p className="muted small" style={{ margin: "0 0 8px" }}>דמות שומרת את הקול, המודל, משפט פתיחה ומשפט סיום קבועים, את הרקע (מוזיקה וגלים) ואת התמונה. בכל פרק חדש כותבים רק את האמצע.</p>
       {d.characters.map((c) => (
         <div key={c.id} className="row" style={{ justifyContent: "space-between", gap: 8, padding: "8px 0", borderBottom: "1px dashed var(--line)" }}>
-          <div className="row" style={{ gap: 10 }}>{c.has_photo && <img src={`/api/admin/studio/characters?photo=${c.id}`} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 10 }} />}
+          <div className="row" style={{ gap: 10 }}>{c.has_photo && <img src={`/api/admin/studio/characters?photo=${c.id}`} alt={`תמונה: ${c.name}`} style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 10 }} />}
             <div><b translate="no">{c.name}</b><div className="muted small">{`${d.voices.find((v) => v.id === c.voice)?.name || c.voice} · ${c.music_bed ? "עם מוזיקה" : "בלי מוזיקה"} · ${c.waves_bed ? "עם גלים" : "בלי גלים"}`}</div></div></div>
           <button className="btn ghost small" onClick={() => setF({ id: c.id, name: c.name, voice: c.voice, model: c.model, opening: c.opening || "", closing: c.closing || "", music_bed: c.music_bed || "", waves_bed: c.waves_bed || "", mix: c.mix, icon: c.icon || "", photo: "" })}><Ico n="pencil" />עריכה</button>
         </div>
@@ -300,7 +300,7 @@ function CharsPanel({ d, onDone }: { d: Data; onDone: () => void }) {
           <label>אייקון לרצועה <span className="muted small">(שם באנגלית, למשל turtle)</span></label><input type="text" dir="ltr" value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value })} placeholder="turtle" />
           <label>תמונה של הדמות <span className="muted small">(לכריכה)</span></label>
           <input type="file" accept="image/*" onChange={async (e) => { const x = e.target.files?.[0]; if (x) setF({ ...f, photo: await pictureB64(x) }); }} />
-          {f.photo ? <img src={`data:image/jpeg;base64,${f.photo}`} alt="" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : f.id && d.characters.find((c) => c.id === f.id)?.has_photo ? <img src={`/api/admin/studio/characters?photo=${f.id}`} alt="" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : null}
+          {f.photo ? <img src={`data:image/jpeg;base64,${f.photo}`} alt="התמונה שנבחרה" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : f.id && d.characters.find((c) => c.id === f.id)?.has_photo ? <img src={`/api/admin/studio/characters?photo=${f.id}`} alt="תמונת הדמות" style={{ maxWidth: 120, borderRadius: 10, marginTop: 6 }} /> : null}
           {msg && <div className="err" role="alert">{msg}</div>}
           <div className="row" style={{ gap: 8, marginTop: 12 }}>
             <button className="btn primary" onClick={save} disabled={!f.name.trim()}>שמירה</button><button className="btn ghost" onClick={() => setF(null)}>ביטול</button>

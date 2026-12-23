@@ -162,7 +162,7 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
                   <p className="small"><b dir="auto">{r.title}</b>{r.author && <span className="muted"> · {r.author}</span>}</p>
                   {r.alts.length ? r.alts.map((a) => (
                     <div key={a.link} className="alt">
-                      {a.art ? <img src={a.art} alt="" /> : <span className="noart">{a.kind === "library" ? <Ico n="books" /> : <Ico n="mic" />}</span>}
+                      {a.art ? <img src={a.art} alt={`תמונה: ${a.title}`} /> : <span className="noart">{a.kind === "library" ? <Ico n="books" /> : <Ico n="mic" />}</span>}
                       <div><b dir="auto">{a.title}</b><span className="muted small" dir="auto">{a.show ? `${a.show} · ` : ""}{a.why}</span></div>
                       <button className="btn sm primary" onClick={() => useAlt(r.url, a)}>{a.kind === "library" ? "לספרייה ↗" : "להשתמש"}</button>
                     </div>

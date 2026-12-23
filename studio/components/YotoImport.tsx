@@ -139,7 +139,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                       <div key={c.cardId} className="ywrap">
                         <label className={`yrow ${c.ok || c.big ? "" : "off"}`}>
                           <input type="checkbox" disabled={!c.ok && !c.big} checked={pick.has(c.cardId)} onChange={() => toggle(pick, c.cardId, setPick)} />
-                          <span className="ycover">{c.cover ? <img src={c.cover} alt="" /> : <Ico n="headphones" />}</span>
+                          <span className="ycover">{c.cover ? <img src={c.cover} alt={`כריכה: ${c.title}`} /> : <Ico n="headphones" />}</span>
                           <span className="ytext"><b>{c.title}</b><span className="muted small">{c.ok ? `${c.tracks} רצועות` : c.reason}</span></span>
                         </label>
                         {c.big && pick.has(c.cardId) && o && (
@@ -182,7 +182,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                         {sFresh.map((c) => (
                           <label key={c.cardId} className={`yrow ${c.ok ? "" : "off"}`}>
                             <input type="checkbox" disabled={!c.ok} checked={sPick.has(c.cardId)} onChange={() => toggle(sPick, c.cardId, setSPick)} />
-                            <span className="ycover">{c.cover ? <img src={c.cover} alt="" /> : <Ico n="headphones" />}</span>
+                            <span className="ycover">{c.cover ? <img src={c.cover} alt={`כריכה: ${c.title}`} /> : <Ico n="headphones" />}</span>
                             <span className="ytext"><b>{c.title}</b><span className="muted small">{c.ok ? `${c.tracks} רצועות` : c.reason}</span></span>
                           </label>
                         ))}
@@ -218,7 +218,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                   {done.map((c) => (
                     <label key={c.id} className="yrow">
                       <input type="checkbox" checked={share.has(c.id)} onChange={() => toggle(share, c.id, setShare)} />
-                      <span className="ycover"><img src={`/api/img/cover/${c.id}`} alt="" /></span>
+                      <span className="ycover"><img src={`/api/img/cover/${c.id}`} alt={`כריכה: ${c.title}`} /></span>
                       <span className="ytext"><b>{c.title}</b></span>
                     </label>
                   ))}

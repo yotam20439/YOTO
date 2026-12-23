@@ -8,7 +8,7 @@ export default async function PodStrips({ partners, about = false }: { partners:
     <div style={{ display: "grid", gap: 10 }}>
       {partners.map((p) => (
         <a key={p.slug} href={`/podcasts/${p.slug}`} className="panel podstrip" style={{ margin: 0 }}>
-          {p.entryId && covers.has(p.entryId) && <img src={`/api/img/library/${p.entryId}?v=${covers.get(p.entryId)}`} alt="" />}
+          {p.entryId && covers.has(p.entryId) && <img src={`/api/img/library/${p.entryId}?v=${covers.get(p.entryId)}`} alt={`כריכה: ${p.name}`} />}
           <span className="podtext">
             <b translate="no">{p.name}{isNewPartner(p) && <span className="newmark">חדש!</span>}</b>
             <span className="muted small">מאת {p.by} · פודקאסט לילדים, ופרקים חדשים מתעדכנים לבד</span>
