@@ -39,7 +39,7 @@ textarea { min-height: 104px; resize: vertical; field-sizing: content; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
 audio { display: block; width: 100%; margin-top: 12px; }
 
-.atabs { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 2px; margin: 10px 0 14px; }
+.atabs { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 20px 16px; margin: 10px -18px 8px; background: linear-gradient(var(--bg) calc(100% - 8px), transparent); }
 .atabs::-webkit-scrollbar { display: none; }
 .atabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; font: 700 16px "Rubik", sans-serif; padding: 9px 16px; border-radius: 99px; border: 3px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
 .atabs button[aria-selected=true] { background: var(--ink); color: #fff; box-shadow: 3px 3px 0 var(--brand); }
