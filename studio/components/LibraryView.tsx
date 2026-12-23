@@ -1,5 +1,6 @@
 "use client";
 import { radioQuiet } from "@/lib/radio";
+import Glide from "./Glide";
 import { useEffect, useRef, useState } from "react";
 import Loader from "./Loader";
 import { AGES } from "@/lib/ages";
@@ -27,6 +28,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const [sort, setSort] = useState<"likes" | "adds" | "new">("new");
+  const revealed = useRef(false); // the first batch of cards rises in once, later filtering just swaps
   const [burst, setBurst] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [kid, setKid] = useState<string | null | undefined>(undefined);
@@ -193,7 +195,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
               {luckyNow.tracks.length > 0 && <p className="small muted" style={{ textAlign: "center", margin: "0 0 10px" }}>{`${luckyNow.tracks.length === 1 ? "רצועה אחת" : `${luckyNow.tracks.length} רצועות`}${luckyNow.adds >= SHOW_FROM ? ` · ${luckyNow.adds} הוסיפו` : ""}`}</p>}
               <div className="row" style={{ justifyContent: "center", gap: 8, marginBottom: 12 }}>
                 <button className={`heart${luckyNow.liked ? " on" : ""}${burst === luckyNow.id ? " burst" : ""}`} onClick={() => like(luckyNow)} aria-pressed={luckyNow.liked} aria-label={luckyNow.liked ? "ביטול אהבתי" : "אהבתי"}>
-                  <span className="h">{luckyNow.liked ? <Ico n="heart" /> : <Ico n="heart_empty" />}</span>{luckyNow.likes >= SHOW_FROM && <span>{luckyNow.likes}</span>}
+                  <span className="h hfill"><Ico n="heart_empty" /><span className="hf"><Ico n="heart" /></span></span>{luckyNow.likes >= SHOW_FROM && <span>{luckyNow.likes}</span>}
                 </button>
                 {playBtn(luckyNow)}
                 <button className="share" onClick={() => share(luckyNow)}>{copied === luckyNow.id ? <><Ico n="check" />{"הקישור הועתק"}</> : <><Ico n="share" />{"שיתוף"}</>}</button>
@@ -239,6 +241,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
       <div className="panel" style={{ padding: 14 }}>
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="🔍 חיפוש: לילה טוב, חנוכה, סיפורים…" aria-label="חיפוש בספרייה" />
         <div className="sorts" role="group" aria-label="מיון">
+          <Glide />
           {([["new", "🆕 חדשים"], ["likes", "❤️ הכי אהובים"], ["adds", "➕ הכי מוסיפים"]] as const).map(([k, l]) => (
             <button key={k} aria-pressed={sort === k} className={`chipbtn${sort === k ? " on" : ""}`} onClick={() => setSort(k)}><IcoText t={l} /></button>
           ))}
@@ -265,7 +268,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           const r = await fetch("/api/library/purge", { method: "POST" }).then((x) => x.json()).catch(() => ({}));
           setErr(`🧹 נמחקו ${r.removed ?? 0} כרטיסים מוסתרים.`); load();
         }}><Ico n="broom" />מחיקת הכרטיסים המוסתרים</button>}</div>}
-      {list === null ? <Loader page={false} label="מביאים את הכרטיסים…" /> : list.length === 0 ? (
+      {list === null ? <LibSkeleton /> : list.length === 0 ? (
         <div className="panel" style={{ textAlign: "center" }}>
           <p><b>{text ? "לא נמצא כרטיס כזה." : "הספרייה עוד ריקה."}</b></p>
           <p className="muted small">יצרתם כרטיס שאתם אוהבים? בעמוד העריכה של הכרטיס יש כפתור "🌍 שיתוף בספרייה".</p>
@@ -277,7 +280,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
           <p className="muted small">{sort === "likes" ? "לוחצים על הלב של כרטיס שאהבתם, והוא יופיע כאן." : "כרטיסים שחברים הוסיפו ל-Yoto שלהם יופיעו כאן."} <button className="linkbtn" onClick={() => { setSort("new"); setTopic(null); chooseAge(null); }}>לכל הכרטיסים</button></p>
         </div>
       ) : (
-        <div className="gallery libgrid">
+        <div className={`gallery libgrid${revealed.current ? "" : " reveal"}`} onAnimationEnd={() => { revealed.current = true; }}>
           {shown.map((e) => (
             <div key={e.id} className={off(e) ? "libhidden" : ""}>
             <FlipCard noEdit badge={e.fresh ? "✨ חדש" : undefined} coverSrc={`/api/img/library/${e.id}?v=${e.updated_at}`}
@@ -300,7 +303,7 @@ export default function LibraryView({ loggedIn, yoto, admin }: { loggedIn: boole
                     {e.youtube && <span className="pill run" title="צריך את תוכנת העזר במחשב"><Ico n="play" />יוטיוב</span>}
                     {e.adds >= SHOW_FROM && <span className="pill ok">{e.adds} הוסיפו</span>}
                     <button className={`heart${e.liked ? " on" : ""}${burst === e.id ? " burst" : ""}`} onClick={() => like(e)} disabled={off(e)} aria-pressed={e.liked} aria-label={e.liked ? "ביטול אהבתי" : "אהבתי"} title={e.liked ? "ביטול אהבתי" : "אהבתי"}>
-                      <span className="h">{e.liked ? <Ico n="heart" /> : <Ico n="heart_empty" />}</span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
+                      <span className="h hfill"><Ico n="heart_empty" /><span className="hf"><Ico n="heart" /></span></span>{e.likes >= SHOW_FROM && <span>{e.likes}</span>}
                     </button>
                     {playBtn(e)}
                     {loggedIn && !e.mine && !e.hidden && <button className="share" onClick={() => report(e)} title="דיווח על הכרטיס" aria-label="דיווח על הכרטיס"><Ico n="flag" /></button>}
@@ -417,6 +420,20 @@ function AdminAdd({ onDone }: { onDone: () => void }) {
       </select>
       {msg && <div className="err" role="alert">{msg}</div>}
       <div className="row" style={{ marginTop: 12 }}><button className="btn primary" onClick={save}>הוספה לספרייה</button><button className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
+    </div>
+  );
+}
+
+/** Card-shaped placeholders while the library loads; shown only if loading takes more than 300ms, so a fast load doesn't flash. */
+function LibSkeleton() {
+  const [show, setShow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setShow(true), 300); return () => clearTimeout(t); }, []);
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">מביאים את הכרטיסים…</span>
+      {show && <div className="gallery libgrid skelgrid" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="skel"><div className="skelcard" /><div className="skelline" /><div className="skelline short" /></div>
+      ))}</div>}
     </div>
   );
 }

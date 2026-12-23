@@ -1,5 +1,6 @@
 "use client";
 import PasswordInput from "./PasswordInput";
+import Glide from "./Glide";
 import NewPassword from "./NewPassword";
 import { pwChecks } from "@/lib/pwrules";
 import { useEffect, useState } from "react";
@@ -40,6 +41,7 @@ export default function Auth({ next = "/home", start }: { next?: string; start?:
     <form className="panel" onSubmit={submit} style={{ maxWidth: 440, margin: "0 auto" }}>
       {deleted && <div className="okbox small" style={{ marginBottom: 12 }}>החשבון נמחק. תודה שהייתם איתנו 💛</div>}
       <div className="tabs">
+        <Glide />
         <button type="button" aria-pressed={mode === "signup"} className={mode === "signup" ? "on" : ""} onClick={() => setMode("signup")}>משתמש חדש</button>
         <button type="button" aria-pressed={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>כבר יש לי משתמש</button>
       </div>

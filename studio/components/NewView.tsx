@@ -1,5 +1,7 @@
 "use client";
 import { Px } from "./Doodles";
+import HoldButton from "./HoldButton";
+import { useUploadFill } from "./UploadFill";
 import { useEffect, useRef, useState } from "react";
 import Recorder from "./Recorder";
 import Ico from "./Ico";
@@ -19,6 +21,7 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
   // a link handed in from outside (a creator's "add to Yoto" link, or an email): already filled in
   useEffect(() => { const u = new URLSearchParams(location.search).get("url"); if (u && /^https?:\/\//i.test(u)) setLinks(u); }, []);
   const [ups, setUps] = useState<Up[]>([]);
+  const fill = useUploadFill(ups);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -195,13 +198,13 @@ export default function NewView({ yoto, uid, local = false }: { yoto: boolean; u
         {sp && <div className="note small"><Ico n="headphones" />שירים, אלבומים ופלייליסטים מ-Spotify מוגנים בהגנת העתקה, ולכן אי אפשר להוריד אותם, והם לא ייכנסו. פודקאסטים מ-Spotify כן עובדים. מוזיקה שיש לכם אפשר להעלות כקבצים כאן למטה.</div>}
 
         <label><Ico n="folder" />קבצים מהמכשיר</label>
-        <div className={`dropzone${over ? " over" : ""}`} role="button" tabIndex={0} onClick={() => pick.current?.click()}
+        <div className={`dropzone${over ? " over" : ""}${fill.cls}`} style={fill.style} role="button" tabIndex={0} onClick={() => pick.current?.click()}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.current?.click(); } }}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}>
-          <b>גררו לכאן קבצי שמע</b>, או לחצו לבחירה מהמחשב או מהטלפון
-          <div className="muted small">MP3, M4A, WAV, OGG, FLAC · עד 100MB לקובץ · הקלטות שלכם, שירים שקניתם, סיפורים של סבתא 💛</div>
-        </div>
+          <span className="uplbl">{fill.active ? <b>{fill.label}</b> : fill.done ? <b><Ico n="check" />הקבצים הועלו. אפשר להוסיף עוד</b> : <><b>גררו לכאן קבצי שמע</b>, או לחצו לבחירה מהמחשב או מהטלפון</>}
+          <div className="muted small">MP3, M4A, WAV, OGG, FLAC · עד 100MB לקובץ · הקלטות שלכם, שירים שקניתם, סיפורים של סבתא 💛</div></span>
+        </div>{fill.live}
         <label><Ico n="mic" />הקלטה</label>
         <p className="muted small" style={{ margin: "0 0 6px" }}>מקליטים ישר מהטלפון: סבא וסבתא מספרים סיפור, שיר לפני השינה, ברכה ליום הולדת.</p>
         <Recorder onFile={(f) => addFiles([f])} />
@@ -261,8 +264,8 @@ function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) =>
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${d.url}`)}`, "_blank", "noopener");
     setMsg("✅ הקישור הועתק. כשתגיע הקלטה, היא תחכה לכם כאן.");
   }
-  async function dismiss(r: Rec) {
-    if (!await ask(`למחוק את ההקלטה "${r.title}"?`, { ok: "מחיקה", danger: true })) return;
+  async function dismiss(r: Rec, held = false) {
+    if (!held && !await ask(`למחוק את ההקלטה "${r.title}"?`, { ok: "מחיקה", danger: true })) return;
     await fetch(`/api/invites/rec/${r.id}`, { method: "DELETE" });
     setRecs((l) => l.filter((x) => x.id !== r.id));
     setUps((u) => u.filter((x) => x.pathname !== r.pathname));
@@ -283,7 +286,7 @@ function Grandma({ ups, setUps }: { ups: Up[]; setUps: (f: (u: Up[]) => Up[]) =>
                 <span className="t"><span translate="no">{r.title}</span>{r.from && <span className="muted small"> · <span translate="no">{r.from}</span></span>}</span>
                 <audio controls aria-label="ההקלטה" preload="none" src={`/api/invites/rec/${r.id}`} style={{ height: 32, maxWidth: 180 }} />
                 {!inCard(r) && <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => setUps((u) => [...u, { key: `rec-${r.id}`, name: r.title, size: r.size, pct: 100, pathname: r.pathname }])}><Ico n="plus" /></button>}
-                <button type="button" className="btn ghost" style={{ padding: "4px 10px" }} onClick={() => dismiss(r)} title="מחיקת ההקלטה"><Ico n="trash" /></button>
+                <HoldButton className="btn ghost" label={`החזיקו למחיקת ההקלטה ${r.title}`} onTap={() => dismiss(r)} onDone={() => dismiss(r, true)}><Ico n="trash" /></HoldButton>
               </li>
             ))}
           </ul>

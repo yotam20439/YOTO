@@ -166,7 +166,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
             )}
             <div className="sharebox" style={{ marginTop: 14 }}>
               <label className="row" style={{ gap: 8, alignItems: "center", cursor: "pointer" }}>
-                <input type="checkbox" checked={withShared} onChange={(e) => loadShared(e.target.checked)} />
+                <input type="checkbox" role="switch" className="switch" checked={withShared} onChange={(e) => loadShared(e.target.checked)} />
                 <b>לכלול גם כרטיסים שאחרים שיתפו איתי ב-Yoto</b>
               </label>
               <p className="muted small" style={{ margin: "6px 0 0" }}>כרטיסים שמופיעים אצלכם באפליקציה תחת Shared cards. כל כרטיס שתבחרו יועתק לחשבון שלכם ככרטיס חדש שלכם, שאפשר לערוך כאן. הכרטיס המקורי לא משתנה. כרטיסים של Yoto עצמה (שנקנו או חינמיים) לא מופיעים כאן.</p>

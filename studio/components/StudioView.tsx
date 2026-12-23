@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Glide from "./Glide";
 import { AGES } from "@/lib/ages";
 import { TAGS } from "@/lib/tags";
 import { splitScript } from "@/lib/script";
@@ -79,7 +80,7 @@ export default function StudioView() {
           : <p style={{ margin: 0 }}>{d.ready ? "לא הצלחתי לקרוא כמה קרדיטים נשארו ב-ElevenLabs." : "עוד אין מפתח ל-ElevenLabs (ראו למטה). ייבוא קבצים עובד גם בלעדיו."}</p>}
         <p className="muted small" style={{ margin: "4px 0 0" }}>{`הקראה עולה בערך קרדיט לכל תו. החודש הוקראו כאן ${d.used.toLocaleString()} תווים, מתוך התקרה שלנו: ${d.cap.toLocaleString()} (ELEVENLABS_MONTHLY_CHARS ב-Vercel). ההרכבה עם הרקע נעשית אצלנו, ולא עולה קרדיטים.`}</p>
       </div>
-      <div className="sorts" role="tablist" style={{ margin: "10px 0" }}>{tabs.map(([k, l]) => <button key={k} className={`chipbtn${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="sorts" role="tablist" style={{ margin: "10px 0" }}><Glide />{tabs.map(([k, l]) => <button key={k} className={`chipbtn${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "new" && (d.ready ? <NewOne d={d} left={left} onDone={load} /> : <Setup />)}
       {tab === "import" && <ImportOne d={d} onDone={load} />}
       {tab === "series" && <SeriesPanel d={d} onDone={load} />}

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { useUploadFill } from "./UploadFill";
 import Ico from "./Ico";
 
 type F = { title: string; url: string; duration: number; bytes: number; from: string };
@@ -15,6 +16,7 @@ export default function AddTracks({ cardId, onAdded }: { cardId: string; onAdded
   const [notes, setNotes] = useState<string[]>([]);
   const [room, setRoom] = useState(100);
   const [ups, setUps] = useState<Up[]>([]);
+  const fill = useUploadFill(ups);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -77,7 +79,7 @@ export default function AddTracks({ cardId, onAdded }: { cardId: string; onAdded
         ))}</ul>
       </> : <p className="small muted">לא נמצאו רצועות חדשות בקישורים האלה (או שהן כבר בכרטיס).</p>)}
       <label><Ico n="folder" />או קבצים מהמכשיר</label>
-      <button className="btn ghost" onClick={() => fileRef.current?.click()}><Ico n="folder" />לבחור קבצים</button>
+      <button className={`btn ghost${fill.cls}`} style={fill.style} onClick={() => fileRef.current?.click()}><span className="uplbl">{fill.active ? fill.label : fill.done ? <><Ico n="check" />הועלו</> : <><Ico n="folder" />לבחור קבצים</>}</span></button>{fill.live}
       <input ref={fileRef} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
       {ups.length > 0 && <ul className="tracks">{ups.map((u) => <li key={u.key}><span className="t" dir="auto">{u.name}</span><span className="dur">{u.error || (u.pathname ? "✓" : `${Math.round(u.pct)}%`)}</span></li>)}</ul>}
       {count > room && <p className="err" role="alert">{`בכרטיס נשאר מקום ל-${room} רצועות. הורידו כמה מהסימון.`}</p>}

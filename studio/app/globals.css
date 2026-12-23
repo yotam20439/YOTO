@@ -982,3 +982,130 @@ body:has(.radioadmin) .sitefoot { display: none; }
 .radiorow + .radiorow { border-top: 1px dashed var(--line); }
 .radiorow > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .radiorow > button { flex: none; }
+
+
+/* ===== Motion (23 Dec 2026): short, hard-edged moves that fit the pixel style. All of it stops with
+   prefers-reduced-motion and with the "עצירת אנימציות" link (html.still). ===== */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* user menu: grows out of the name button, items drop in one after the other, shrinks back on close */
+.menu { transform-origin: top right; animation: menuIn .24s cubic-bezier(.34, 1.45, .64, 1) both; }
+[dir=rtl] .menu { transform-origin: top left; }
+.menu > * { animation: menuItem .2s ease-out both; }
+.menu > :nth-child(1) { animation-delay: 18ms; }
+.menu > :nth-child(2) { animation-delay: 36ms; }
+.menu > :nth-child(3) { animation-delay: 54ms; }
+.menu > :nth-child(4) { animation-delay: 72ms; }
+.menu > :nth-child(5) { animation-delay: 90ms; }
+.menu > :nth-child(6) { animation-delay: 108ms; }
+.menu > :nth-child(7) { animation-delay: 126ms; }
+.menu > :nth-child(8) { animation-delay: 144ms; }
+.menu > :nth-child(9) { animation-delay: 162ms; }
+.menu > :nth-child(10) { animation-delay: 180ms; }
+.menu > :nth-child(11) { animation-delay: 198ms; }
+.menu > :nth-child(12) { animation-delay: 216ms; }
+.menu > :nth-child(13) { animation-delay: 234ms; }
+.menu > :nth-child(14) { animation-delay: 252ms; }
+.menu > :nth-child(15) { animation-delay: 270ms; }
+.menu > :nth-child(16) { animation-delay: 288ms; }
+.menu > :nth-child(17) { animation-delay: 306ms; }
+.menu > :nth-child(18) { animation-delay: 324ms; }
+.menu > :nth-child(19) { animation-delay: 342ms; }
+.menu > :nth-child(20) { animation-delay: 360ms; }
+.menu.shut { animation: menuOut .14s ease-in both; }
+.menu.shut > * { animation: none; }
+@keyframes menuIn { from { opacity: 0; transform: scale(.82); } 70% { opacity: 1; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+@keyframes menuOut { to { opacity: 0; transform: scale(.86); } }
+@keyframes menuItem { from { opacity: 0; transform: translateY(-4px); } }
+
+/* tabs: the selected look is one piece (.glide) that slides to the chosen tab */
+.glides { position: relative; isolation: isolate; }
+.glide { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; }
+.glide.ready { transition: transform .34s cubic-bezier(.34, 1.3, .64, 1), width .34s cubic-bezier(.34, 1.3, .64, 1), height .2s, opacity .15s; }
+.glides > button, .glides > a { position: relative; transition: color .2s; }
+.tabs.glides button.on { background: transparent; box-shadow: none; }
+.tabs .glide { background: #fff; border-radius: 10px; box-shadow: 2px 2px 0 var(--line); }
+.sorts.glides > .chipbtn:not(.lucky), .sorts.glides > .chipbtn.on:not(.lucky) { background: transparent; box-shadow: none; }
+.sorts.glides > .chipbtn:not(.lucky)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #fff; }
+.sorts .glide { background: var(--sun, #ffd23f); border-radius: 99px; box-shadow: 2px 2px 0 var(--line); }
+.atabs.glides > button, .atabs.glides > button.on { background: transparent; box-shadow: none; }
+.atabs.glides > button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #fff; }
+.atabs .glide { background: #2b2140; border-radius: 999px; box-shadow: 3px 3px 0 #ff5c8a; }
+
+/* library heart: fills from the bottom in pixel steps, pops, and throws a few pixels; drains faster */
+.hfill { position: relative; display: inline-block; line-height: 0; }
+.hfill .hf { position: absolute; inset: 0; clip-path: inset(100% 0 0 0); transition: clip-path .2s steps(3, end); }
+.heart.on .hfill .hf { clip-path: inset(0); transition: clip-path .36s steps(4, end); }
+.heart.burst .h { animation: heartpop .5s .3s cubic-bezier(.2, 1.6, .4, 1) both; }
+.heart.burst::after { content: none; }
+.heart.burst .hfill::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; pointer-events: none;
+  box-shadow: 0 -11px #e63c3c, 10px -6px #ffd23f, -10px -6px #ff5c8a, 9px 7px #4cc9f0, -9px 7px #e63c3c, 0 11px #ffd23f;
+  animation: pxburst .45s .32s steps(4, end) both; }
+@keyframes pxburst { from { transform: scale(.3); opacity: 1; } 75% { opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* on/off settings: a pixel switch whose knob stretches as it slides and settles round */
+input.switch[type=checkbox] { appearance: none; -webkit-appearance: none; flex: 0 0 46px; width: 46px; height: 26px; margin: 0; padding: 0; position: relative; cursor: pointer;
+  border: 2.5px solid var(--line); border-radius: 99px; background: #eadfce; box-shadow: 2px 2px 0 var(--line); transition: background .25s; }
+input.switch[type=checkbox]::before { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 17px; height: 17px; box-sizing: border-box;
+  border-radius: 50%; background: #fff; border: 2.5px solid var(--line); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+input.switch[type=checkbox]:checked { background: #ff5c8a; }
+input.switch[type=checkbox]:checked::before { transform: translateX(20px); }
+[dir=rtl] input.switch[type=checkbox]:checked::before { transform: translateX(-20px); }
+input.switch[type=checkbox]:focus { box-shadow: 2px 2px 0 var(--line); outline: none; }
+input.switch[type=checkbox]:focus-visible { outline: 3px solid #4cc9f0; outline-offset: 2px; }
+input.switch[type=checkbox]:focus:not(:focus-visible)::before { animation: squashOff .32s ease-out; }
+input.switch[type=checkbox]:checked:focus:not(:focus-visible)::before { animation: squashOn .32s ease-out; }
+@keyframes squashOn { 35% { scale: 1.35 .82; } 70% { scale: .94 1.06; } to { scale: 1 1; } }
+@keyframes squashOff { 35% { scale: 1.35 .82; } 70% { scale: .94 1.06; } to { scale: 1 1; } }
+
+/* the file button fills up with the real upload progress, then shows a check for a moment */
+.upfill { position: relative; overflow: hidden; isolation: isolate; }
+.upfill::after { content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: right; transform: scaleX(var(--p, 0)); transition: transform .25s linear;
+  background: linear-gradient(to left, #ffd23f calc(100% - 6px), #fff3b0); }
+[dir=ltr] .upfill::after { transform-origin: left; background: linear-gradient(to right, #ffd23f calc(100% - 6px), #fff3b0); }
+.upfill.going { cursor: progress; }
+.upfill.done::after { transform: scaleX(1); background: #c9f2b4; transition: transform .2s; }
+.upfill.done .uplbl .pxi { animation: checkIn .3s steps(3, end) both; }
+.btn.upfill { transform: none; }
+@keyframes checkIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* library skeleton: card-shaped blocks while loading; the real cards rise in one after the other */
+.skel { display: grid; gap: 8px; }
+.skelcard { aspect-ratio: 638 / 1011; border-radius: 18px; border: 2.5px solid #e9dcc8; background: #f6eee2; position: relative; overflow: hidden; }
+.skelline { height: 12px; border-radius: 6px; background: #f1e6d6; margin: 0 12%; }
+.skelline.short { margin: 0 30%; }
+.skelcard::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%); transform: translateX(-100%); animation: skelsweep 1.3s steps(10, end) infinite; }
+@keyframes skelsweep { to { transform: translateX(100%); } }
+.libgrid.reveal > * { animation: riseIn .32s ease-out both; }
+.libgrid.reveal > :nth-child(1) { animation-delay: 40ms; }
+.libgrid.reveal > :nth-child(2) { animation-delay: 80ms; }
+.libgrid.reveal > :nth-child(3) { animation-delay: 120ms; }
+.libgrid.reveal > :nth-child(4) { animation-delay: 160ms; }
+.libgrid.reveal > :nth-child(5) { animation-delay: 200ms; }
+.libgrid.reveal > :nth-child(6) { animation-delay: 240ms; }
+.libgrid.reveal > :nth-child(7) { animation-delay: 280ms; }
+.libgrid.reveal > :nth-child(8) { animation-delay: 320ms; }
+.libgrid.reveal > :nth-child(9) { animation-delay: 360ms; }
+.libgrid.reveal > :nth-child(10) { animation-delay: 400ms; }
+.libgrid.reveal > :nth-child(11) { animation-delay: 440ms; }
+.libgrid.reveal > :nth-child(12) { animation-delay: 480ms; }
+.libgrid.reveal > :nth-child(n+13) { animation-delay: 520ms; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(4px); } }
+
+/* hold to delete: a fill sweeps across while held; letting go early drains it */
+.holdbtn { position: relative; overflow: hidden; isolation: isolate; touch-action: none; -webkit-user-select: none; user-select: none; }
+.holdbtn .holdfill { position: absolute; inset: 0; z-index: -1; background: #ffb3c7; transform-origin: right; transform: scaleX(0); transition: transform .3s ease-out; }
+[dir=ltr] .holdbtn .holdfill { transform-origin: left; }
+.holdbtn.holding { scale: .97; }
+.holdbtn.holding .holdfill { transform: scaleX(1); transition: transform 1.2s linear; }
+.holdbtn.done .holdfill { transform: scaleX(1); background: #ff5c8a; transition: none; }
+.holdbtn.done .holdlbl { animation: heartpop .35s cubic-bezier(.2, 1.6, .4, 1); display: inline-flex; }
+.holdlbl { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu > *, .menu.shut, .libgrid.reveal > *, .skelcard::after, .heart.burst .h, .heart.burst .hfill::after,
+  input.switch[type=checkbox]::before, .upfill.done .uplbl .pxi, .holdbtn.done .holdlbl { animation: none !important; }
+  .glide.ready, .hfill .hf, .heart.on .hfill .hf, input.switch[type=checkbox]::before, .upfill::after { transition: none !important; }
+  .holdbtn.holding { scale: 1; }
+}
+html.still .holdbtn.holding .holdfill { transition-duration: 1.2s !important; }

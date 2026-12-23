@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import Glide from "./Glide";
 import Ico from "./Ico";
 
 type Tab = { id: string; label: string; icon: string; badge?: number; pane: ReactNode };
@@ -31,6 +32,7 @@ export default function AdminTabs({ tabs }: { tabs: Tab[] }) {
   return (
     <>
       <nav className="atabs" role="tablist">
+        <Glide />
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={cur === t.id} className={cur === t.id ? "on" : ""} onClick={() => go(t.id)}>
             <Ico n={t.icon} />{t.label}{t.badge ? <i className="abadge">{t.badge}</i> : null}

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import HoldButton from "./HoldButton";
 import Ico from "./Ico";
 import { ask } from "./Dialog";
 
@@ -37,8 +38,8 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
     if (!res.ok) return setErr(d.error || "לא הצלחתי לשמור");
     setPicking(null); setPick(""); load();
   }
-  async function remove(r: R) {
-    if (!await ask("למחוק את הבקשה?", { ok: "מחיקה", danger: true })) return;
+  async function remove(r: R, held = false) {
+    if (!held && !await ask("למחוק את הבקשה?", { ok: "מחיקה", danger: true })) return;
     await fetch(`/api/library/requests/${r.id}`, { method: "DELETE" }); load();
   }
   const openCount = (list || []).filter((r) => !r.done).length;
@@ -67,7 +68,7 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
                 <div className="a">
                   {!r.done && <button className={`chipbtn${r.voted ? " on" : ""}`} onClick={() => vote(r)} title="גם אני רוצה"><Ico n="hand" />{r.votes}</button>}
                   {!r.done && shelf.length > 0 && <button className="chipbtn" onClick={() => { setPicking(picking === r.id ? null : r.id); setPick(""); }}><Ico n="bulb" />יש לי</button>}
-                  {(r.mine || admin) && <button className="chipbtn" onClick={() => remove(r)} aria-label="מחיקה"><Ico n="trash" /></button>}
+                  {(r.mine || admin) && <HoldButton className="chipbtn" label="החזיקו למחיקת הבקשה" onTap={() => remove(r)} onDone={() => remove(r, true)}><Ico n="trash" /></HoldButton>}
                 </div>
                 {picking === r.id && (
                   <div className="pickrow">

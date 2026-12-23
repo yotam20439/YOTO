@@ -45,14 +45,14 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         <p className="muted small" style={{ margin: "4px 0 0" }}>בספרייה יופיעו קודם כרטיסים שמתאימים לטווח הזה.</p>
         <label><Ico n="bell" />התראות</label>
         <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
-          <input type="checkbox" checked={wk} onChange={(e) => { setWk(e.target.checked); call("PATCH", { weekly: e.target.checked }); }} style={{ width: "auto" }} />
+          <input type="checkbox" role="switch" className="switch" checked={wk} onChange={(e) => { setWk(e.target.checked); call("PATCH", { weekly: e.target.checked }); }} />
           <span>כשנוספים כרטיסים חדשים לספרייה</span>
         </label>
         <p className="muted small" style={{ margin: "4px 0 0" }}>לכל היותר פעם ביום, בערב, ורק על כרטיסים שעוד לא ראיתם. צריך להפעיל התראות באתר (באייפון: אחרי ששומרים את האתר כאפליקציה במסך הבית).</p>
         <div style={{ marginTop: 8 }}><NotifyButton label="🔔 להפעיל התראות במכשיר הזה" /></div>
         <label id="mail"><Ico n="letters" />מיילים</label>
         <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 4 }}>
-          <input type="checkbox" checked={mailOk} onChange={(e) => { setMailOk(e.target.checked); call("PATCH", { emailOk: e.target.checked }); }} style={{ width: "auto" }} />
+          <input type="checkbox" role="switch" className="switch" checked={mailOk} onChange={(e) => { setMailOk(e.target.checked); call("PATCH", { emailOk: e.target.checked }); }} />
           <span>לשמוע ראשון/ה על דברים גדולים באתר, במייל מדי פעם</span>
         </label>
         <p className="muted small" style={{ margin: "4px 0 0" }}>רק כשיש משהו ששווה לשמוע: חידוש גדול באתר, תזכורת שימושית או עדכון חשוב על החשבון. אין ניוזלטר ואין עדכונים קבועים במייל: כל השאר קורה כאן באתר ובאפליקציה.</p>
