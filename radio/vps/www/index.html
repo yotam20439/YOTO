@@ -5,11 +5,11 @@
 #lis{display:flex;align-items:center;gap:7px;margin-top:8px;font-weight:700}#lis[hidden]{display:none}
 #parts{list-style:none;margin:0 0 20px;padding:0;overflow:hidden}#parts li{display:flex;align-items:center;gap:14px;padding:12px 18px;font-weight:600}#parts li+li{border-top:2.5px solid var(--ink)}#parts span{flex:1}#parts time{font-weight:800;font-variant-numeric:tabular-nums}
 @media(max-width:520px){h1{font-size:32px}.live{gap:15px}#play{width:84px;height:84px}#now{font-size:22px}}</style></head><body>
-<header class="top"><a class="logo" href="https://myostudio.net"><span class="dot"><i data-ico="_radio" data-size="32px"></i></span><span dir="ltr">Myo<b>studio</b></span></a><a class="toplink" href="https://myostudio.net"><i data-ico="house"></i>לאתר</a></header>
+<header class="top"><a class="logo" href="https://myostudio.net" target="_blank" rel="noopener"><span class="dot"><i data-ico="_radio" data-size="32px"></i></span><span dir="ltr">Myo<b>studio</b></span></a><a class="toplink" href="https://myostudio.net" target="_blank" rel="noopener"><i data-ico="house"></i>לאתר</a></header>
 <main><h1>הרדיו לילדים</h1><p class="lead">סיפורים, שירים וצחוקים בעברית, כל היום</p>
 <div class="panel live"><button class="btn" id="play" aria-label="הפעלה"></button><div><span id="st">בשידור עכשיו</span><div id="now">טוען…</div><div id="lis" hidden><i data-ico="headphones"></i><span></span></div></div></div>
 <ul class="panel" id="parts"></ul>
-<div class="panel"><h2><i data-ico="headphones"></i>להאזנה ביוטו</h2><p>באפליקציה של יוטו יוצרים פלייליסט חדש, לוחצים Add Stream ומדביקים את הכתובת:</p><div class="row"><input id="u" readonly dir="ltr" aria-label="כתובת השידור" style="flex:1 1 220px;width:auto;margin:0"><button class="btn primary" id="copy">העתקה</button></div></div><p style="text-align:center"><a href="https://radio-admin-production.up.railway.app/credits">קרדיטים למוזיקה</a></p></main>
+<div class="panel"><h2><i data-ico="headphones"></i>להאזנה ביוטו</h2><p>באפליקציה של יוטו יוצרים פלייליסט חדש, לוחצים Add Stream ומדביקים את הכתובת:</p><div class="row"><input id="u" readonly dir="ltr" aria-label="כתובת השידור" style="flex:1 1 220px;width:auto;margin:0"><button class="btn primary" id="copy">העתקה</button></div></div><p style="text-align:center"><a href="https://radio-admin-production.up.railway.app/credits" target="_blank" rel="noopener">קרדיטים למוזיקה</a></p></main>
 <script src="art.js"></script><script>
 doodles();
 const $=i=>document.getElementById(i),a=new Audio();let on=false;$('u').value=location.origin+'/kids.mp3';

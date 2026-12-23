@@ -1,4 +1,5 @@
 "use client";
+import { radioQuiet } from "@/lib/radio";
 import { useEffect, useRef, useState } from "react";
 import Ico from "./Ico";
 
@@ -43,6 +44,7 @@ export default function Recorder({ onFile, useLabel = "✅ להוסיף לכרט
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       stream.current = s;
+      radioQuiet(); // not into the recording
       const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported?.(t));
       const r = new MediaRecorder(s, type ? { mimeType: type } : undefined);
       chunks.current = [];

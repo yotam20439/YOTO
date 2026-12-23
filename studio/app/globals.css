@@ -942,3 +942,34 @@ h2.h3 { font-family: inherit; font-size: 18px; letter-spacing: normal; margin: 0
 }
 html.still *, html.still *::before, html.still *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 html.still .spin { animation-duration: 2s !important; animation-iteration-count: infinite !important; }
+
+/* the kids' radio: the small player in the corner of every page, and its page */
+.radiobox { position: fixed; z-index: 60; bottom: calc(14px + env(safe-area-inset-bottom)); inset-inline-end: 14px; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 28px); }
+.radiobtn { order: 1; position: relative; flex: none; width: 60px; height: 60px; padding: 0; border: 3px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 var(--line); display: grid; place-items: center; cursor: pointer; }
+.radiobtn img { width: 40px; height: 40px; image-rendering: pixelated; }
+.radiobox:not(.on) .radiobtn img { filter: grayscale(1); opacity: .75; }
+.radiobox.on .radiobtn { background: var(--sun); }
+.radiobox.wait .radiobtn img { animation: lbob 1s ease-in-out infinite; }
+.radiobtn .lnote { bottom: 44px; pointer-events: none; }
+.radiobtn .lnote.n1 { left: 2px; } .radiobtn .lnote.n2 { left: 20px; } .radiobtn .lnote.n3 { left: 38px; }
+.radionow { min-width: 0; max-width: 210px; padding: 6px 14px; border: 2.5px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); text-decoration: none; line-height: 1.25; font-size: 14px; }
+.radionow small { display: block; font-size: 12px; }
+.radionow b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body:has(.radiobox) .sitefoot { padding-bottom: 84px; }
+body:has(.cookiebar) .radiobox { display: none; }
+.radiopage { max-width: 640px; margin: 0 auto; }
+.radiopage h1, .radiopage .lead { text-align: center; }
+.radiolive { display: flex; align-items: center; gap: 20px; background: #ffe9a8; }
+.radiobig { position: relative; flex: none; width: 100px; height: 100px; padding: 0; border: 3px solid var(--line); border-radius: 50%; background: var(--brand); box-shadow: 4px 4px 0 var(--line); display: grid; place-items: center; cursor: pointer; }
+.radiobtn > span, .radiobig > span { position: absolute; inset: 0; pointer-events: none; }
+.radiobig > svg { margin: 0; display: block; }
+.radiobig .lnote { bottom: 84px; pointer-events: none; }
+.radiobig .lnote.n1 { left: 12px; } .radiobig .lnote.n2 { left: 40px; } .radiobig .lnote.n3 { left: 66px; }
+.radiotitle { font: 400 25px/1.2 "Secular One", "Rubik", sans-serif; }
+.radioparts { list-style: none; padding: 0; overflow: hidden; }
+.radioparts li { display: flex; align-items: center; gap: 14px; padding: 12px 18px; font-weight: 600; }
+.radioparts li + li { border-top: 2.5px solid var(--line); }
+.radioparts li.now { background: #d5f9e6; }
+.radioparts li > span:nth-child(2) { flex: 1; }
+.radioparts time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.radiopill { padding: 2px 10px; border: 2px solid var(--line); border-radius: 99px; background: #fff; font-size: 13px; }
