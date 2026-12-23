@@ -10,8 +10,6 @@ import { cookies, headers } from "next/headers";
 import Translate from "@/components/Translate";
 import LangSwitch from "@/components/LangSwitch";
 import { pageLang } from "@/lib/lang";
-import RadioPlayer from "@/components/RadioPlayer";
-import { radioOpen } from "@/lib/radio-live";
 import A11y from "@/components/A11y";
 import Footer from "@/components/Footer";
 import Dialogs from "@/components/Dialog";
@@ -37,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Secular+One&display=swap" />
       </head>
-      <body><A11y /><StagingBar /><MoveStrip /><Doodles /><Beacon /><CookieConsent /><SW /><NavLoader />{radioOpen(user?.email) && <RadioPlayer />}<Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content" id="content">{children}<Footer /></main></body>
+      <body><A11y /><StagingBar /><MoveStrip /><Doodles /><Beacon /><CookieConsent /><SW /><NavLoader /><Dialogs />{lang === "en" && <Translate />}<LangSwitch lang={lang} sync={user ? (saved ? (saved !== cookie ? "cookie" : null) : (cookie === "en" || cookie === "he" ? "account" : null)) : null} /><main className="content" id="content">{children}<Footer /></main></body>
     </html>
   );
 }

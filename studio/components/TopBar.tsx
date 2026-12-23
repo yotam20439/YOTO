@@ -33,7 +33,7 @@ export default function TopBar({ name, seed, admin, level, support }: { name?: s
   function goBack() {
     let same = false;
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
-    if ((same || (window as any).ys_soft) && history.length > 1) history.back(); else location.href = "/home";
+    if (same && history.length > 1) history.back(); else location.href = "/home";
   }
   const item = (href: string, label: string) => <a className={`menuitem${here === href ? " on" : ""}`} href={href}><IcoText t={label} /></a>;
   return (

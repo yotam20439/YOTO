@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 /** Loading: the pixel radio, with pixel notes floating up out of it. For whole pages and screen changes. */
 const NOTE = ["...XX.", "...X.X", "...X..", "...X..", ".XXX..", "XXXX..", ".XX..."];
-export function Note({ color }: { color: string }) {
+function Note({ color }: { color: string }) {
   const px: React.ReactNode[] = [];
   NOTE.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") px.push(<rect key={`${x}${y}`} x={x} y={y} width="1.02" height="1.02" fill={color} />); }));
   return <svg viewBox="0 0 6 7" width="18" height="21" shapeRendering="crispEdges" aria-hidden="true">{px}</svg>;

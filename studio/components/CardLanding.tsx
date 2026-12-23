@@ -1,5 +1,4 @@
 "use client";
-import { radioQuiet } from "@/lib/radio";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import FlipCard from "./FlipCard";
@@ -26,7 +25,6 @@ export default function CardLanding({ id, title, about, tracks, likes, adds, v, 
     a.oncanplay = () => setPlaying((p) => (p ? { ...p, loading: false } : p));
     a.onended = stopListen;
     a.onerror = () => { stopListen(); setErr("לא הצלחתי לנגן את הקטע הזה"); };
-    radioQuiet();
     a.play().catch(() => stopListen());
     const t0 = Date.now();
     timer.current = setInterval(() => {
