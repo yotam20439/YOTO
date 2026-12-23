@@ -335,6 +335,27 @@ async def get_state():
                 "plan": [{k: x[k] for k in ("at", "dur", "title", "kind")} for x in R.plan if x["at"] + x["dur"] > now and x["at"] < now + 86400]}
 
 
+@app.get("/api/talk/{day}", dependencies=A)
+def talk(day: str):
+    """כל מה שנאמר ביום אחד, לפי סדר השידור, כל קטע פעם אחת. רק מה שכבר מוקלט, ולכן לא עולה קרדיטים."""
+    out, seen = [], set()
+    with R.state.lock:
+        for x in R.plan:
+            if x["key"].startswith("radio/cache/") and x["key"] not in seen and datetime.fromtimestamp(x["at"], planner.TZ).date().isoformat() == day:
+                seen.add(x["key"])
+                out.append({"at": x["at"], "dur": x["dur"], "title": x["title"], "kind": x["kind"], "clip": x["key"].split("/")[-1]})
+    return out
+
+
+@app.get("/api/clip/{name}", dependencies=A)
+def clip(name: str):
+    key = "radio/cache/" + name
+    with R.state.lock:
+        if all(x["key"] != key for x in R.plan):
+            bad("לא נמצא", 404)
+    return Response(R.state.store.get(key), media_type="audio/mpeg")
+
+
 @app.post("/api/scripts/{id}", dependencies=A)
 def edit_script(id: str, b: dict = Body()):
     with R.state.lock:
