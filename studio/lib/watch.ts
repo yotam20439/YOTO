@@ -36,6 +36,16 @@ async function watchRound() {
     await (await import("./sessions")).backfillSessions().then((n) => console.log("sessions backfill", n)).catch((e) => console.error("sessions backfill", e));
   // the move to Railway: Yoto tokens get their copy for the new server (only while SESSION_SECRET_NEXT is set)
   await (await import("./yoto")).sealNextPass().then((n) => { if (n) console.log("seal next", n); }).catch((e) => console.error("seal next", e));
+  // once, asked by the admin (23 Dec): cards made from the Mishpacha weekly's podcasts come off the library shelf
+  if (await one(`insert into kv(k,v) values('hide_mishpacha',$1) on conflict (k) do nothing returning v`, [now])) {
+    try {
+      const hit = await (await import("./mishpacha")).hideMishpacha();
+      console.log("hide mishpacha", JSON.stringify(hit));
+      await q("insert into settings(k,v,updated_at) values('hide_mishpacha_list',$1,$2) on conflict (k) do update set v=$1, updated_at=$2", [JSON.stringify(hit), now]).catch(() => {});
+      const fresh = hit.filter((h) => !h.was);
+      await (await import("./push")).notifyAdmins({ title: "🙈 כרטיסי משפחה פודקאסט הוסתרו", body: hit.length ? `${fresh.length} כרטיסים הוסתרו מהספרייה${hit.length > fresh.length ? ` (ועוד ${hit.length - fresh.length} שכבר היו מוסתרים)` : ""}: ${hit.slice(0, 6).map((h) => h.title).join(", ")}` : "לא נמצאו בספרייה כרטיסים של משפחה פודקאסט.", url: "/library" }).catch(() => {});
+    } catch (e) { console.error("hide mishpacha", e); await q("delete from kv where k='hide_mishpacha'").catch(() => {}); }
+  }
   // once: a first shelf of English cards for visitors from abroad
   await (await import("./seed-en")).seedEnglishShelf().catch((e) => console.error("seed en", e));
   // once, asked by the admin (17 Dec): the shelf's tidy-up, after a full backup of the shelf
