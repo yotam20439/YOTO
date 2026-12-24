@@ -23,6 +23,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 import audio
 import greetings
 import hen
+import name
 import planner
 from store import State, open_store
 
@@ -87,7 +88,7 @@ class Radio:
                         p.write_bytes(self.state.store.get(audio.old_key(text)))
                         hen.undress(p, raw)
                         self.keep_dry(dry, raw)
-                    else:
+                    elif not self.rename(text, dry, raw):
                         self.record(text, dry, raw)
                     dur = audio.mix(raw, p, bed)
                     self.state.store.put_file(key, p)
@@ -95,6 +96,34 @@ class Radio:
                     D["voice"][key] = v = dur
                     self.state.save(replan=False)
         return key, v
+
+    def rename(self, text, dry, raw):
+        """קטע שהוקלט עם הכתיב הישן של שושנה: מקליטים רק את המשפטים שבהם השם מופיע."""
+        D = self.state.d
+        old = next((t for t in name.before(text) if audio.dry_key(t) in D["dry"]), None)
+        if not old:
+            return False
+        src = raw.with_name("old.mp3")
+        src.write_bytes(self.state.store.get(audio.dry_key(old)))
+
+        def say(t):
+            key, p = audio.dry_key(t), raw.with_name(hashlib.sha256(t.encode()).hexdigest()[:12] + ".mp3")
+            if key in D["dry"]:
+                p.write_bytes(self.state.store.get(key))
+                return p
+            for again in (True, False):
+                self.record(t, key, p)
+                h = name.heard(p)
+                log.info("השם: %s", h)
+                if all(x[-1] for x in h):
+                    break
+                if again:
+                    log.info("ההגייה לא טובה, מקליט שוב")
+            return p
+        for line in name.replace(old, src, raw, say):
+            log.info("הוחלף: %s", line)
+        self.keep_dry(dry, raw)
+        return True
 
     def keep_dry(self, dry, raw):
         self.state.store.put_file(dry, raw)
@@ -319,6 +348,8 @@ class Radio:
                             except Budget as e:
                                 self.tts_error = str(e)
                                 break
+                            except name.Unclear as e:
+                                log.warning("לא הוחלף: %s", e)
                             except audio.AudioError as e:
                                 self.tts_error, self.retry_at = str(e), time.time() + 900
                                 log.warning("קריינות: %s", e)
