@@ -57,7 +57,7 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         </label>
         <p className="muted small" style={{ margin: "4px 0 0" }}>רק כשיש משהו ששווה לשמוע: חידוש גדול באתר, תזכורת שימושית או עדכון חשוב על החשבון. אין ניוזלטר ואין עדכונים קבועים במייל: כל השאר קורה כאן באתר ובאפליקציה.</p>
         <label>חשבון ה-Yoto</label>
-        <p style={{ margin: "4px 0 0" }}>{yoto ? <><Ico n="check" />{"מחובר"}</> : <><Ico n="x" />{"לא מחובר"}</>} · <a href={`/api/yoto/connect?back=/account`}>{yoto ? "חיבור מחדש" : "חיבור עכשיו"}</a></p>
+        <p style={{ margin: "4px 0 0" }}>{yoto ? <><Ico n="check" />{"מחובר"}</> : <><Ico n="x" />{"לא מחובר"}</>} · <a href={`/api/yoto/connect?back=/account${yoto ? "&switch=1" : ""}`}>{yoto ? "חיבור מחדש או החלפת חשבון" : "חיבור עכשיו"}</a></p>
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}
       </div>
 

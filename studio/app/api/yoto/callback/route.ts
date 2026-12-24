@@ -38,6 +38,7 @@ export async function GET(req: Request) {
   if (!p.get("code") || p.get("state") !== saved.s) return NextResponse.redirect(`${origin}${back}${back.includes("?") ? "&" : "?"}yoto=retry`);
   try {
     await exchangeCode(u.id, p.get("code")!, saved.v, origin);
+    jar.delete("ys_yoto_pick");
     await track("yoto_connect", { userId: u.id });
     await q("update jobs set status='processing' where user_id=$1 and status='needs_yoto'", [u.id]);
     // the first time Yoto is connected: count the cards already made in Yoto, and offer to bring them in

@@ -21,7 +21,9 @@ export function redirectUri(origin: string) {
   return `${(process.env.YOTO_CALLBACK_BASE || process.env.APP_URL || origin).replace(/\/$/, "")}/api/yoto/callback`;
 }
 
-export function buildAuthorize(origin: string) {
+/** pick: always show Yoto's sign-in page. Without it Yoto silently reuses the account the browser is already signed in to,
+ * so someone connected to the wrong Yoto account could never change it. */
+export function buildAuthorize(origin: string, pick = false) {
   const verifier = b64url(randomBytes(32));
   const challenge = b64url(createHash("sha256").update(verifier).digest());
   const state = b64url(randomBytes(16));
@@ -35,6 +37,7 @@ export function buildAuthorize(origin: string) {
     code_challenge_method: "S256",
     redirect_uri: redirectUri(origin),
     state,
+    ...(pick ? { prompt: "login" } : {}),
   }).toString();
   return { url: u.toString(), verifier, state };
 }

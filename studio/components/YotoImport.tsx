@@ -11,7 +11,7 @@ type SCard = { cardId: string; title: string; cover: string | null; tracks: numb
 const RIGHTS = "האתר מקפיד לשמור על זכויות יוצרים של התוכן המקורי, אנא הקפידו לא להעלות תכנים המפרים זכויות יוצרים. תוכן שיפר את המדיניות ירד מהאתר.";
 
 /** "Sync from Yoto": cards made in the Yoto app come into "my cards" (editable here), and can then be shared to the library. */
-export default function YotoImport({ open, onClose }: { open: boolean; onClose: (changed: boolean) => void }) {
+export default function YotoImport({ open, onClose, member }: { open: boolean; member?: boolean; onClose: (changed: boolean) => void }) {
   const [step, setStep] = useState<"load" | "list" | "run" | "done" | "error">("load");
   const [cards, setCards] = useState<YCard[]>([]);
   const [pick, setPick] = useState<Set<string>>(new Set());
@@ -192,6 +192,7 @@ export default function YotoImport({ open, onClose }: { open: boolean; onClose: 
                 );
               })()}
             </div>
+            {!member && <p className="note small" style={{ marginTop: 14 }}><b>לא רואים כאן את הכרטיסים שלכם?</b> <span>כנראה שהאתר מחובר לחשבון Yoto אחר מזה שבאפליקציה.</span> <a href="/api/yoto/connect?back=/home&switch=1">להתחבר עם חשבון Yoto אחר</a></p>}
             <button className="btn primary big" style={{ width: "100%", marginTop: 12 }} disabled={!total} onClick={run}>
               <Ico n="download" />{total === 1 ? "לייבא כרטיס אחד" : total ? `לייבא ${total} כרטיסים` : "בוחרים כרטיסים לייבוא"}
             </button>

@@ -56,7 +56,7 @@ export default function HomeView({ moveCard }: { moveCard?: React.ReactNode }) {
     if (el) { jumped.current = true; for (const t of [80, 900, 1800]) setTimeout(() => el.scrollIntoView({ behavior: t < 500 ? "smooth" : "auto", block: "start" }), t); }
   });
   if (!me) return <Loader />;
-  const importBox = <YotoImport open={imp} onClose={closeImp} />;
+  const importBox = <YotoImport member={!!me?.familyOwner} open={imp} onClose={closeImp} />;
   const active = jobs.filter((j) => !["done", "empty"].includes(j.status));
   const firstDone = cards.length > 0;
   return (
