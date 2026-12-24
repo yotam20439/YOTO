@@ -7,6 +7,7 @@ import FlipCard, { type CardData } from "./FlipCard";
 import Ico from "./Ico";
 import FeedStack from "./FeedStack";
 import YotoImport from "./YotoImport";
+import YotoAccountName, { type YAccount } from "./YotoAccountName";
 import MailAsk from "./MailAsk";
 import OwnShareAsk from "./OwnShareAsk";
 import PersonalSoon from "./PersonalSoon";
@@ -15,7 +16,7 @@ import { ask } from "./Dialog";
 import PollCard from "./PollCard";
 import RequestsCard from "./RequestsCard";
 
-type Me = { name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
+type Me = { yotoAccount?: YAccount | null; name: string; yoto: boolean; yotoWaiting?: number; askEmail?: boolean; helperOnline: boolean; familyOwner?: string | null };
 type Job = { helper?: boolean; id: string; title: string; status: string; total: number; done: number };
 const STATUS: Record<string, string> = { resolving: "אוסף את התוכן…", review: "מחכה לאישור שלך", processing: "מעלה ל-Yoto…", needs_yoto: "צריך לחבר מחדש את Yoto", done: "מוכן", empty: "לא נמצא תוכן" };
 
@@ -67,7 +68,7 @@ export default function HomeView({ moveCard }: { moveCard?: React.ReactNode }) {
       <OwnShareAsk show={!me.askEmail && !imp && !!me.yoto} onSettled={() => setOwnDone(true)} />
       <PersonalSoon show={!me.askEmail && !imp && !!me.yoto && ownDone} onSettled={() => setSoonDone(true)} />
       <SupportAsk show={!me.askEmail && !imp && !!me.yoto && ownDone && soonDone} />
-      {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!</div>}
+      {flash === "ok" && <div className="okbox"><Ico n="check" />חשבון ה-Yoto חובר בהצלחה!{me.yotoAccount && <div className="small" style={{ marginTop: 4 }}><div><YotoAccountName a={me.yotoAccount} /></div><span>לא החשבון שבאפליקציית Yoto שלכם?</span> <a href="/api/yoto/connect?back=/home&switch=1">להתחבר עם חשבון Yoto אחר</a></div>}</div>}
       {deleted && <div className="okbox"><Ico n="trash" />הכרטיס נמחק.</div>}
       {recs > 0 && <div className="okbox">{recs === 1 ? <><Ico n="mic" />{"הקלטה חדשה מחכה לכם."}</> : <><Ico n="mic" />{`${recs} הקלטות חדשות מחכות לכם.`}</>} <a href="/new"><b>ליצור כרטיס ←</b></a></div>}
       {flash === "denied" && <div className="err" role="alert">החיבור ל-Yoto בוטל. אפשר לנסות שוב מתי שתרצו.</div>}

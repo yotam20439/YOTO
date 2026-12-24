@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Top from "@/components/Top";
 import { currentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/track";
-import { isConnected } from "@/lib/yoto";
+import { isConnected, yotoAccount } from "@/lib/yoto";
 import { one } from "@/lib/db";
 import AccountView from "@/components/AccountView";
 import LevelPanel from "@/components/LevelPanel";
@@ -18,5 +18,5 @@ export default async function Account() {
   const lv = await userLevel(u.id);
   return (<><Top name={u.name} admin={isAdmin(u.email)} />
     <div className="wrap" style={{ paddingBottom: 0 }}><LevelPanel score={lv.score} shares={lv.shares} founder={isAdmin(u.email)} /></div>
-    <AccountView name={u.name} email={u.email} yoto={await isConnected(u.id)} cards={c?.cards || 0} shared={c?.shared || 0} kidAge={c?.kid || null} weekly={c?.weekly !== false} emailOk={!!c?.email_ok} /></>);
+    <AccountView name={u.name} email={u.email} yoto={await isConnected(u.id)} yotoAccount={await yotoAccount(u.id, true).catch(() => null)} cards={c?.cards || 0} shared={c?.shared || 0} kidAge={c?.kid || null} weekly={c?.weekly !== false} emailOk={!!c?.email_ok} /></>);
 }

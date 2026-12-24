@@ -1,3 +1,4 @@
+import { tryUnseal } from "./seal";
 import { one, q } from "./db";
 import { EV_LABEL } from "./ev-labels";
 
@@ -12,7 +13,7 @@ export async function userReport(id: string) {
   if (!u) return null;
   const visitors = (await q("select distinct visitor from events where user_id=$1 and visitor is not null", [id])).map((r) => r.visitor);
   const [yoto, cards, jobs, shared, likes, reports, requests, invites, recs, push, presence] = await Promise.all([
-    one("select (refresh_token is not null) as linked, expires_at from yoto_tokens where user_id=$1", [id]),
+    one("select (refresh_token is not null) as linked, expires_at, yoto_email from yoto_tokens where user_id=$1", [id]),
     q(`select id, title, status, yoto_card_id, follow, follow_added, theme, created_at,
         (select count(*) from items i where i.job_id=c.job_id and i.card_idx=c.idx and i.included) as tracks,
         (select j.imported from jobs j where j.id=c.job_id) as "importedFromYoto"
@@ -49,7 +50,7 @@ export async function userReport(id: string) {
   };
   return {
     generatedAt: new Date().toISOString(),
-    profile: { ...u, yoto: { linked: !!yoto?.linked }, visitorIds: visitors as string[] } as any,
+    profile: { ...u, yoto: { linked: !!yoto?.linked, email: tryUnseal(yoto?.yoto_email) || null }, visitorIds: visitors as string[] } as any,
     summary,
     activity: { byType: byType.map((r: any) => ({ ...r, label: EV_LABEL[r.type] || r.type })), byDay, pages, recent },
     cards, jobs, library: { shared, likes, reports, requests },

@@ -42,7 +42,7 @@ export function buildAuthorize(origin: string, pick = false) {
   return { url: u.toString(), verifier, state };
 }
 
-export type Tokens = { access_token: string; refresh_token: string; expires_in: number };
+export type Tokens = { access_token: string; refresh_token: string; expires_in: number; id_token?: string };
 export async function tokensFromCode(code: string, verifier: string, origin: string): Promise<Tokens> {
   const r = await fetch(`${AUTH_SERVER}/oauth/token`, {
     method: "POST",
@@ -56,7 +56,44 @@ export async function exchangeCode(userId: string, code: string, verifier: strin
   await saveTokens(userId, await tokensFromCode(code, verifier, origin));
 }
 export async function saveTokens(userId: string, d: Tokens) {
-  await saveToken(userId, d.access_token, d.refresh_token, Date.now() + d.expires_in * 1000);
+  await saveToken(userId, d.access_token, d.refresh_token, Date.now() + d.expires_in * 1000, emailOf(d.id_token) || await askEmail(d.access_token));
+}
+
+const cleanEmail = (v: any): string | null => (typeof v === "string" && v.length <= 200 && /^[^\s@]+@[^\s@]+$/.test(v) ? v : null);
+/** The email of the Yoto account, from the id token (part of the "profile" permission). Null when Yoto doesn't send one. */
+function emailOf(idToken?: string): string | null {
+  try { return cleanEmail(JSON.parse(Buffer.from(String(idToken).split(".")[1], "base64url").toString("utf8")).email); } catch { return null; }
+}
+/** The same, by asking Yoto's sign-in server. Never fails: without an email the site just doesn't show one. */
+async function askEmail(access: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${AUTH_SERVER}/userinfo`, { headers: { Authorization: `Bearer ${access}`, Accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+    return r.ok ? cleanEmail(((await r.json()) as any).email) : null;
+  } catch { return null; }
+}
+
+export type YotoAccount = { email: string; via: "google" | "apple" | "password" | null };
+/**
+ * Which Yoto account the site is connected to, so people notice when it isn't the one in their Yoto app.
+ * Only for the person who connected it: a family member doesn't see the owner's email.
+ * look: for connections made before the email was kept, ask Yoto (once per connection).
+ */
+export async function yotoAccount(userId: string, look = false): Promise<YotoAccount | null> {
+  if ((await (await import("./family")).yotoUserOf(userId)) !== userId) return null;
+  const read = () => one("select yoto_email, yoto_sub from yoto_tokens where user_id=$1 and refresh_token is not null", [userId]);
+  let row = await read();
+  if (!row) return null;
+  if (row.yoto_email == null && look) {
+    const access = await accessToken(userId).catch(() => null);
+    const email = access ? await askEmail(access) : null;
+    // an empty string: asked, and there is none
+    if (access) await q("update yoto_tokens set yoto_email=$2 where user_id=$1 and yoto_email is null and yoto_sub is not distinct from $3", [userId, email ? seal(email) : "", row.yoto_sub]);
+    row = await read();
+  }
+  const email = tryUnseal(row?.yoto_email);
+  if (!email) return null;
+  const sub = String(row?.yoto_sub || "");
+  return { email, via: sub.startsWith("google") ? "google" : sub.startsWith("apple") ? "apple" : sub.startsWith("auth0|") ? "password" : null };
 }
 
 /** The Yoto account a token belongs to (the "sub" of the token, read without checking: Yoto made it for us just now). */
@@ -64,14 +101,15 @@ export function yotoSub(access: string): string | null {
   try { const p = JSON.parse(Buffer.from(access.split(".")[1], "base64url").toString("utf8")); return typeof p.sub === "string" ? p.sub : null; } catch { return null; }
 }
 
-async function saveToken(userId: string, access: string, refresh: string | null, expiresAt: number) {
+async function saveToken(userId: string, access: string, refresh: string | null, expiresAt: number, email: string | null = null) {
   // with SESSION_SECRET_NEXT set, a copy sealed for the new server goes along (lib/seal.ts); without it, none is kept
   const keep = hasNextKey();
   await q(
-    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at,yoto_sub,access_next,refresh_next) values($1,$2,$3,$4,$5,$6,$7)
+    `insert into yoto_tokens(user_id,access_token,refresh_token,expires_at,yoto_sub,access_next,refresh_next,yoto_email) values($1,$2,$3,$4,$5,$6,$7,$9)
      on conflict (user_id) do update set access_token=$2, refresh_token=coalesce($3, yoto_tokens.refresh_token), expires_at=$4, yoto_sub=coalesce($5, yoto_tokens.yoto_sub),
-       access_next=$6, refresh_next=case when $8 then coalesce($7, yoto_tokens.refresh_next) else null end`,
-    [userId, seal(access), refresh ? seal(refresh) : null, expiresAt, yotoSub(access), sealNext(access), sealNext(refresh), keep],
+       access_next=$6, refresh_next=case when $8 then coalesce($7, yoto_tokens.refresh_next) else null end,
+       yoto_email=case when $9::text is not null then $9 when yoto_tokens.yoto_sub is not distinct from $5 then yoto_tokens.yoto_email else null end`,
+    [userId, seal(access), refresh ? seal(refresh) : null, expiresAt, yotoSub(access), sealNext(access), sealNext(refresh), keep, email ? seal(email) : null],
   );
 }
 
@@ -173,7 +211,7 @@ export async function accessToken(userId: string): Promise<string> {
     throw new Error(`Yoto token refresh failed (${r.status})`);
   }
   const d: any = await r.json();
-  await saveToken(userId, d.access_token, d.refresh_token || null, Date.now() + d.expires_in * 1000);
+  await saveToken(userId, d.access_token, d.refresh_token || null, Date.now() + d.expires_in * 1000, emailOf(d.id_token));
   return d.access_token;
 }
 

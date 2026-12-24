@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
+import YotoAccountName, { type YAccount } from "./YotoAccountName";
 
 type YCard = { cardId: string; title: string; cover: string | null; tracks: number; ok: boolean; reason?: string; imported: boolean; big?: boolean };
 type Big = { mode: "split" | "range"; from: number; to: number };
@@ -16,6 +17,7 @@ export default function YotoImport({ open, onClose, member }: { open: boolean; m
   const [cards, setCards] = useState<YCard[]>([]);
   const [pick, setPick] = useState<Set<string>>(new Set());
   const [bigOpt, setBigOpt] = useState<Record<string, Big>>({});
+  const [account, setAccount] = useState<YAccount | null>(null);
   const [refreshed, setRefreshed] = useState(0);
   const [err, setErr] = useState("");
   const [progress, setProgress] = useState([0, 0]);
@@ -45,6 +47,7 @@ export default function YotoImport({ open, onClose, member }: { open: boolean; m
       if (!r.ok) { setErr(d.error || "משהו השתבש"); setStep("error"); return; }
       const list: YCard[] = d.cards || [];
       setCards(list);
+      setAccount(d.account || null);
       setPick(new Set(list.filter((c) => c.ok || c.big).map((c) => c.cardId)));
       setBigOpt(Object.fromEntries(list.filter((c) => c.big).map((c) => [c.cardId, { mode: "split", from: 1, to: MAX } as Big])));
       setStep("list");
@@ -124,6 +127,7 @@ export default function YotoImport({ open, onClose, member }: { open: boolean; m
 
         {step === "list" && (
           <>
+            {account && <p className="small" style={{ margin: "0 0 8px" }}><span>מהחשבון</span> <YotoAccountName a={account} /></p>}
             {refreshed > 0 && <p className="okbox small"><Ico n="check" />{refreshed === 1 ? "כרטיס אחד עודכן לפי השינויים שעשיתם באפליקציית Yoto." : `${refreshed} כרטיסים עודכנו לפי השינויים שעשיתם באפליקציית Yoto.`}</p>}
             {!fresh.length ? (
               <p>{already ? "כל הכרטיסים שיצרתם ב-Yoto כבר נמצאים כאן. 🎉" : "לא מצאנו בחשבון ה-Yoto כרטיסים שיצרתם בעצמכם (Make Your Own)."}</p>

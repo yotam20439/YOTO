@@ -7,6 +7,7 @@ import { AGES } from "@/lib/ages";
 import Ico from "./Ico";
 import { NotifyButton } from "./AppBits";
 import FamilyPanel from "./FamilyPanel";
+import YotoAccountName, { type YAccount } from "./YotoAccountName";
 
 const call = async (method: string, body: any) => {
   const r = await fetch("/api/account", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -14,7 +15,7 @@ const call = async (method: string, body: any) => {
   return r.ok ? null : d.error || "משהו השתבש";
 };
 
-export default function AccountView({ name, email, yoto, cards, shared, kidAge, weekly, emailOk }: { name: string; email: string; yoto: boolean; cards: number; shared: number; kidAge: string | null; weekly: boolean; emailOk?: boolean }) {
+export default function AccountView({ name, email, yoto, yotoAccount, cards, shared, kidAge, weekly, emailOk }: { name: string; email: string; yoto: boolean; yotoAccount?: YAccount | null; cards: number; shared: number; kidAge: string | null; weekly: boolean; emailOk?: boolean }) {
   const [wk, setWk] = useState(weekly);
   const [mailOk, setMailOk] = useState(!!emailOk);
   const [kid, setKid] = useState(kidAge || "");
@@ -58,6 +59,8 @@ export default function AccountView({ name, email, yoto, cards, shared, kidAge, 
         <p className="muted small" style={{ margin: "4px 0 0" }}>רק כשיש משהו ששווה לשמוע: חידוש גדול באתר, תזכורת שימושית או עדכון חשוב על החשבון. אין ניוזלטר ואין עדכונים קבועים במייל: כל השאר קורה כאן באתר ובאפליקציה.</p>
         <label>חשבון ה-Yoto</label>
         <p style={{ margin: "4px 0 0" }}>{yoto ? <><Ico n="check" />{"מחובר"}</> : <><Ico n="x" />{"לא מחובר"}</>} · <a href={`/api/yoto/connect?back=/account${yoto ? "&switch=1" : ""}`}>{yoto ? "חיבור מחדש או החלפת חשבון" : "חיבור עכשיו"}</a></p>
+        {yoto && yotoAccount && <p className="small" style={{ margin: "4px 0 0" }}><span>החשבון המחובר:</span> <YotoAccountName a={yotoAccount} /></p>}
+        {yoto && yotoAccount && <p className="muted small" style={{ margin: "4px 0 0" }}>זה צריך להיות אותו חשבון שבאפליקציית Yoto. אחרת הכרטיסים לא יופיעו אצלכם.</p>}
         {yoto && <p className="muted small" style={{ margin: "4px 0 0" }}>אם תשכחו את הסיסמה, אפשר להיכנס דרך חשבון ה-Yoto ולבחור סיסמה חדשה.</p>}
       </div>
 

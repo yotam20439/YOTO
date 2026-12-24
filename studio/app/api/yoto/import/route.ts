@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, json, fail } from "@/lib/http";
 import { q } from "@/lib/db";
-import { isConnected, YotoAuthError } from "@/lib/yoto";
+import { isConnected, yotoAccount, YotoAuthError } from "@/lib/yoto";
 import { listYotoCards, importYotoCards, refreshImported, listSharedCards, copySharedCards } from "@/lib/yoto-import";
 import { track } from "@/lib/track";
 
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     // ?shared=1: cards other people shared with me (Yoto's "Shared cards")
     if (new URL(req.url).searchParams.get("shared")) return json({ cards: await listSharedCards(u.id) });
     const cards = await listYotoCards(u.id);
-    return json({ cards });
+    return json({ cards, account: await yotoAccount(u.id, true).catch(() => null) });
   } catch (e: any) {
     if (e instanceof YotoAuthError) return fail(RECONNECT, 409);
     console.error("yoto import list", e);
