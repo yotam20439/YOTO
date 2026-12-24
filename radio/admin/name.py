@@ -75,6 +75,8 @@ def replace(old, src, dst, say):
     for n, (p, q, a, b) in enumerate(P):  # השם לא זוהה במשפט, אבל נשמע ממש אחריו: המשפט נגמר בהפסקה הבאה
         t = old[p:q].rstrip(" .!?…")
         near = [h for h in lost if b < h <= b + 2.5]
+        if round(a, 1) in empty and near and not t.endswith(OLD) and not t.lstrip(" …").startswith(OLD):
+            raise Unclear(f"{old[:30]} | {report[0]} | {t}")
         if round(a, 1) in empty and near and t.endswith(OLD):
             to = next((u for u, _ in G if u >= near[0] + .25), len(x) / SR)
             if n + 1 < len(P) and to > P[n + 1][2]:
