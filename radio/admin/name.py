@@ -6,8 +6,8 @@ import subprocess
 
 import audio
 import hen
+from spell import NAME, OLD
 
-NAME, OLD = "שׁוֹשאנה", ("שׁוֹשַׁנָּה", "שושנה")
 SR = hen.SR
 SHORT, LONG = 24, 4  # משפט קצר מ-24 אותיות מוקלט יחד עם שכן, עד ארבע הרחבות
 

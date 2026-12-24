@@ -7,6 +7,8 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
+import spell
+
 log = logging.getLogger("radio.store")
 STATE_KEY = "radio-admin/state.json"  # מחוץ ל-radio/ ולכן לא מסונכרן ל-VPS
 SEED = Path(__file__).parent / "seed" / "scripts.json"
@@ -90,6 +92,8 @@ class State:
         for s in self.d["scripts"]:  # תיקון נוסח שהגיע עם הקוד. נכנס פעם אחת, ועריכה מאוחרת בפאנל נשמרת
             if s["id"] in new and s.get("rev", 0) < new[s["id"]]["rev"]:
                 s.update(text=new[s["id"]]["text"], rev=new[s["id"]]["rev"])
+        for s in self.d["scripts"]:
+            s["text"] = spell.fix(s["text"])
         ok = {s["id"] for s in seed if s.get("ok")}
         for s in self.d["scripts"]:  # יותם אישר להקליט: נכנס פעם אחת, בלי לגעת בנוסח שנערך בפאנל
             if s["id"] in ok and not s.get("ok"):

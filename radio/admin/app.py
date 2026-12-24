@@ -25,6 +25,7 @@ import greetings
 import hen
 import name
 import planner
+import spell
 from store import State, open_store
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -88,7 +89,7 @@ class Radio:
                         p.write_bytes(self.state.store.get(audio.old_key(text)))
                         hen.undress(p, raw)
                         self.keep_dry(dry, raw)
-                    elif not self.rename(text, dry, raw):
+                    elif not self.rename(text, dry, raw, bed):
                         self.record(text, dry, raw)
                     dur = audio.mix(raw, p, bed)
                     self.state.store.put_file(key, p)
@@ -97,9 +98,16 @@ class Radio:
                     self.state.save(replan=False)
         return key, v
 
-    def rename(self, text, dry, raw):
+    def rename(self, text, dry, raw, bed):
         """קטע שהוקלט עם הכתיב הישן של שושנה: מקליטים רק את המשפטים שבהם השם מופיע."""
         D = self.state.d
+        for t in name.before(text):  # קטעי הערב נשמרו רק עם המוזיקה שלהם: קודם מוציאים אותה
+            k = audio.voice_key(t, bed)
+            if bed not in GAME_BEDS and k in D["voice"] and audio.dry_key(t) not in D["dry"]:
+                p, q = raw.with_name("mix.mp3"), raw.with_name("bare.mp3")
+                p.write_bytes(self.state.store.get(k))
+                hen.undress(p, q, bed)
+                self.keep_dry(audio.dry_key(t), q)
         old = next((t for t in name.before(text) if audio.dry_key(t) in D["dry"]), None)
         if not old:
             return False
@@ -211,6 +219,10 @@ class Radio:
                         return hk, self.state.d["voice"][hk]
                     return key, self.state.d["voice"][key]
                 missing[(text, bed)] = ref
+                for t in name.before(text):  # עד שההגייה מתוקנת, ההקלטה הישנה ממשיכה להתנגן
+                    k = audio.voice_key(t, bed)
+                    if k in self.state.d["voice"]:
+                        return k, self.state.d["voice"][k]
             changed, self.changed = self.changed, set()
             self.plan = planner.replan(self.state.d, self.plan, time.time(), say, changed)
             text = planner.dump(self.plan)
@@ -512,7 +524,7 @@ def edit_script(id: str, b: dict = Body()):
         s = R.state.find("scripts", id) or bad("לא נמצא", 404)
         for f in ("text", "answer"):
             if f in b and f in s:
-                v = str(b[f]).strip()
+                v = spell.fix(str(b[f]).strip())
                 if not 1 <= len(v) <= 3000:
                     bad("אורך הטקסט לא תקין")
                 if s[f] != v:

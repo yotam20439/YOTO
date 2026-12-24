@@ -10,11 +10,12 @@ import subprocess
 from pathlib import Path
 
 import audio
+import spell
 
 SR, VER = 44100, 3
 SOUNDS = json.loads(os.getenv("HEN_SOUNDS", "{}"))  # {מצב רוח: כתובת של קובץ קול}. נשמר ב-R2 בפעם הראשונה
 SEED = json.loads((Path(__file__).parent / "seed" / "hen.json").read_text("utf-8"))
-LINES = SEED["lines"]
+LINES = {k: [[spell.fix(a), m] for a, m in v] for k, v in SEED["lines"].items()}
 
 
 def decode(args, stereo=False):
@@ -115,10 +116,10 @@ def places(text, lines):
     return out
 
 
-def undress(src, dst):
+def undress(src, dst, bed="day"):
     """מוציא את הרקע הישן מקטע שכבר הוקלט, ומשאיר רק את הדיבור. בלי להקליט שוב."""
     x = decode(["-i", str(src)])
-    b = bed_track("day", audio.probe(src))[:len(x)]
+    b = bed_track(bed, audio.probe(src))[:len(x)]
     x[:len(b)] -= b
     x = x[int(.45 * SR):max(int(.45 * SR), len(x) - int(1.05 * SR))]
     audio.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-ac", "2", "-b:a", "192k", str(dst)], input=x.tobytes())
