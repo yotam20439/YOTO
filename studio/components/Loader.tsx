@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import Flask from "./Flask";
 
-/** Loading: the animated flask (bubbling liquid, notes and pixel bubbles rising out of it). For whole pages and screen changes. */
+/** Loading: the pixel radio, with pixel notes floating up out of it. For whole pages and screen changes. */
 const NOTE = ["...XX.", "...X.X", "...X..", "...X..", ".XXX..", "XXXX..", ".XX..."];
 export function Note({ color }: { color: string }) {
   const px: React.ReactNode[] = [];
@@ -19,7 +18,12 @@ function Rotating() {
 export default function Loader({ label, page = true }: { label?: string; page?: boolean }) {
   return (
     <div className={`loader${page ? " page" : ""}`} role="status" aria-live="polite">
-      <div className="lflask"><span className="ltile" /><Flask /></div>
+      <div className="lradio">
+        <span className="lnote n1"><Note color="#ff5c8a" /></span>
+        <span className="lnote n2"><Note color="#ffd23f" /></span>
+        <span className="lnote n3"><Note color="#4cc9f0" /></span>
+        <span className="lbox"><img src="/api/img/icon/radio" alt="" /></span>
+      </div>
       {label === undefined ? <Rotating /> : label && <p className="muted small">{label}</p>}
     </div>
   );

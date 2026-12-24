@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
 import { Px } from "./Doodles";
-import Flask from "./Flask";
+import { Note } from "./Loader";
 import { radioToggle, STREAM, useRadio } from "@/lib/radio";
 
 const DAY: [number, string, string][] = [[420, "sun", "מתארגנים לבוקר"], [540, "notes", "שירים וסיפורים"], [780, "balloon", "חוזרים מהגן"], [1110, "star", "ערב והירדמות"], [1230, "moon", "צלילי לילה"]];
@@ -29,7 +29,8 @@ export default function RadioView({ trying }: { trying?: boolean }) {
       <p className="lead">סיפורים, שירים וצחוקים בעברית, כל היום</p>
       <div className="panel radiolive">
         <button className={`radiobig${r.on ? " on" : ""}`} onClick={radioToggle} aria-label={r.on ? "השתקת הרדיו" : "הפעלת הרדיו"}>
-          {r.on && !r.wait ? <><Flask /><span className="stopbadge"><Ico n="stop" size={20} /></span></> : <Ico n={r.on ? "stop" : "play"} size={48} />}
+          {r.on && !r.wait && <span aria-hidden="true"><span className="lnote n1"><Note color="#ff5c8a" /></span><span className="lnote n2"><Note color="#ffd23f" /></span><span className="lnote n3"><Note color="#4cc9f0" /></span></span>}
+          <Ico n={r.on ? "stop" : "play"} size={48} />
         </button>
         <div>
           <span>{r.on && r.wait ? "מתחברים…" : r.air === false ? "השידור יחזור עוד רגע" : "בשידור עכשיו"}</span>
