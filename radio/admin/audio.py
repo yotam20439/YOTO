@@ -67,6 +67,11 @@ VOICE = os.getenv("ELEVENLABS_VOICE_ID", "")
 
 def voice_key(text, bed):
     """אותו טקסט, קול ורקע = אותו קובץ. כך לא משלמים פעמיים."""
+    return old_key(text, {"day": f"game{BED_DB}"}.get(bed, bed))
+
+
+def old_key(text, bed="day"):
+    """השם של קטע שהוקלט לפני שהרקע הוחלף (24.12.2026)."""
     h = hashlib.sha256(json.dumps([PROVIDER, MODEL, VOICE, bed, text], ensure_ascii=False).encode()).hexdigest()[:24]
     return f"radio/cache/{h}.mp3"
 
@@ -97,24 +102,71 @@ def synth(text, dst, voice=None):
         raise AudioError(f"אין חיבור ל-ElevenLabs: {e}")
 
 
-def voice(text, dst, bed=None):
-    """bed: day / calm / None. הרקע נמוך מהדיבור, נכנס לפניו ודועך אחריו."""
+def dry_key(text):
+    """הדיבור לבדו, בלי מוזיקה. נשמר, ולכן החלפת רקע לא עולה קרדיטים."""
+    h = hashlib.sha256(json.dumps([PROVIDER, MODEL, VOICE, "dry", text], ensure_ascii=False).encode()).hexdigest()[:24]
+    return f"radio/dry/{h}.mp3"
+
+
+def speak(text, dst):
+    """מקליט את הדיבור בלבד. זה השלב היחיד שעולה קרדיטים."""
     with tempfile.TemporaryDirectory() as d:
-        raw, dry = Path(d) / "raw.mp3", Path(d) / "dry.mp3"
+        raw = Path(d) / "raw.mp3"
         synth(text, raw)
-        dur = master(raw, dry, fade=0, lufs=LUFS + 1)
-        if bed == "jingle":
-            return jingle(dry, dur, dst)
-        total = dur + (1.6 if bed else .5)
-        if bed:
-            f = (f"[0:a]adelay=500:all=1,apad=whole_dur={total}[v];[1:a]atrim=0:{total},volume=-20dB,"
-                 f"afade=t=in:d=0.4,afade=t=out:st={total - 1}:d=1[b];[v][b]amix=2:normalize=0:duration=longest,atrim=0:{total}")
-            args = ["-stream_loop", "-1", "-i", str(bed_file(bed))]
-        else:
-            f, args = f"[0:a]adelay=100:all=1,apad=whole_dur={total}", []
-        run(["ffmpeg", "-y", "-v", "error", "-i", str(dry), *args, "-filter_complex", f, "-t", str(total), "-b:a", "128k",
-             "-ar", "44100", "-ac", "2", str(dst)])
+        return master(raw, dst, fade=0, lufs=LUFS + 1)
+
+
+def mix(dry, dst, bed=None):
+    """bed: day (המנגינה של התחנה) / open, close (פתיח וסגיר לתוכנית) / calm / jingle / None. מחזיר משך."""
+    dur = probe(dry)
+    if bed == "jingle":
+        return jingle(dry, dur, dst)
+    if bed in ("day", "open", "close"):
+        return game(dry, dur, bed, dst)
+    total = dur + (1.6 if bed else .5)
+    if bed:
+        f = (f"[0:a]adelay=500:all=1,apad=whole_dur={total}[v];[1:a]atrim=0:{total},volume=-20dB,"
+             f"afade=t=in:d=0.4,afade=t=out:st={total - 1}:d=1[b];[v][b]amix=2:normalize=0:duration=longest,atrim=0:{total}")
+        args = ["-stream_loop", "-1", "-i", str(bed_file(bed))]
+    else:
+        f, args = f"[0:a]adelay=100:all=1,apad=whole_dur={total}", []
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(dry), *args, "-filter_complex", f, "-t", str(total), "-b:a", "128k",
+         "-ar", "44100", "-ac", "2", str(dst)])
     return total
+
+
+GAME, BAR, BED_DB = Path(__file__).parent / "seed" / "game", 2., -13  # A Pocket Full of Games: 120 פעימות בדקה, תיבה = 2 שניות
+
+
+def game(dry, dur, kind, dst):
+    """הדיבור מעל המנגינה של התחנה. בפתיח היא מתחילה לבד, ובסוף עולה שוב; בסגיר היא נגמרת אחרי הדיבור. הכול על הפעימה."""
+    import numpy as np
+    sr = 44100
+
+    def load(p, ch=2):
+        r = run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "f32le", "-ar", str(sr), "-ac", str(ch), "-"])
+        return np.frombuffer(r.stdout, "<f4").reshape(-1, ch).copy()
+    v, bed = load(dry), load(GAME / "bed.ogg") * 10 ** (BED_DB / 20)
+    lead = load(GAME / "open.ogg") if kind == "open" else np.zeros((0, 2), "f4")
+    at = len(lead) / sr + (.3 if kind == "open" else .5)
+    if kind == "day":
+        body = dur + 1.6
+    else:
+        body = float(np.ceil((at + dur + .15 - len(lead) / sr) / BAR) * BAR)
+    n = int(body * sr)
+    under = np.tile(bed, (n // len(bed) + 1, 1))[:n]
+    if kind != "open":
+        k = int(.4 * sr)
+        under[:k] *= np.linspace(0, 1, k)[:, None]
+    if kind == "day":
+        under[-sr:] *= np.linspace(1, 0, sr)[:, None]
+    tail = {"open": "tail", "close": "end"}.get(kind)
+    out = np.concatenate([lead, under] + ([load(GAME / f"{tail}.ogg")] if tail else []))
+    i = int(at * sr)
+    out[i:i + len(v)] += v[:len(out) - i]
+    run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-", "-af", "alimiter=limit=0.89:level=disabled",
+         "-b:a", "128k", str(dst)], input=np.clip(out, -1.5, 1.5).astype("<f4").tobytes())
+    return len(out) / sr
 
 
 # ---------- צלילים מקוריים שנוצרים בקוד ----------

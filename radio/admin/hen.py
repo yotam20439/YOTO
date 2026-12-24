@@ -11,7 +11,7 @@ from pathlib import Path
 
 import audio
 
-SR, VER = 44100, 2
+SR, VER = 44100, 3
 SOUNDS = json.loads(os.getenv("HEN_SOUNDS", "{}"))  # {מצב רוח: כתובת של קובץ קול}. נשמר ב-R2 בפעם הראשונה
 SEED = json.loads((Path(__file__).parent / "seed" / "hen.json").read_text("utf-8"))
 LINES = SEED["lines"]
@@ -115,12 +115,21 @@ def places(text, lines):
     return out
 
 
-def compose(src, bed, text, lines, sounds, dst, level=.7):
-    """sounds: {מצב רוח: קובץ}. מחזיר (משך, דוח)."""
+def undress(src, dst):
+    """מוציא את הרקע הישן מקטע שכבר הוקלט, ומשאיר רק את הדיבור. בלי להקליט שוב."""
+    x = decode(["-i", str(src)])
+    b = bed_track("day", audio.probe(src))[:len(x)]
+    x[:len(b)] -= b
+    x = x[int(.45 * SR):max(int(.45 * SR), len(x) - int(1.05 * SR))]
+    audio.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-ac", "2", "-b:a", "192k", str(dst)], input=x.tobytes())
+
+
+def compose(src, bed, text, lines, sounds, dst, level=.7, dry=False):
+    """dry: src הוא הדיבור לבדו, והרקע מתווסף בסוף. sounds: {מצב רוח: קובץ}. מחזיר (משך, דוח)."""
     import numpy as np
     x = decode(["-i", str(src)])
     total = len(x) / SR
-    if bed:
+    if bed and not dry:
         b = bed_track(bed, audio.probe(src))[:len(x)]
         x[:len(b)] -= b
     A, cut, report = align(text, gaps(x)), [], []
@@ -143,6 +152,11 @@ def compose(src, bed, text, lines, sounds, dst, level=.7):
         # ההפסקה המקורית נבלעת בקרקור, חוץ מ-0.3 שניות לפני שעמרי ממשיך
         last = int((g[1] - min(rest, .3)) * SR)
     y = np.concatenate(parts + [x[last:]])
+    if dry:
+        tmp = Path(dst).with_suffix(".dry.mp3")
+        audio.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-ac", "2", "-af", "alimiter=limit=0.89:level=disabled",
+                   "-b:a", "192k", str(tmp)], input=y.astype("<f4").tobytes())
+        return audio.mix(tmp, dst, bed), report
     total = len(y) / SR
     out = np.repeat(y[:, None], 2, 1)
     if bed:

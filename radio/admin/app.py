@@ -46,6 +46,14 @@ class Budget(audio.AudioError):
     pass
 
 
+GAME_BEDS = ("day", "open", "close")  # המנגינה של התחנה
+
+
+def bed_of(ref, bed):
+    """פתיח וסגיר של תוכנית מקבלים את המוזיקה בעוצמה מלאה לפני הדיבור או אחריו."""
+    return ("open" if "-open" in ref else "close") if ref.startswith("sh-") and bed == "day" else bed
+
+
 def rank(item):
     """ג'ינגלים קודם, ואז לפי סדר השידור."""
     return 0 if item[1].startswith("jingle-") else 1
@@ -54,7 +62,7 @@ def rank(item):
 class Radio:
     def __init__(self):
         self.state = State(open_store())
-        self.plan, self.busy, self.tts_error, self.changed = [], "", "", set()
+        self.plan, self.busy, self.tts_error, self.changed, self.rebeds = [], "", "", set(), {}
         self.plan = planner.parse((self.state.store.get("radio/plan/plan.txt") or b"").decode())
         self.hen_at = 0
         self.stop, self.wake, self.retry_at = threading.Event(), threading.Event(), 0
@@ -66,26 +74,47 @@ class Radio:
         self.wake.set()
 
     def make_voice(self, text, bed):
-        key = audio.voice_key(text, bed)
+        key, dry = audio.voice_key(text, bed), audio.dry_key(text)
         with self.voice_lock:
-            v = self.state.d["voice"].get(key)
+            D = self.state.d
+            v = D["voice"].get(key)
             if not v:
-                used = self.state.d["settings"].get("tts_credits", 0)
-                rate = self.state.d["settings"].get("tts_rate", 1)  # קרדיטים לתו, לפי ההקלטה הקודמת
-                if audio.PROVIDER == "elevenlabs" and used + len(text) * rate > TTS_MAX:
-                    raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} קרדיטים). מה שכבר הוקלט ממשיך להתנגן.")
                 with tempfile.TemporaryDirectory() as d:
-                    p = Path(d) / "v.mp3"
-                    dur = audio.voice(text, p, bed)
+                    raw, p = Path(d) / "dry.mp3", Path(d) / "v.mp3"
+                    if dry in D.setdefault("dry", {}):
+                        raw.write_bytes(self.state.store.get(dry))
+                    elif bed in GAME_BEDS and audio.old_key(text) in D["voice"]:  # הוקלט עם הרקע הישן: רק מחליפים מוזיקה
+                        p.write_bytes(self.state.store.get(audio.old_key(text)))
+                        hen.undress(p, raw)
+                        self.keep_dry(dry, raw)
+                    else:
+                        self.record(text, dry, raw)
+                    dur = audio.mix(raw, p, bed)
                     self.state.store.put_file(key, p)
                 with self.state.lock:
-                    self.state.d["voice"][key] = v = dur
-                    if audio.PROVIDER == "elevenlabs":
-                        c = audio.cost["last"]
-                        self.state.d["settings"].update(tts_credits=used + c, tts_rate=c / len(text))
-                        log.info("הוקלט: %d תווים, %d קרדיטים, %d שניות. סך הכול %d", len(text), c, dur, used + c)
+                    D["voice"][key] = v = dur
                     self.state.save(replan=False)
         return key, v
+
+    def keep_dry(self, dry, raw):
+        self.state.store.put_file(dry, raw)
+        with self.state.lock:
+            self.state.d["dry"][dry] = 1
+            self.state.save(replan=False)
+
+    def record(self, text, dry, raw):
+        """הקלטה חדשה, בתוך התקרה. הדיבור נשמר מיד, לפני הערבוב, כדי שלא ישולם פעמיים."""
+        S = self.state.d["settings"]
+        used, rate = S.get("tts_credits", 0), S.get("tts_rate", 1)  # קרדיטים לתו, לפי ההקלטה הקודמת
+        if audio.PROVIDER == "elevenlabs" and used + len(text) * rate > TTS_MAX:
+            raise Budget(f"הקריינות הגיעה לתקרה שקבענו ({used} מתוך {TTS_MAX} קרדיטים). מה שכבר הוקלט ממשיך להתנגן.")
+        dur = audio.speak(text, raw)
+        if audio.PROVIDER == "elevenlabs":
+            c = audio.cost["last"]
+            with self.state.lock:
+                S.update(tts_credits=used + c, tts_rate=c / len(text))
+            log.info("הוקלט: %d תווים, %d קרדיטים, %d שניות. סך הכול %d", len(text), c, dur, used + c)
+        self.keep_dry(dry, raw)
 
     def hen_key(self, base, text, ref):
         S = self.state.d["settings"].get("hen", {})
@@ -121,9 +150,10 @@ class Radio:
                 p = Path(d) / n
                 p.write_bytes(self.state.store.get(k))
                 return p
-            sounds = {m: fetch(self.state.d["settings"]["hen"][m], m + ".mp3") for m in {m for _, m in L}}
+            sounds = {m: fetch(self.state.d["settings"]["hen"][m], f"hen-{m}.mp3") for m in {m for _, m in L}}
             out = Path(d) / "o.mp3"
-            dur, report = hen.compose(fetch(base, "b.mp3"), bed, text, L, sounds, out, .4 if bed == "calm" else .7)
+            dry = bed in GAME_BEDS  # base הוא הקובץ המעורבב, והקרקור נכנס לדיבור לבדו
+            dur, report = hen.compose(fetch(audio.dry_key(text) if dry else base, "talk.mp3"), bed, text, L, sounds, out, .4 if bed == "calm" else .7, dry)
             log.info("שושנה ב-%s: %s", ref, " ; ".join(report))
             if dur:
                 self.state.store.put_file(key, out)
@@ -133,10 +163,17 @@ class Radio:
 
     def publish(self):
         """בונה את הלוח מהקריינות שכבר קיימת ומחזיר מה חסר."""
-        missing, self.hens = {}, {}
+        missing, self.hens, self.rebeds = {}, {}, {}
         with self.state.lock:
             def say(text, bed, ref):
+                bed = bed_of(ref, bed)
                 key = audio.voice_key(text, bed)
+                if key not in self.state.d["voice"] and bed in GAME_BEDS and audio.old_key(text) in self.state.d["voice"]:
+                    self.rebeds[(text, bed)] = ref  # עד שהרקע מוחלף, הגרסה הישנה ממשיכה להתנגן
+                    old = audio.old_key(text)
+                    hk, _ = self.hen_key(old, text, ref)
+                    k = hk if self.state.d["voice"].get(hk) else old
+                    return k, self.state.d["voice"][k]
                 if key in self.state.d["voice"]:
                     hk, _ = self.hen_key(key, text, ref)
                     if hk and hk not in self.state.d["voice"]:
@@ -153,8 +190,8 @@ class Radio:
         auto = {s["id"] for s in self.state.d["scripts"] if s.get("auto") or s["role"] == "jingle"} | {g["id"] for g in self.state.d["greetings"]}
         missing = {k: r for k, r in missing.items() if r in auto}
         for s in self.state.d["scripts"]:  # קטעים שאושרו מוקלטים מראש, גם אם הם עוד לא בלוח של השבוע
-            if s.get("ok") and s["approved"] and not s.get("recording") and audio.voice_key(s["text"], "day") not in self.state.d["voice"]:
-                missing.setdefault((s["text"], "day"), s["id"])
+            if s.get("ok") and s["approved"] and not s.get("recording") and audio.voice_key(s["text"], bed_of(s["id"], "day")) not in self.state.d["voice"]:
+                missing.setdefault((s["text"], bed_of(s["id"], "day")), s["id"])
         log.info("לוח השידורים עודכן: %d פריטים, %d קריינויות להקלטה", len(self.plan), len(missing))
         return missing
 
@@ -188,9 +225,11 @@ class Radio:
         with self.state.lock:
             self.state.d["greetings"].remove(g)
             for t in greetings.texts(g):
-                key = audio.voice_key(t, "day")
-                if self.state.d["voice"].pop(key, None):
-                    self.state.store.delete(key)
+                for key in (audio.voice_key(t, "day"), audio.old_key(t)):
+                    if self.state.d["voice"].pop(key, None):
+                        self.state.store.delete(key)
+                if self.state.d.get("dry", {}).pop(audio.dry_key(t), None):
+                    self.state.store.delete(audio.dry_key(t))
         self.touch()
 
     def starters(self):
@@ -292,6 +331,17 @@ class Radio:
                 self.busy = "העדכון נכשל, מנסה שוב"
                 self.stop.wait(60)
                 continue
+            try:
+                if self.rebeds:
+                    for (text, bed), ref in list(self.rebeds.items()):
+                        self.busy = "מחליף את מוזיקת הרקע"
+                        self.make_voice(text, bed)
+                        self.changed.add(ref)
+                    log.info("רקע חדש ל-%d קטעים", len(self.rebeds))
+                    self.publish()
+            except Exception as e:
+                self.rebeds = {}
+                log.warning("החלפת הרקע: %s", e)
             try:
                 if self.hens and audio.PROVIDER != "off" and time.time() > self.hen_at:
                     for x in list(self.hens.values()):
@@ -482,7 +532,7 @@ def hear_script(id: str):
     text = s["text"].replace("{greeting}", "בוקר טוב ילדים!").replace("{hour}", "תשע")
     bed = None if s["role"] == "breath" else {"evening": "calm", "night": None, "jingle": "jingle"}.get(s["slot"], "day")
     try:
-        key, _ = R.make_voice(text, bed)
+        key, _ = R.make_voice(text, bed_of(id, bed))
         hk, _ = R.hen_key(key, text, id)
         if hk and R.state.d["voice"].get(hk):
             key = hk
