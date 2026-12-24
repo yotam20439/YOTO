@@ -3,7 +3,7 @@ import { requireUser, json, fail } from "@/lib/http";
 import { q, one } from "@/lib/db";
 import { cleanPhoto, cleanTheme } from "@/lib/jobs";
 import { publishCard } from "@/lib/publish";
-import { YotoAuthError, deleteCard } from "@/lib/yoto";
+import { YotoAuthError, deleteCard, isOtherAccount } from "@/lib/yoto";
 import { track } from "@/lib/track";
 import { shareInfo } from "@/lib/library";
 import { followableSources } from "@/lib/follow";
@@ -71,6 +71,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   } catch (e: any) {
     if (e instanceof YotoAuthError) return fail("החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.", 409);
     if (e instanceof FromYotoLocked) return fail(e.message, 403);
+    if (isOtherAccount(e)) return fail("Yoto לא מאפשר לשנות את הכרטיס הזה. כנראה הוא נוצר בחשבון Yoto אחר מזה שמחובר עכשיו לאתר. אפשר לחבר מחדש את החשבון ההוא ב״החשבון שלי״, או למחוק את הכרטיס מהאתר בלבד וליצור אותו מחדש.", 409);
     console.error("edit card", e);
     return fail("העדכון ב-Yoto נכשל, נסו שוב בעוד רגע");
   }
@@ -93,6 +94,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     try { await deleteCard(u.id, card.yoto_card_id); }
     catch (e: any) {
       if (e instanceof YotoAuthError) return fail("החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.", 409);
+      if (isOtherAccount(e)) return fail("Yoto לא מאפשר למחוק את הכרטיס הזה. כנראה הוא נוצר בחשבון Yoto אחר מזה שמחובר עכשיו לאתר. כדי למחוק אותו מהאתר בלבד, לחצו שוב על מחיקה והסירו את הסימון מ״למחוק גם מספריית ה-Yoto״.", 409);
       console.error("delete card", e);
       return fail("המחיקה ב-Yoto נכשלה, נסו שוב בעוד רגע");
     }

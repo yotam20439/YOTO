@@ -413,6 +413,8 @@
 "צריך להשאיר לפחות רצועה אחת": "Keep at least one track",
 "עד 100 רצועות בכרטיס": "Up to 100 tracks per card",
 "החיבור ל-Yoto פג. התחברו מחדש בדף הבית ונסו שוב.": "The connection to Yoto expired. Reconnect on the home page and try again.",
+"Yoto לא מאפשר לשנות את הכרטיס הזה. כנראה הוא נוצר בחשבון Yoto אחר מזה שמחובר עכשיו לאתר. אפשר לחבר מחדש את החשבון ההוא ב״החשבון שלי״, או למחוק את הכרטיס מהאתר בלבד וליצור אותו מחדש.": "Yoto doesn't allow changing this card. It was probably made in a different Yoto account than the one connected now. You can reconnect that account under \"My account\", or delete the card from the site only and make it again.",
+"Yoto לא מאפשר למחוק את הכרטיס הזה. כנראה הוא נוצר בחשבון Yoto אחר מזה שמחובר עכשיו לאתר. כדי למחוק אותו מהאתר בלבד, לחצו שוב על מחיקה והסירו את הסימון מ״למחוק גם מספריית ה-Yoto״.": "Yoto doesn't allow deleting this card. It was probably made in a different Yoto account than the one connected now. To delete it from the site only, press delete again and untick the box for your Yoto library.",
 "העדכון ב-Yoto נכשל, נסו שוב בעוד רגע": "Updating on Yoto failed, try again in a moment",
 "המחיקה ב-Yoto נכשלה, נסו שוב בעוד רגע": "Deleting on Yoto failed, try again in a moment",
 "צריך להתחבר": "Please log in",

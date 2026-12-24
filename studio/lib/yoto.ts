@@ -160,6 +160,9 @@ export async function disconnect(userId: string) {
 
 export class YotoAuthError extends Error {}
 
+/** Yoto refused to change or delete a card (403): almost always a card made while another Yoto account was connected. */
+export const isOtherAccount = (e: any) => /^Yoto (\/content|delete) → 403\b/.test(String(e?.message));
+
 /** Tokens saved before they were sealed: sealed now, once per server start. */
 let sealedOld: Promise<void> | null = null;
 function sealOld() {
