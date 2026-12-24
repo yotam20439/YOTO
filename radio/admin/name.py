@@ -71,10 +71,16 @@ def replace(old, src, dst, say):
     lost = [h for h in H if not any(a - .3 <= h <= b + .1 for _, _, a, b in P)]
     empty = [round(a, 1) for _, _, a, b in P if not any(a - .3 <= h <= b + .1 for h in H)]
     report.append(f"השם בהקלטה הישנה: {len(H) - len(lost)} בתוך המשפטים, מחוץ להם {lost}, משפטים בלי זיהוי {empty}")
-    for p, q, a, b in P:  # משפט שהשם לא זוהה בו, ויש זיהוי ממש לידו: אולי החיתוך זז
-        near = [h for h in lost if a - 2.5 <= h <= b + 2.5]
-        if round(a, 1) in empty and near:
-            raise Unclear(f"{old[:30]} | {report[0]} | {a:.1f}-{b:.1f} ליד {near}: {old[p:q].strip()} | כל המשפטים {[(round(a, 1), round(b, 1)) for _, _, a, b in P]}")
+    G = hen.gaps(x)
+    for n, (p, q, a, b) in enumerate(P):  # השם לא זוהה במשפט, אבל נשמע ממש אחריו: המשפט נגמר בהפסקה הבאה
+        t = old[p:q].rstrip(" .!?…")
+        near = [h for h in lost if b < h <= b + 2.5]
+        if round(a, 1) in empty and near and t.endswith(OLD):
+            to = next((u for u, _ in G if u >= near[0] + .25), len(x) / SR)
+            if n + 1 < len(P) and to > P[n + 1][2]:
+                raise Unclear(f"{old[:30]} | {report[0]} | {t}")
+            report.append(f"סוף המשפט זז מ-{b:.1f} ל-{to:.1f}: {t[-30:]}")
+            P[n] = (p, q, a, to)
     word = next(o for o in OLD if o in old)
     for p, q, a, b in P:
         t = re.sub(r"^[\s…]+|[\s…]+$", "", old[p:q]).replace(word, NAME)
