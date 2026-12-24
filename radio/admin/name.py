@@ -71,8 +71,10 @@ def replace(old, src, dst, say):
     lost = [h for h in H if not any(a - .3 <= h <= b + .1 for _, _, a, b in P)]
     empty = [round(a, 1) for _, _, a, b in P if not any(a - .3 <= h <= b + .1 for h in H)]
     report.append(f"השם בהקלטה הישנה: {len(H) - len(lost)} בתוך המשפטים, מחוץ להם {lost}, משפטים בלי זיהוי {empty}")
-    if lost and empty:  # השם נשמע במקום שלא עומדים להחליף, ולא במקום שכן
-        raise Unclear(report[0])
+    for p, q, a, b in P:  # משפט שהשם לא זוהה בו, ויש זיהוי ממש לידו: אולי החיתוך זז
+        near = [h for h in lost if a - 2.5 <= h <= b + 2.5]
+        if round(a, 1) in empty and near:
+            raise Unclear(f"{old[:30]} | {report[0]} | {a:.1f}-{b:.1f} ליד {near}: {old[p:q].strip()} | כל המשפטים {[(round(a, 1), round(b, 1)) for _, _, a, b in P]}")
     word = next(o for o in OLD if o in old)
     for p, q, a, b in P:
         t = re.sub(r"^[\s…]+|[\s…]+$", "", old[p:q]).replace(word, NAME)
