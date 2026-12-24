@@ -90,6 +90,10 @@ class State:
         for s in self.d["scripts"]:  # תיקון נוסח שהגיע עם הקוד. נכנס פעם אחת, ועריכה מאוחרת בפאנל נשמרת
             if s["id"] in new and s.get("rev", 0) < new[s["id"]]["rev"]:
                 s.update(text=new[s["id"]]["text"], rev=new[s["id"]]["rev"])
+        ok = {s["id"] for s in seed if s.get("ok")}
+        for s in self.d["scripts"]:  # יותם אישר להקליט: נכנס פעם אחת, בלי לגעת בנוסח שנערך בפאנל
+            if s["id"] in ok and not s.get("ok"):
+                s.update(approved=True, auto=True, ok=1)
         if raw is None:
             self.save()
 

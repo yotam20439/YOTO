@@ -56,7 +56,9 @@ class T(unittest.TestCase):
                 self.assertTrue(7 <= t.hour < 9 or (t.hour == 9 and t.minute < 5), t)
 
     def test_steps_in_order_and_grouped(self):
-        p = [x for x in self.plan() if self.loc(x).date() == date(2026, 12, 21) and "07:00" <= self.loc(x).strftime("%H:%M") < "07:29"]
+        st = state()  # הבוקר הישן, לימים שבהם הקטעים החדשים לא מוקלטים
+        st["scripts"] = [x for x in st["scripts"] if x["id"] not in ("m1-a", "m1-b", "m1-c") and x["slot"] != "show"]
+        p = [x for x in self.plan(st) if self.loc(x).date() == date(2026, 12, 21) and "07:00" <= self.loc(x).strftime("%H:%M") < "07:29"]
         refs = [x["ref"] for x in p]
         steps = [i for i, r in enumerate(refs) if r.startswith("m1-step")]
         self.assertEqual([refs[i] for i in steps], [f"m1-step{i}" for i in range(1, 6)])
@@ -117,6 +119,8 @@ class T(unittest.TestCase):
     def test_unapproved_never_airs_and_riddle_gets_answer(self):
         st = state()
         self.assertFalse([x for x in self.plan(st) if x["ref"] in ("invite", "riddle-1")])
+        for s in st["scripts"]:
+            s["approved"] = s["approved"] and s["id"] not in LONG
         self.assertFalse([x for x in self.plan(st) if x["ref"] in LONG])
 
     def test_new_episode_every_day(self):

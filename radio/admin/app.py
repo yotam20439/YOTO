@@ -152,6 +152,9 @@ class Radio:
         # מקליטים לבד רק ג'ינגלים, ברכות ותסריטים שסומנו auto. התסריטים הישנים לא מוציאים קרדיטים
         auto = {s["id"] for s in self.state.d["scripts"] if s.get("auto") or s["role"] == "jingle"} | {g["id"] for g in self.state.d["greetings"]}
         missing = {k: r for k, r in missing.items() if r in auto}
+        for s in self.state.d["scripts"]:  # קטעים שאושרו מוקלטים מראש, גם אם הם עוד לא בלוח של השבוע
+            if s.get("ok") and s["approved"] and not s.get("recording") and audio.voice_key(s["text"], "day") not in self.state.d["voice"]:
+                missing.setdefault((s["text"], "day"), s["id"])
         log.info("לוח השידורים עודכן: %d פריטים, %d קריינויות להקלטה", len(self.plan), len(missing))
         return missing
 
