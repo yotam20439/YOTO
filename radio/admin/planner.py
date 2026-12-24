@@ -12,6 +12,10 @@ DAYS = 7
 HOUR = ["שתים עשרה", "אחת", "שתיים", "שלוש", "ארבע", "חמש", "שש", "שבע", "שמונה", "תשע", "עשר", "אחת עשרה"]
 GAIN = {"day": 0, "evening": -4, "night": -9}  # dB. הלילה שקט במיוחד
 REPEAT = 3 * 3600  # קטע דיבור לא חוזר תוך שלוש שעות
+SHARE = .37  # ביום: בערך 20 דקות דיבור בכל שעה (סוף השעה תמיד מוזיקה, ולכן קצת יותר משליש)
+SORTS = ("story", "game", "ask", "riddles", "sketch", "story", "jokes", "ask", "sketch")  # סדר הקטעים הארוכים
+# פינות שכבר הוקלטו ומתאימות לכל שעה: ביום של קבוצה א משלימים מקבוצה ב, ולהפך
+OTHERS = {"story": "story", "fact": "ask", "move": "game"}
 # לילה: שעה, תסריט, נוף צליל שהתסריט מדבר עליו
 NIGHT = [("20:30", "night-1", "rain"), ("22:00", "night-2", "waves"), ("23:00", "night-8", "musicbox"), ("00:00", "night-7", "stream"),
          ("01:00", "night-4", "forest"), ("02:00", "night-3", "rain"), ("03:00", "night-10", "waves"), ("04:00", "night-6", "stream"),
@@ -26,7 +30,8 @@ class Plan:
         """say(text, bed, ref) מחזיר (קובץ, משך) או None כשאין קריינות."""
         self.s, self.say_fn, self.t, self.items = state, say, float(start), []
         self.rng, self.decks, self.aired = random.Random(int(start) // 86400), {}, {}
-        self.last_talk, self.due = 0., []
+        self.due = []
+        self.t0, self.n0, self.turn, self.set = float(start), 0, 0, "A"
         self.recent = list(recent)
         self.by = {x["id"]: x for x in state["scripts"]}
         self.media = {}
@@ -84,42 +89,29 @@ class Plan:
             return True
         return self.play("jingle")
 
-    def pool(self, roles, mood="day"):
-        """בוחר מהקטעים המאושרים את זה ששודר הכי מזמן, ולא בשלוש השעות האחרונות."""
-        every = [s for s in self.s["scripts"] if s["slot"] == "noon" and s["approved"] and s["role"] in ("fact", "story", "joke", "move", "riddle")]
-        if every and self.t - self.last_talk < .85 * REPEAT / len(every):  # פיזור אחיד, במקום לשרוף הכול בשעה
-            return None
-        c = [s for s in every if s["role"] in roles and self.t - self.aired.get(s["id"], 0) > REPEAT]
-        if not c:
-            return None
-        self.rng.shuffle(c)
-        s = min(c, key=lambda s: self.aired.get(s["id"], 0))
-        if not self.say(s["id"], mood):
-            return None
-        self.last_talk = self.t
-        return s
+    def long(self, end):
+        """הקטע הארוך הבא: לפי סדר הסוגים, זה ששודר הכי מזמן, ורק אם הוא מוקלט ונכנס עד סוף הבלוק."""
+        every = [(s["id"], s["sort"]) for s in self.s["scripts"] if s["slot"] == "long"] + [(f"{'B' if self.set == 'A' else 'A'}-{k}", v) for k, v in OTHERS.items()]
+        for k in range(len(SORTS)):
+            c = [i for i, sort in every if sort == SORTS[(self.turn + k) % len(SORTS)] and self.t - self.aired.get(i, 0) > REPEAT]
+            self.rng.shuffle(c)
+            for i in sorted(c, key=lambda i: self.aired.get(i, 0)):
+                s = self.by.get(i)
+                got = s and s["approved"] and (s.get("recording") or self.say_fn(s["text"], "day", i))
+                if got and self.t + (got["dur"] if isinstance(got, dict) else got[1]) < end - 60:
+                    self.turn += k + 1
+                    return self.say(i)
+        return False
 
-    def fill(self, end, talk=True, kinds=("happy",)):
-        """מוזיקה עם קטע דיבור כל שני שירים, עד תחילת הבלוק הבא."""
-        n = 0
-        roles = [["fact"], ["joke", "riddle"], ["story"], ["move"], ["riddle", "joke"]]
+    def mix(self, end, kinds=("happy",)):
+        """מוזיקה, וקטע ארוך בכל פעם שהדיבור בבלוק יורד משליש מהזמן. תמיד יש שיר בין קטע לקטע."""
         while self.t < end - 20:
-            if not (self.play(*kinds) and self.t < end - 20 and self.play(*kinds)):
-                if not self.media.get(kinds[0]) and not self.media.get(kinds[-1]):
-                    self.t = end  # אין מוזיקה: ה-VPS ינגן מתיקיית הגיבוי
+            if not self.play(*kinds):
+                self.t = end  # אין מוזיקה: ה-VPS ינגן מתיקיית הגיבוי
                 return
-            if talk and self.t < end - 150:
-                s = None
-                for k in range(len(roles)):
-                    s = self.pool(roles[(n + k) % len(roles)])
-                    if s:
-                        n += k + 1
-                        break
-                if s and s["role"] == "riddle":  # התשובה תמיד אחרי שיר אחד
-                    self.play(*kinds)
-                    self.text(s["answer"], "התשובה לחידה", s["id"])
-                elif not s and self.rng.random() < .4:
-                    self.jingle("jingle-short")
+            spoken = sum(x["dur"] for x in self.items[self.n0:] if x["kind"] not in GREET_AFTER or x["kind"] == "greeting")
+            if spoken < SHARE * (self.t - self.t0) and not (self.due and self.due[0][0] <= self.t + 75):  # ברכה מחכה: היא קודמת
+                self.long(end)
 
     # ---------- בלוקים ----------
     def hourly(self, h):
@@ -131,15 +123,15 @@ class Plan:
         self.text(t, s["title"], "hourly")
 
     def morning(self, d, n, end):
-        """שלושה קטעי דיבור, ושלושה שירים אחרי כל אחד: זמן לבצע את מה שעמרי ביקש."""
+        """שלושה קטעי דיבור, ושני שירים אחרי כל משימה: זמן לבצע את מה שעמרי ביקש. אחר כך קטעים ארוכים."""
         self.jingle("jingle-open")
         new = self.has(f"m{d}-a")
         for talk in ("a", "b", "c") if new else (("open", "step1", "step2"), ("step3", "step4"), ("joke" if n % 2 == 0 else "", "step5", "song")):
             if any([self.say(f"m{d}-{x}") for x in talk]):
-                for _ in range(3):
+                for _ in range((2 if talk != "c" else 0) if new else 3):
                     if self.t < end - 20:
                         self.play("happy")
-        self.fill(end, talk=False)
+        self.mix(end)
 
     def blocks(self, day):
         """(שעה, פעולה) לכל היום."""
@@ -150,7 +142,7 @@ class Plan:
             B.append((hm, lambda end, sid=sid, sound=sound: self.night(sid, sound, end)))
         if free:
             for h in (7, 8):
-                B.append((f"{h:02}:00", lambda end, h=h: (self.hourly(h), self.fill(end))))
+                B.append((f"{h:02}:00", lambda end, h=h: (self.hourly(h), self.mix(end))))
         else:
             for n, hm in enumerate(("07:00", "08:00") if d == 6 else ("07:00", "07:30", "08:00", "08:30")):
                 B.append((hm, lambda end, n=n: self.morning(d, n, end)))
@@ -159,15 +151,15 @@ class Plan:
                 continue
             B.append((f"{h:02}:00", lambda end, h=h: self.daytime(h, d, gan, end)))
         if d == 5:
-            B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("f-shabbat") or self.say("fri-shabbat"), self.fill(end, talk=False, kinds=("shabbat", "happy")))))
+            B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("f-shabbat") or self.say("fri-shabbat"), self.mix(end, ("shabbat", "happy")))))
         B.append(("18:00", lambda end: (self.jingle("jingle-open"), self.say("f-18" if d == 5 else "x-18"),
-                                      self.fill(end, talk=False, kinds=("shabbat", "happy") if d == 5 else ("happy",)))))
+                                      self.mix(end, ("shabbat", "happy") if d == 5 else ("happy",)))))
         B += [("18:30", lambda end: self.evening(["eve-1", "eve-2", "eve-6"], end, "x-eve1")), ("19:10", lambda end: self.evening(["eve-8", "eve-7", "eve-5"], end, "f-eve2" if d == 5 else "A-eve2")),
               ("19:50", lambda end: self.evening(["eve-3", "eve-4", "eve-9"], end, "AB"[d % 2] + "-eve3")), ("20:22", lambda end: self.evening(["eve-10"], end, "x-eve4"))]
         return sorted(B, key=lambda b: b[0])
 
     def daytime(self, h, d, gan, end):
-        """פינה קבועה בתחילת השעה, קטע קצר אחד באמצע, והשאר מוזיקה."""
+        """פינה קבועה בתחילת השעה, ואחריה מוזיקה וקטעים ארוכים."""
         x = "AB"[d % 2]
         self.jingle("jingle-open")
         spoke = False
@@ -184,14 +176,7 @@ class Plan:
         if h in (14, 17) and self.media.get("podcast"):
             self.say("noon-10")
             self.play("podcast")
-        self.fill(self.t + (end - self.t) / 2, talk=False)
-        s = self.t < end - 300 and self.pool(["fact", "joke", "story", "move", "riddle"])
-        if s and s["role"] == "riddle":  # התשובה תמיד אחרי שיר אחד
-            self.play("happy")
-            self.text(s["answer"], "התשובה לחידה", s["id"])
-        elif not s and self.t < end - 300:
-            self.jingle("jingle-short")
-        self.fill(end, talk=False)
+        self.mix(end)
 
     def greeting(self, g):
         from greetings import T, texts
@@ -229,7 +214,8 @@ class Plan:
                 continue
             if self.t < t:
                 self.t = t
-            n = len(self.items)
+            n = self.n0 = len(self.items)
+            self.t0, self.set = self.t, "AB"[(day.weekday() + 1) % 7 % 2]
             if self.t < end - 30:
                 fn(end)
             if len(self.items) > n:
@@ -265,10 +251,13 @@ def replan(state, old, now, say, changed=()):
     p.aired = {x["ref"]: x["at"] for x in keep}
     due = sorted(((greet_at(g), g) for g in state["greetings"] if greet_at(g) >= now - 300 and g["id"] not in p.aired), key=lambda x: x[0])
     for at, g in due:
-        spot = next((i for i, x in enumerate(keep) if x["at"] >= max(at - 75, now + 240) and x["kind"] in ("happy", "shabbat", "calm") and (not i or keep[i - 1]["kind"] in GREET_AFTER)), None)
+        spot = next((i for i, x in enumerate(keep) if x["at"] >= max(at - 75, now + 240) and x["kind"] != "greeting" and not x["ref"].endswith("-answer")
+                     and (not i or keep[i - 1]["kind"] in GREET_AFTER)), None)
         if at < start and spot is not None:  # נוספה ברגע האחרון, לתוך בלוק שכבר מתוכנן: דוחפים את ההמשך
             q = Plan(state, say, keep[spot]["at"])
             q.greeting(g)
+            if keep[spot]["kind"] not in GREET_AFTER:
+                q.play("happy")  # שיר בין הברכה לקטע הבא של עמרי
             late = q.t - keep[spot]["at"]
             keep[spot:] = q.items + [{**x, "at": x["at"] + late} for x in keep[spot:]]
             p.t = max(p.t, keep[-1]["at"] + keep[-1]["dur"])

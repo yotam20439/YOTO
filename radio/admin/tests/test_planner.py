@@ -12,6 +12,8 @@ import planner as P  # noqa: E402
 
 SEED = json.loads((Path(__file__).parent.parent / "seed/scripts.json").read_text("utf-8"))
 
+LONG = {s["id"] for s in SEED if s["slot"] == "long"}
+
 
 def state():
     media = [{"id": f"{k}{i}", "key": f"radio/x/{k}{i}.mp3", "dur": d + i * 7, "kind": k, "title": k}
@@ -115,13 +117,29 @@ class T(unittest.TestCase):
     def test_unapproved_never_airs_and_riddle_gets_answer(self):
         st = state()
         self.assertFalse([x for x in self.plan(st) if x["ref"] in ("invite", "riddle-1")])
-        P_ = [s for s in st["scripts"] if s["id"] == "riddle-1"][0]
-        P_["approved"] = True
-        p = self.plan(st)
-        ks = [(x["ref"], x["title"]) for x in p]
-        i = next(i for i, k in enumerate(ks) if k[0] == "riddle-1")
-        self.assertEqual(p[i + 1]["kind"], "happy")
-        self.assertEqual(ks[i + 2], ("riddle-1", "התשובה לחידה"))
+        self.assertFalse([x for x in self.plan(st) if x["ref"] in LONG])
+
+    def test_twenty_minutes_of_talk_an_hour(self):
+        """עם כל הקטעים הארוכים: בערך 20 דקות דיבור בשעה, תמיד שיר בין קטעים, ואותו קטע לא חוזר תוך שלוש שעות."""
+        st = state()
+        for s in st["scripts"]:
+            s["approved"] = s["approved"] or s["id"] in LONG
+        p = P.replan(st, [], NOW, lambda t, b, r: (f"radio/cache/{r}.mp3", len(t) / 10.2))
+        music, hours, last, count = set(P.GREET_AFTER), defaultdict(float), {}, defaultdict(int)
+        for a, b in zip(p, p[1:]):
+            t = self.loc(a)
+            if 7 <= t.hour < 18:
+                if a["kind"] not in music:
+                    hours[(t.date(), t.hour)] += a["dur"] / 60
+                if a["ref"] in LONG:
+                    self.assertIn(b["kind"], music)
+                    self.assertGreater(a["at"] - last.get(a["ref"], 0), P.REPEAT)
+                    last[a["ref"]] = a["at"]
+                    count[(t.date(), a["ref"])] += 1
+        v = sorted(hours.values())
+        print("minutes of talk an hour: min %.1f avg %.1f max %.1f; most repeats of one piece in a day %d, avg %.1f" % (v[0], sum(v) / len(v), v[-1], max(count.values()), sum(count.values()) / len(count)))
+        self.assertGreater(sum(v) / len(v), 17)
+        self.assertLess(v[-1], 26)
 
     def test_talk_not_repeated(self):
         last = {}
