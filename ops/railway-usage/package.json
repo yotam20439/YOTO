@@ -1,0 +1,8 @@
+{
+  "name": "myostudio-railway-usage",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node usage.mjs" },
+  "dependencies": { "pg": "^8.23.1" },
+  "engines": { "node": "22.x" }
+}

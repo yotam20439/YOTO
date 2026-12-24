@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { q, one } from "./db";
 import { siteUrl } from "./site";
+import { sessionSecret } from "./secret";
 
 /**
  * Email, kept to a minimum: only to people who agreed (users.email_ok). Nobody is emailed to ask: people who signed up
@@ -10,7 +11,7 @@ import { siteUrl } from "./site";
  * Sending goes through SMTP (SMTP_URL, e.g. smtps://user:app-password@smtp.gmail.com:465), from EMAIL_FROM.
  */
 
-const key = () => new TextEncoder().encode(`mail:${process.env.SESSION_SECRET || "dev-secret"}`);
+const key = () => new TextEncoder().encode(`mail:${sessionSecret("dev-secret")}`);
 export const mailReady = () => !!process.env.SMTP_URL;
 const base = () => siteUrl("https://stud-yo.vercel.app");
 
@@ -250,7 +251,7 @@ async function sendResetHelp(userId: string): Promise<boolean> {
       "ראינו שביקשתם לאפס סיסמה ב-Myostudio, אבל עוד לא נבחרה סיסמה חדשה. אולי משהו לא עבד, אז הנה עוד ניסיון:",
       "• הכפתור כאן למטה הוא קישור חדש, פעיל 48 שעות ולשימוש אחד. הקישור הקודם כבר לא חשוב.",
       "• כדאי לפתוח אותו בדפדפן הרגיל של הטלפון או המחשב (Chrome או Safari), ולא מתוך אפליקציית המייל.",
-      "• בסיסמה החדשה צריך לפחות 6 תווים.",
+      "• בסיסמה החדשה צריך לפחות 8 תווים.",
       yoto ? "• דרך נוספת: במסך הכניסה לוחצים \"שכחתי סיסמה\" ואז \"כניסה עם חשבון ה-Yoto\". נכנסים לחשבון ה-Yoto ובוחרים סיסמה חדשה, בלי מייל בכלל." : "",
       "ועדיין לא מסתדר? פשוט השיבו למייל הזה וספרו מה קורה, ונעזור לכם להיכנס.",
     ].filter(Boolean).join("\n"),
@@ -262,7 +263,7 @@ async function sendResetHelp(userId: string): Promise<boolean> {
       "You asked to reset your Myostudio password, but no new password has been chosen yet. In case something went wrong, here's another try:",
       "• The button below is a fresh link. It works for 48 hours, once; the earlier link doesn't matter anymore.",
       "• Open it in your regular browser (Chrome or Safari), not inside the email app.",
-      "• The new password needs at least 6 characters.",
+      "• The new password needs at least 8 characters.",
       yoto ? "• Another way: on the sign-in screen tap \"Forgot password\", then \"Sign in with Yoto\", sign in to Yoto and choose a new password, no email needed." : "",
       "Still stuck? Just reply to this email and tell us what happens, and we'll help you get in.",
     ].filter(Boolean).join("\n"),

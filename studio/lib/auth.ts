@@ -3,12 +3,13 @@ import { SignJWT, jwtVerify } from "jose";
 import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { q, one, newId } from "./db";
+import { sessionSecret } from "./secret";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "ys_session";
 
 function secret(): Uint8Array {
-  const s = process.env.SESSION_SECRET || process.env.DATABASE_URL || "dev-secret-change-me";
+  const s = sessionSecret();
   return new TextEncoder().encode(s);
 }
 export function internalSecret(): string {

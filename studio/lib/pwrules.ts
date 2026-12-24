@@ -1,6 +1,6 @@
 /** The rules for a new password, shared by the sign-up / reset / account forms and the server (lib/auth.ts). */
 
-export const PW_MIN = 6;
+export const PW_MIN = 8;
 
 // the passwords people pick most, which a guesser tries first (lowercase; also Hebrew-keyboard and Israeli favourites)
 const COMMON = new Set(("123456 1234567 12345678 123456789 1234567890 654321 111111 000000 123123 121212 112233 123321 112233 666666 " +

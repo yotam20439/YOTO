@@ -36,14 +36,16 @@ export default async function CpuPanel() {
   return (
     <div className="panel" id="cpu">
       <h3 style={{ marginTop: 0 }}><Ico n="cloud" />השימוש ב-Railway{" "}
-        <Tip text="כמה האתר ומסד הנתונים עולים ב-Railway בתקופת החיוב הנוכחית, לפי הנתונים של Railway עצמה (מתעדכן כל 10 דקות, במחירון של Railway). תוכנית Hobby כוללת $5 שימוש בחודש, ומה שנכנס בהם לא עולה יותר. הצבע: ירוק עד 75%, צהוב עד 100%, ואז אדום." /></h3>
+        <Tip text="כמה האתר ומסד הנתונים עולים ב-Railway בתקופת החיוב הנוכחית, לפי הנתונים של Railway עצמה (מתעדכן פעם בשעה, במחירון של Railway). תוכנית Hobby כוללת $5 שימוש בחודש, ומה שנכנס בהם לא עולה יותר. הצבע: ירוק עד 75%, צהוב עד 100%, ואז אדום." /></h3>
       {!r.ok ? await (async () => {
         const s = await cpuSummary(1);
         return (
           <div>
             {r.reason === "no_token"
-              ? <p className="small rwnote"><Ico n="key" />כדי לראות כאן את הנתונים של Railway, צריך להוסיף לשירות web ב-Railway משתנה בשם <code>RAILWAY_API_TOKEN</code> עם מפתח של ה-Workspace. המפתח נשמר רק ב-Railway.</p>
-              : <p className="small rwnote"><Ico n="warn" />{`לא הצלחתי לקרוא את הנתונים מ-Railway: ${r.error || ""}`}</p>}
+              ? <p className="small rwnote"><Ico n="key" />כדי לראות כאן את הנתונים של Railway, צריך להוסיף לשירות <code>railway-usage</code> ב-Railway (לא לשירות web) משתנה בשם <code>RAILWAY_API_TOKEN</code> עם מפתח פרויקט (Project Token). האתר עצמו לא מחזיק מפתח של Railway.</p>
+              : r.reason === "waiting"
+                ? <p className="small rwnote"><Ico n="hourglass" />הנתונים של Railway יגיעו בקרוב: השירות <code>railway-usage</code> מעדכן אותם פעם בשעה.</p>
+                : <p className="small rwnote"><Ico n="warn" />{`לא הצלחתי לקרוא את הנתונים מ-Railway: ${r.error || ""}`}</p>}
             <div className="kpis">
               <div className="kpi c2"><b>{rssMb}MB</b><span>זיכרון עכשיו</span><small>מדידה של השרת</small></div>
               <div className="kpi c1"><b>{fmtMs(s.byDay.at(-1)?.[1] || 0)}</b><span>מעבד היום</span><small>מדידה של השרת</small></div>

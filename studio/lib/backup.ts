@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "crypt
 import { gzipSync, gunzipSync } from "zlib";
 import { q, one, newId } from "./db";
 import { put, drop, readStored } from "./shelf-store";
+import { sessionSecret } from "./secret";
 
 /**
  * Our own copy of the database, once a day. Neon's free plan can only rewind 6 hours, so a mistake noticed
@@ -12,7 +13,7 @@ const TABLES = ["users", "yoto_tokens", "jobs", "sources", "items", "cards", "ic
   "library_likes", "library_reports", "push_subs", "yoto_icons", "invites", "invite_recs", "originals", "characters", "beds", "series", "kv", "families", "family_members", "family_invites", "posts", "user_msgs", "radio_testers", "radio_feedback"];
 const KEEP = 3;
 const MAGIC = Buffer.from("YSB1");
-const key = () => scryptSync(process.env.SESSION_SECRET || "dev-secret-change-me", "yoto-studio/backup/v1", 32);
+const key = () => scryptSync(sessionSecret(), "yoto-studio/backup/v1", 32);
 
 function seal(buf: Buffer) {
   const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key(), iv);

@@ -1,4 +1,5 @@
 import { createHmac } from "crypto";
+import { sessionSecret } from "./secret";
 import { q, one, newId } from "./db";
 import { siteUrl } from "@/lib/site";
 
@@ -82,7 +83,7 @@ export async function adminSet(id: string, b: { status?: string; note?: string }
 }
 
 /** The audio of a sent request is fetched by our own server only (when it builds the card): signed links. */
-export const audioSig = (id: string, n: number) => createHmac("sha256", `personal:${process.env.SESSION_SECRET || "dev-secret"}`).update(`${id}:${n}`).digest("base64url").slice(0, 22);
+export const audioSig = (id: string, n: number) => createHmac("sha256", `personal:${sessionSecret("dev-secret")}`).update(`${id}:${n}`).digest("base64url").slice(0, 22);
 // on the test site the links point at the test site itself (its own database holds the request)
 const audioUrl = (origin: string, id: string, n: number) => `${process.env.VERCEL_ENV === "preview" || (!process.env.VERCEL && !process.env.RAILWAY_ENVIRONMENT) ? origin.replace(/\/$/, "") : siteUrl(origin)}/api/personal/${id}/a/${n}?k=${audioSig(id, n)}`;
 

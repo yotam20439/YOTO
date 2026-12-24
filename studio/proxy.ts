@@ -33,6 +33,43 @@ async function closedFor(req: NextRequest): Promise<boolean> {
   return !(await import("./lib/track")).isOwner(email);
 }
 
+/**
+ * A script policy for pages: only the site's own scripts, each page view with a fresh nonce that Next puts on its
+ * scripts. Sent as Report-Only for now: browsers report what it would have blocked (to /api/csp-report, in the
+ * server log) without blocking anything. Once the reports are clean, the header name changes to enforce it.
+ * The always-on protections (frame-ancestors, base-uri, object-src, form-action) are enforced in next.config.mjs.
+ */
+const CSP_ENFORCE = process.env.CSP_ENFORCE === "1";
+function withCsp(req: NextRequest) {
+  const p = req.nextUrl.pathname;
+  if (p.startsWith("/api/") || p.startsWith("/_next/") || req.headers.get("next-router-prefetch") || req.headers.get("purpose") === "prefetch") return NextResponse.next();
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const dev = process.env.NODE_ENV === "development";
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https://radio.myostudio.net",
+    "font-src 'self' data:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "frame-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    "report-uri /api/csp-report",
+  ].join("; ");
+  const headers = new Headers(req.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", csp); // Next reads the nonce from here and puts it on its scripts
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set(CSP_ENFORCE ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only", csp);
+  return res;
+}
+
 export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase();
   // the Android app's proof that this site owns it (Digital Asset Links), answered by /api/assetlinks
@@ -61,7 +98,7 @@ export async function proxy(req: NextRequest) {
       if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "האתר בתחזוקה. נחזור בקרוב." }, { status: 503 });
       return new NextResponse(MAINTENANCE_HTML, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "retry-after": "3600", "cache-control": "no-store" } });
     }
-    return NextResponse.next();
+    return withCsp(req);
   }
   // The PC helper has the address it was downloaded from baked in. A redirect can make it resend a POST without its body,
   // so its calls are answered right here instead of being sent on (it signs in with its key, not a cookie).
