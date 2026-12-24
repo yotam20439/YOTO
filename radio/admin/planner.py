@@ -14,6 +14,7 @@ GAIN = {"day": 0, "evening": -4, "night": -9}  # dB. הלילה שקט במיו�
 REPEAT = 3 * 3600  # קטע דיבור לא חוזר תוך שלוש שעות
 SHARE = .37  # ביום: בערך 20 דקות דיבור בכל שעה (סוף השעה תמיד מוזיקה, ולכן קצת יותר משליש)
 SORTS = ("story", "game", "ask", "riddles", "sketch", "story", "jokes", "ask", "sketch")  # סדר הקטעים הארוכים
+LINK = 22 * 60  # קטע מעבר קצר בין שני שירים, בערך פעמיים בשעה. יותר מזה בא על חשבון הסיפורים
 # פינות שכבר הוקלטו ומתאימות לכל שעה: ביום של קבוצה א משלימים מקבוצה ב, ולהפך
 OTHERS = {"story": "story", "fact": "ask", "move": "game"}
 # לילה: שעה, תסריט, נוף צליל שהתסריט מדבר עליו
@@ -32,6 +33,7 @@ class Plan:
         self.rng, self.decks, self.aired = random.Random(int(start) // 86400), {}, {}
         self.due = []
         self.t0, self.n0, self.turn, self.set = float(start), 0, 0, "A"
+        self.linked = 0.
         self.recent = list(recent)
         self.by = {x["id"]: x for x in state["scripts"]}
         self.media = {}
@@ -109,9 +111,27 @@ class Plan:
             if not self.play(*kinds):
                 self.t = end  # אין מוזיקה: ה-VPS ינגן מתיקיית הגיבוי
                 return
+            if self.link(end):
+                continue
             spoken = sum(x["dur"] for x in self.items[self.n0:] if x["kind"] not in GREET_AFTER or x["kind"] == "greeting")
             if spoken < SHARE * (self.t - self.t0) and not (self.due and self.due[0][0] <= self.t + 75):  # ברכה מחכה: היא קודמת
                 self.long(end)
+
+    def link(self, end):
+        """משפט או שניים בין שיר לשיר. לא כשברכה מחכה, ולא אותו מעבר תוך שלוש שעות."""
+        if self.t - self.linked < LINK or self.t > end - 90 or (self.due and self.due[0][0] <= self.t + 75):
+            return False
+        c = [s["id"] for s in self.s["scripts"] if s["slot"] == "link" and self.t - self.aired.get(s["id"], 0) > REPEAT and self.has(s["id"])]
+        if c:
+            self.rng.shuffle(c)
+            if self.say(min(c, key=lambda i: self.aired.get(i, 0))):
+                self.linked = self.t
+                return True
+        return False
+
+    def show(self, part, d):
+        """פתיח או סגיר של תוכנית, בשתי גרסאות לסירוגין. בשבת בבוקר לא מדברים על נעליים."""
+        return self.say(f"sh-{part}{2 if d == 6 else d % 2 + 1}")
 
     # ---------- בלוקים ----------
     def hourly(self, h):
@@ -125,6 +145,8 @@ class Plan:
     def morning(self, d, n, end):
         """שלושה קטעי דיבור, ושני שירים אחרי כל משימה: זמן לבצע את מה שעמרי ביקש. אחר כך קטעים ארוכים."""
         self.jingle("jingle-open")
+        if n == 0 and self.show("m-open", d):
+            self.play("happy")
         new = self.has(f"m{d}-a")
         for talk in ("a", "b", "c") if new else (("open", "step1", "step2"), ("step3", "step4"), ("joke" if n % 2 == 0 else "", "step5", "song")):
             if any([self.say(f"m{d}-{x}") for x in talk]):
@@ -132,6 +154,8 @@ class Plan:
                     if self.t < end - 20:
                         self.play("happy")
         self.mix(end)
+        if n == (1 if d == 6 else 3):
+            self.show("m-close", d)
 
     def blocks(self, day):
         """(שעה, פעולה) לכל היום."""
@@ -153,7 +177,7 @@ class Plan:
         if d == 5:
             B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("f-shabbat") or self.say("fri-shabbat"), self.mix(end, ("shabbat", "happy")))))
         B.append(("18:00", lambda end: (self.jingle("jingle-open"), self.say("f-18" if d == 5 else "x-18"),
-                                      self.mix(end, ("shabbat", "happy") if d == 5 else ("happy",)))))
+                                      self.mix(end, ("shabbat", "happy") if d == 5 else ("happy",)), self.show("d-close", d))))
         B += [("18:30", lambda end: self.evening(["eve-1", "eve-2", "eve-6"], end, "x-eve1")), ("19:10", lambda end: self.evening(["eve-8", "eve-7", "eve-5"], end, "f-eve2" if d == 5 else "A-eve2")),
               ("19:50", lambda end: self.evening(["eve-3", "eve-4", "eve-9"], end, "AB"[d % 2] + "-eve3")), ("20:22", lambda end: self.evening(["eve-10"], end, "x-eve4"))]
         return sorted(B, key=lambda b: b[0])
@@ -162,6 +186,8 @@ class Plan:
         """פינה קבועה בתחילת השעה, ואחריה מוזיקה וקטעים ארוכים."""
         x = "AB"[d % 2]
         self.jingle("jingle-open")
+        if h == 9 and self.show("d-open", d):
+            self.play("happy")
         spoke = False
         if h == 13:
             spoke = gan and (d == 5 and self.say("f-13") or self.say(f"{x}-13"))

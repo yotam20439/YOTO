@@ -123,7 +123,7 @@ class T(unittest.TestCase):
         """עם כל הקטעים הארוכים: בערך 20 דקות דיבור בשעה, תמיד שיר בין קטעים, ואותו קטע לא חוזר תוך שלוש שעות."""
         st = state()
         for s in st["scripts"]:
-            s["approved"] = s["approved"] or s["id"] in LONG
+            s["approved"] = s["approved"] or s["slot"] in ("long", "link", "show")
         p = P.replan(st, [], NOW, lambda t, b, r: (f"radio/cache/{r}.mp3", len(t) / 10.2))
         music, hours, last, count = set(P.GREET_AFTER), defaultdict(float), {}, defaultdict(int)
         for a, b in zip(p, p[1:]):
@@ -138,8 +138,16 @@ class T(unittest.TestCase):
                     count[(t.date(), a["ref"])] += 1
         v = sorted(hours.values())
         print("minutes of talk an hour: min %.1f avg %.1f max %.1f; most repeats of one piece in a day %d, avg %.1f" % (v[0], sum(v) / len(v), v[-1], max(count.values()), sum(count.values()) / len(count)))
-        self.assertGreater(sum(v) / len(v), 17)
+        self.assertGreater(sum(v) / len(v), 15)
         self.assertLess(v[-1], 26)
+        day = [(self.loc(x).strftime("%H:%M"), x["ref"]) for x in p if self.loc(x).date() == date(2026, 12, 24) and x["ref"].startswith("sh-")]
+        self.assertEqual([r for _, r in day], ["sh-m-open1", "sh-m-close1", "sh-d-open1", "sh-d-close1"], day)
+        self.assertTrue(day[0][0] < "07:05" and "08:5" < day[1][0] < "09:06" and day[2][0] < "09:08" and "18:2" < day[3][0] < "18:36", day)
+        links = [i for i, x in enumerate(p) if x["ref"].startswith("ln-")]
+        print("links a day %.1f" % (len(links) / 7))
+        self.assertGreater(len(links), 7 * 15)
+        for i in links:
+            self.assertTrue(p[i - 1]["kind"] in music and p[i + 1]["kind"] in music, p[i])
 
     def test_talk_not_repeated(self):
         last = {}
