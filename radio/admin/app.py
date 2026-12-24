@@ -65,7 +65,7 @@ class Radio:
         self.state = State(open_store())
         self.plan, self.busy, self.tts_error, self.changed, self.rebeds = [], "", "", set(), {}
         self.plan = planner.parse((self.state.store.get("radio/plan/plan.txt") or b"").decode())
-        self.hen_at = 0
+        self.hen_at, self.unclear = 0, set()
         self.stop, self.wake, self.retry_at = threading.Event(), threading.Event(), 0
         self.voice_lock, self.hens = threading.Lock(), {}
 
@@ -340,6 +340,8 @@ class Radio:
                     if missing and audio.PROVIDER != "off":
                         self.tts_error = ""
                         for i, ((text, bed), _) in enumerate(sorted(missing.items(), key=rank)):
+                            if text in self.unclear:
+                                continue
                             if self.stop.is_set():
                                 return
                             self.busy = f"מקליט קריינות {i + 1} מתוך {len(missing)}"
@@ -350,11 +352,12 @@ class Radio:
                                 break
                             except name.Unclear as e:
                                 log.warning("לא הוחלף: %s", e)
+                                self.unclear.add(text)
                             except audio.AudioError as e:
                                 self.tts_error, self.retry_at = str(e), time.time() + 900
                                 log.warning("קריינות: %s", e)
                                 break
-                        if self.publish() and not self.tts_error:  # קטע שהוקלט פותח קטעים שתלויים בו (המשך הבוקר, תשובה לחידה)
+                        if any(t not in self.unclear for t, _ in self.publish()) and not self.tts_error:  # קטע שהוקלט פותח קטעים שתלויים בו (המשך הבוקר, תשובה לחידה)
                             seen = -1
             except Exception:
                 log.exception("העדכון נכשל, מנסה שוב בעוד דקה")

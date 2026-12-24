@@ -145,19 +145,19 @@ def heard(path):
         return v[0] if v else 0
     out = []
     for (a, b), (c, e) in zip(R, R[1:]):
-        if not (8 <= c - b <= 34 and m[b:c].max() > top - 22) or e + 60 > len(m):
+        if not (8 <= c - b <= 22 and m[b:c].max() > top - 22) or e + 30 > len(m):  # התנועה הראשונה קצרה. ב"שלוש" היא ארוכה
             continue
         pk, i = m[e:e + 10].max(), e + 6
         while i < e + 45 and m[i] > pk - 6:
             i += 1
         low = i + int(np.argmin(m[i:i + 30]))  # הנ
         j = low
-        while j < min(e + 90, len(m) - 1) and m[j] < m[low] + 5:
+        while j < min(i + 70, len(m) - 1) and m[j] < m[low] + 5:
             j += 1
-        if pk < top - 12 or not 30 <= (i - e) * 5 <= 200 or not 25 <= (j - i) * 5 <= 200 or l[i:low + 1].max() < top - 25:
+        if pk < top - 12 or not 30 <= (i - e) * 5 <= 200 or (j - i) * 5 < 25 or l[i:low + 1].max() < top - 25:
             continue
         o = float(np.median([f1((b + (c - b) * k) * H / sr) for k in (.35, .5, .65)]))
-        p1, p2 = top_pitch(e, i), top_pitch(j, j + 16)
+        p1, p2 = top_pitch(e, i), top_pitch(j, j + 16) if (j - i) * 5 < 200 else 0
         ms = (i - e) * 5
         out.append((float(round(a * H / sr - .1, 2)), round(o), int(ms), round(p1), round(p2), not bool(o < 335 or ms <= 80 and p2 > p1 + 15)))
     return out
