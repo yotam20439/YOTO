@@ -119,6 +119,21 @@ class T(unittest.TestCase):
         self.assertFalse([x for x in self.plan(st) if x["ref"] in ("invite", "riddle-1")])
         self.assertFalse([x for x in self.plan(st) if x["ref"] in LONG])
 
+    def test_new_episode_every_day(self):
+        """בכל תאריך משודר רק הפרק שלו, בבוקר, בצהריים, ב־17:00 וב־18:00, ולא אחרי שהיום נגמר."""
+        st = state()
+        for s in st["scripts"]:
+            s["approved"] = s["approved"] or s["slot"] == "daily"
+        got = defaultdict(list)
+        for x in self.plan(st, ts(2027, 1, 9, 21, 0)):
+            if x["ref"].startswith("dl-"):
+                got[self.loc(x).strftime("%Y%m%d")].append((x["ref"][3:], self.loc(x).hour))
+        self.assertEqual(sorted(got), [f"202701{d}" for d in range(10, 17)])
+        for d, v in got.items():
+            self.assertEqual({r for r, _ in v}, {d})
+            self.assertEqual([h for _, h in v if h > 9], [12, 18] if d == "20270115" else [12, 17, 18], d)
+            self.assertEqual(sum(h <= 9 for _, h in v), 1 if d == "20270116" else 2, d)
+
     def test_twenty_minutes_of_talk_an_hour(self):
         """עם כל הקטעים הארוכים: בערך 20 דקות דיבור בשעה, תמיד שיר בין קטעים, ואותו קטע לא חוזר תוך שלוש שעות."""
         st = state()

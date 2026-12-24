@@ -33,7 +33,7 @@ class Plan:
         self.rng, self.decks, self.aired = random.Random(int(start) // 86400), {}, {}
         self.due = []
         self.t0, self.n0, self.turn, self.set = float(start), 0, 0, "A"
-        self.linked = 0.
+        self.linked, self.date = 0., ""
         self.recent = list(recent)
         self.by = {x["id"]: x for x in state["scripts"]}
         self.media = {}
@@ -129,6 +129,10 @@ class Plan:
                 return True
         return False
 
+    def daily(self):
+        """הפרק החדש של היום: לכל תאריך פרק משלו, והוא משודר כמה פעמים באותו יום ולא חוזר אחר כך."""
+        return any(self.say(s["id"]) for s in self.s["scripts"] if s["slot"] == "daily" and s["date"] == self.date)
+
     def show(self, part, d):
         """פתיח או סגיר של תוכנית, בשתי גרסאות לסירוגין. בשבת בבוקר לא מדברים על נעליים."""
         return self.say(f"sh-{part}{2 if d == 6 else d % 2 + 1}")
@@ -153,6 +157,9 @@ class Plan:
                 for _ in range((2 if talk != "c" else 0) if new else 3):
                     if self.t < end - 20:
                         self.play("happy")
+        if n in (1, 3):  # לפני שיוצאים לגן
+            self.play("happy")
+            self.daily()
         self.mix(end)
         if n == (1 if d == 6 else 3):
             self.show("m-close", d)
@@ -176,7 +183,7 @@ class Plan:
             B.append((f"{h:02}:00", lambda end, h=h: self.daytime(h, d, gan, end)))
         if d == 5:
             B.append(("15:30", lambda end: (self.jingle("jingle-open"), self.say("f-shabbat") or self.say("fri-shabbat"), self.mix(end, ("shabbat", "happy")))))
-        B.append(("18:00", lambda end: (self.jingle("jingle-open"), self.say("f-18" if d == 5 else "x-18"),
+        B.append(("18:00", lambda end: (self.jingle("jingle-open"), self.say("f-18" if d == 5 else "x-18"), self.play("happy"), self.daily(),
                                       self.mix(end, ("shabbat", "happy") if d == 5 else ("happy",)), self.show("d-close", d))))
         B += [("18:30", lambda end: self.evening(["eve-1", "eve-2", "eve-6"], end, "x-eve1")), ("19:10", lambda end: self.evening(["eve-8", "eve-7", "eve-5"], end, "f-eve2" if d == 5 else "A-eve2")),
               ("19:50", lambda end: self.evening(["eve-3", "eve-4", "eve-9"], end, "AB"[d % 2] + "-eve3")), ("20:22", lambda end: self.evening(["eve-10"], end, "x-eve4"))]
@@ -196,7 +203,9 @@ class Plan:
             self.play("happy")
             self.say(f"{x}-answer")
         elif h in FEATURES:
-            spoke = self.say(f"{x}-{FEATURES[h]}")
+            spoke = h == 17 and self.daily() or self.say(f"{x}-{FEATURES[h]}")
+        elif h == 12:
+            spoke = self.daily()
         if not spoke and not (h in (13, 16) and gan and self.say("noon-1")):
             self.hourly(h)
         if h in (14, 17) and self.media.get("podcast"):
@@ -241,6 +250,7 @@ class Plan:
             if self.t < t:
                 self.t = t
             n = self.n0 = len(self.items)
+            self.date = day.isoformat()
             self.t0, self.set = self.t, "AB"[(day.weekday() + 1) % 7 % 2]
             if self.t < end - 30:
                 fn(end)
