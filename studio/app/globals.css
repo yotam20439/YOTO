@@ -1192,3 +1192,46 @@ html.a11y-light body .flip .hint.hint { color: #000 !important; text-shadow: 0 0
 .shoplist li { flex-wrap: wrap; }
 .shoplist li > .row { margin-inline-start: auto; }
 @media (max-width: 520px) { .shoplist li > .row { width: 100%; justify-content: flex-end; } }
+
+/* ===== animated flask (components/Flask): the loader, and the radio while it plays ===== */
+.flaskanim { display: block; overflow: visible; }
+.flaskanim .fnote { opacity: 0; animation: fnote 2.4s steps(12, end) infinite; }
+.flaskanim .fnote.n1 { --dx: -3px; }
+.flaskanim .fnote.n2 { animation-delay: -.8s; --dx: 3px; }
+.flaskanim .fnote.n3 { animation-delay: -1.6s; --dx: 0px; }
+@keyframes fnote { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 1px), -13px); } }
+.flaskanim .fbub .dot { animation: fbubrise 1.8s infinite; }
+.flaskanim .fbub .pop { opacity: 0; animation: fbubpop 1.8s infinite; }
+.flaskanim .fbub.b2 .dot, .flaskanim .fbub.b2 .pop { animation-delay: -.6s; }
+.flaskanim .fbub.b3 .dot, .flaskanim .fbub.b3 .pop { animation-delay: -1.2s; }
+@keyframes fbubrise { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(-8px); opacity: 1; animation-timing-function: steps(1, end); } 71%, 100% { transform: translateY(-8px); opacity: 0; } }
+.flaskanim .fbub .dot { animation-timing-function: steps(8, end); }
+@keyframes fbubpop { 0%, 70% { opacity: 0; } 71%, 86% { opacity: 1; } 87%, 100% { opacity: 0; } }
+.flaskanim .fbub .pop { animation-timing-function: steps(1, end); }
+.flaskanim .fwave.w1 { animation: fwave .5s steps(1, end) infinite; }
+.flaskanim .fwave.w2 { animation: fwave .5s steps(1, end) infinite reverse; }
+@keyframes fwave { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.flaskanim .fliq { animation: fliq 1.5s steps(5, end) infinite; }
+.flaskanim .fliq.l2 { animation-delay: -.4s; } .flaskanim .fliq.l3 { animation-delay: -.8s; } .flaskanim .fliq.l4 { animation-delay: -1.1s; animation-duration: 1.9s; }
+@keyframes fliq { 0% { transform: translateY(0); opacity: 1; } 95% { transform: translateY(-5px); opacity: 1; } 100% { transform: translateY(-5px); opacity: 0; } }
+.flaskanim .fspark { animation: fspark 1.6s steps(1, end) infinite; }
+.flaskanim .fspark.s2 { animation-delay: -.4s; } .flaskanim .fspark.s3 { animation-delay: -.8s; } .flaskanim .fspark.s4 { animation-delay: -1.2s; }
+@keyframes fspark { 0%, 59% { opacity: 1; } 60%, 100% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) {
+  .flaskanim *, .flaskanim .fbub .dot, .flaskanim .fbub .pop { animation: none !important; }
+  .flaskanim .fnote.n1 { opacity: 1; } .flaskanim .fbub .pop, .flaskanim .fwave.w2 { opacity: 0; }
+}
+html.still .flaskanim .fnote.n1 { opacity: 1; }
+html.still .flaskanim .fnote.n2, html.still .flaskanim .fnote.n3 { opacity: 0; }
+
+/* the loader: the flask on its dark tile, notes and bubbles rising above it */
+.lflask { position: relative; width: 84px; height: 116px; }
+.lflask .ltile { position: absolute; bottom: 0; left: 6px; width: 72px; height: 72px; border-radius: 20px; background: #1d1830; box-shadow: 5px 5px 0 var(--brand); }
+.lflask .flaskanim { position: absolute; left: 12px; bottom: 4px; width: 60px; height: auto; }
+
+/* the radio while it plays: the flask instead of the radio icon */
+.radiobox.on:not(.wait) .radiobtn { background: #1d1830; }
+.radiobtn .flaskanim { width: 44px; height: auto; margin-top: -14px; }
+.radiobig.on .flaskanim { width: 70px; height: auto; margin-top: -26px; }
+.radiobig.on { background: #1d1830; }
+.radiobig .stopbadge { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid var(--line); display: grid; place-items: center; }

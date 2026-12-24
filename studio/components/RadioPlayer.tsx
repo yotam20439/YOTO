@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Note } from "./Loader";
+import Flask from "./Flask";
 import { radioIsOn, radioQuiet, radioResume, radioStatus, radioToggle, useRadio } from "@/lib/radio";
 
 /**
@@ -62,8 +62,7 @@ export default function RadioPlayer({ tester }: { tester?: boolean }) {
   return (
     <aside className={`radiobox${r.on ? " on" : ""}${r.wait ? " wait" : ""}`} aria-label="רדיו לילדים">
       <button className="radiobtn" onClick={radioToggle} aria-label={label} title={label}>
-        {r.on && !r.wait && <span aria-hidden="true"><span className="lnote n1"><Note color="#ff5c8a" /></span><span className="lnote n2"><Note color="#ffd23f" /></span><span className="lnote n3"><Note color="#4cc9f0" /></span></span>}
-        <img src="/api/img/icon/radio" alt="" />
+        {r.on && !r.wait ? <Flask /> : <img src="/api/img/icon/radio" alt="" />}
       </button>
       {(r.on || r.blocked) && <a className="radionow" href="/radio">{r.blocked ? <b>לחצו על הרדיו כדי להמשיך להקשיב</b> : r.wait ? <b>מתחברים…</b> : <><small>בשידור עכשיו</small><b>{r.now || "רדיו לילדים"}</b></>}</a>}
     </aside>
