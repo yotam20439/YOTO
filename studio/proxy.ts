@@ -47,12 +47,14 @@ function withCsp(req: NextRequest) {
   const dev = process.env.NODE_ENV === "development";
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
+    // 'self' and not 'strict-dynamic': Cloudflare (in front of myostudio.net) adds its own script from
+    // /cdn-cgi/ on pages with an email address, without our nonce; it comes from the site's own address
+    `script-src 'self' 'nonce-${nonce}'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "connect-src 'self' https://radio.myostudio.net",
-    "font-src 'self' data:",
+    "font-src 'self' data: https://fonts.gstatic.com",
     "worker-src 'self'",
     "manifest-src 'self'",
     "frame-src 'self'",
