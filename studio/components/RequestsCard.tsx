@@ -7,7 +7,7 @@ const DAYS = 14;
 
 /**
  * Home page: the newest open requests for the library ("missing a card of…"), for everyone to see. Whoever has such a
- * card can share it from the library page; others tap "me too". Closing it hides it until a newer request comes in.
+ * card sends it straight to the people who asked (or points at a library card) from the library page; others tap "me too". Closing it hides it until a newer request comes in.
  */
 export default function RequestsCard() {
   const [list, setList] = useState<R[] | null>(null);
@@ -35,12 +35,14 @@ export default function RequestsCard() {
         {list.map((r) => (
           <li key={r.id}>
             <span className="reqtext"><b>{r.text}</b>{r.by && !r.mine ? <small> · {r.by}</small> : r.mine ? <small> · הבקשה שלכם</small> : null}</span>
-            {!r.mine && <button type="button" className={`btn small${r.voted ? " on" : ""}`} onClick={() => vote(r)} aria-pressed={r.voted}>
-              <Ico n="heart" />{r.voted ? "גם אני ✓" : "גם אני"}{r.votes > 1 ? ` (${r.votes})` : ""}</button>}
+            {!r.mine && <span className="reqbtns"><a className="btn small" href={`/library#req-${r.id}`}><Ico n="bulb" />יש לי</a>
+            <button type="button" className={`btn small${r.voted ? " on" : ""}`} onClick={() => vote(r)} aria-pressed={r.voted}>
+              <Ico n="heart" />{r.voted ? "גם אני ✓" : "גם אני"}{r.votes > 1 ? ` (${r.votes})` : ""}</button></span>}
           </li>
         ))}
       </ul>
-      <a className="btn primary" href="/library#requests"><Ico n="books" />יש לי כרטיס כזה</a>
+      <p className="muted small" style={{ margin: "0 0 10px" }}>יש לכם כרטיס כזה בחשבון? אפשר לשלוח אותו ישירות למי שביקש, בלי לפרסם אותו בספרייה. הוא יחליט אם להוסיף אותו לחשבון שלו.</p>
+      <a className="btn primary" href="/library#requests"><Ico n="books" />לכל הבקשות</a>
     </div>
   );
 }

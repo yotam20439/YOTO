@@ -24,7 +24,13 @@ export default function Requests({ entries, admin }: { entries: E[]; admin: bool
   const [sent, setSent] = useState<Record<string, number>>({});
   const loadMine = () => { if (mineCards === null) fetch("/api/gifts/cards").then((r) => r.json()).then((d) => setMineCards(d.cards || [])).catch(() => setMineCards([])); };
   const load = () => fetch("/api/library/requests").then((r) => r.json()).then((d) => setList(d.requests || [])).catch(() => setList([]));
-  useEffect(() => { load(); if (location.hash === "#requests") setOpen(true); }, []);
+  useEffect(() => {
+    load();
+    if (location.hash === "#requests") setOpen(true);
+    // from the home page card: "I have it" on one request opens its send panel
+    const m = location.hash.match(/^#req-(.+)$/);
+    if (m) { setOpen(true); setPicking(decodeURIComponent(m[1])); loadMine(); setTimeout(() => document.getElementById("requests")?.scrollIntoView({ block: "start" }), 300); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function add(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);

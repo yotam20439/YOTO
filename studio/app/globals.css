@@ -1240,3 +1240,7 @@ html.still .flaskanim .fnote.n2, html.still .flaskanim .fnote.n3 { opacity: 0; }
 .reqlist li > .t { flex: 1 1 0; }
 .pickrow { flex: 1 1 100%; min-width: 0; }
 .pickrow select { min-width: 0; max-width: 100%; }
+/* home card: the request's name keeps a readable width, and the two buttons wrap under it on a narrow phone */
+.reqcard .reqlist li { flex-wrap: wrap; }
+.reqcard .reqtext { flex: 1 1 150px; }
+.reqcard .reqbtns { display: flex; gap: 6px; flex-wrap: wrap; }
