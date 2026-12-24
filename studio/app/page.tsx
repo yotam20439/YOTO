@@ -5,7 +5,6 @@ import Auth from "@/components/Auth";
 import { Parade, Px } from "@/components/Doodles";
 import { one, q } from "@/lib/db";
 import Ico from "@/components/Ico";
-import { MoveCard } from "@/components/MoveNotice";
 
 export const dynamic = "force-dynamic";
 const js = (v: any) => { try { return typeof v === "string" ? JSON.parse(v) : v; } catch { return null; } };
@@ -32,7 +31,6 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <p style={{ marginTop: 16 }}><a className="btn primary big" href="#auth"><Ico n="sparkle" />מתחילים בחינם</a> <a className="btn ghost big" href="/library"><Ico n="books" />להציץ בספרייה</a></p>
           {made >= 25 && <p className="small muted"><Ico n="headphones" />{`כבר ${made} כרטיסים נוצרו כאן`}</p>}
         </div>
-        <MoveCard />
         {shelf.length > 0 && (
           <div className="homeshelf">
             <div className="row between"><h2 style={{ margin: 0 }}><Ico n="books" />כרטיסים מוכנים שמשפחות כבר מוסיפות</h2><a className="small" href="/library">לכל הספרייה ←</a></div>
