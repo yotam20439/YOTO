@@ -15,6 +15,7 @@ export async function deleteAccount(userId: string) {
   await forgetNotes(userId, u?.name || "", u?.email || ""); // while the cards and requests they point to are still here
   await q("delete from family_invites where created_by=$1", [userId]);
   await q("delete from user_msgs where user_id=$1", [userId]);
+  await q("delete from card_gifts where to_user=$1 or from_user=$1", [userId]).catch(() => {});
   await q("delete from feed_dismiss where user_id=$1", [userId]);
   await q("delete from radio_feedback where user_id=$1", [userId]);
   await q("delete from radio_testers where user_id=$1", [userId]);

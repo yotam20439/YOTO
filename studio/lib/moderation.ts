@@ -36,5 +36,5 @@ export async function messageUser(adminId: string, userId: string, text: string,
 }
 
 export async function unreadMessages(userId: string) {
-  return q("select id, kind, text, entry_title, created_at from user_msgs where user_id=$1 and read_at is null order by created_at", [userId]);
+  return q("select id, kind, text, entry_id, entry_title, created_at from user_msgs where user_id=$1 and read_at is null order by created_at", [userId]);
 }

@@ -60,6 +60,8 @@ export async function userReport(id: string) {
     studioLevel: await (await import("./levels")).userLevel(id).then((l) => ({ level: l.name, points: l.score, sharedToLibrary: l.shares, stars: l.stars })).catch(() => null),
     homeCardsDismissed: await q("select key, at from feed_dismiss where user_id=$1 order by at desc", [id]),
     messagesFromAdmin: await q("select kind, text, entry_title, created_at, read_at from user_msgs where user_id=$1 order by created_at desc", [id]),
+    cardsSentToMe: await q("select title, status, created_at, done_at from card_gifts where to_user=$1 order by created_at desc", [id]).catch(() => []),
+    cardsISent: await q("select title, status, created_at, done_at from card_gifts where from_user=$1 order by created_at desc", [id]).catch(() => []),
     reportsAboutTheirCards: await q("select l.title, r.reason, r.created_at from library_reports r join library l on l.id=r.entry_id where l.owner=$1 order by r.created_at desc", [id]),
     recordings: { invites, recordings: recs }, notifications: { weekly: u.weekly, devices: push }, presence,
     radioTest: await one("select status, invited_at, answered_at, last_at, plays, minutes from radio_testers where user_id=$1", [id]).catch(() => null),

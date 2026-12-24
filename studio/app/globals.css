@@ -1235,3 +1235,8 @@ html.still .flaskanim .fnote.n2, html.still .flaskanim .fnote.n3 { opacity: 0; }
 .radiobig.on .flaskanim { width: 70px; height: auto; margin-top: -26px; }
 .radiobig.on { background: #1d1830; }
 .radiobig .stopbadge { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid var(--line); display: grid; place-items: center; }
+/* the "I have it" panel takes the request's whole width (the other .reqlist rule makes the row a flex row) */
+.reqlist li:has(> .pickrow) { flex-wrap: wrap; }
+.reqlist li > .t { flex: 1 1 0; }
+.pickrow { flex: 1 1 100%; min-width: 0; }
+.pickrow select { min-width: 0; max-width: 100%; }

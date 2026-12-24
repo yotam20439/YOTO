@@ -3,12 +3,12 @@ import { notify, notifyAdmins } from "./push";
 
 /** "Missing a card of…": friends ask, others vote "me too", and whoever has it links a library card. */
 export async function listRequests(userId: string) {
-  const rows = await q(`select r.id, r.text, r.votes, r.done_entry, r.created_at, r.user_id, u.name, l.title as done_title,
+  const rows = await q(`select r.id, r.text, r.votes, r.done_entry, r.done_private, r.created_at, r.user_id, u.name, l.title as done_title,
       exists(select 1 from request_votes v where v.request_id=r.id and v.user_id=$1) as voted
     from library_requests r left join users u on u.id=r.user_id left join library l on l.id=r.done_entry
-    order by (r.done_entry is not null), r.votes desc, r.created_at desc limit 100`, [userId]);
+    order by (r.done_entry is not null or r.done_private), r.votes desc, r.created_at desc limit 100`, [userId]);
   return rows.map((r) => ({ id: r.id, text: r.text, votes: Number(r.votes || 0), voted: !!r.voted, mine: r.user_id === userId, by: String(r.name || "").split(" ")[0],
-    done: r.done_entry ? { id: r.done_entry, title: r.done_title || "כרטיס בספרייה" } : null, at: new Date(r.created_at).getTime() }));
+    done: r.done_entry ? { id: r.done_entry, title: r.done_title || "כרטיס בספרייה" } : null, sentPrivately: !r.done_entry && !!r.done_private, at: new Date(r.created_at).getTime() }));
 }
 
 export async function addRequest(userId: string, text: string) {

@@ -98,6 +98,10 @@ const SCHEMA = [
   // each age card gets its own background; the two kindergarten cards become "גנים" and "כיתות א'-ב'"
   `create table if not exists library_requests (id text primary key, user_id text not null, text text not null, votes int not null default 0, done_entry text, done_by text, done_at timestamptz, created_at timestamptz default now())`,
   `create table if not exists request_votes (request_id text not null, user_id text not null, primary key (request_id, user_id))`,
+  // a card sent privately to the people who asked for it (lib/gifts.ts): it never goes through the public library
+  `create table if not exists card_gifts (id text primary key, from_user text not null, to_user text not null, card_id text not null, request_id text, title text not null, status text not null default 'offered', job_id text, created_at timestamptz default now(), done_at timestamptz, unique (card_id, to_user))`,
+  `create index if not exists card_gifts_to on card_gifts(to_user)`,
+  `alter table library_requests add column if not exists done_private boolean not null default false`,
   `create table if not exists library_likes (entry_id text not null, user_id text not null, created_at timestamptz default now(), primary key (entry_id, user_id))`,
   `update library set hidden=true where not hidden and (coalesce(tracks::text,'') ~* '"kind": ?"youtube"|youtube\\.com|youtu\\.be' or coalesce(links::text,'') ~* 'youtube\\.com|youtu\\.be')`,
   `create table if not exists yoto_icons (
