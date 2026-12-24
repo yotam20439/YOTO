@@ -110,7 +110,7 @@ def heard(path):
 
     def load(sr):
         r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ar", str(sr), "-ac", "1", "-"], capture_output=True, check=True)
-        return np.pad(np.frombuffer(r.stdout, "<f4"), sr // 10)
+        return np.pad(np.frombuffer(r.stdout, "<f4"), (sr // 10, sr))  # שוליים, כדי שהחלונות לא ייגמרו באמצע
     x, z, sr, H = load(22050), load(11025), 22050, 110
     F = np.lib.stride_tricks.sliding_window_view(x, 400)[::H]
     S = np.concatenate([np.abs(np.fft.rfft(F[i:i + 4000] * np.hanning(400), 512)) ** 2 for i in range(0, len(F), 4000)])
@@ -122,6 +122,8 @@ def heard(path):
 
     def pitch(k):
         w = x[max(0, k * H - 312):k * H + 712]
+        if len(w) < 1024:
+            return 0
         w = w - w.mean()
         c = np.correlate(w, w, "full")[len(w) - 1:]
         q = c[55:276] / (c[0] + 1e-9) * len(w) / (len(w) - np.arange(55, 276))
