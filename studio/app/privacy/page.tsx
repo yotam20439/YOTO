@@ -13,9 +13,10 @@ const DISCLAIM_EN = "The site has no connection whatsoever with the companies na
 /** The service that sends the site's emails (only to people who agreed to get them). Named from the setting in use. */
 function mailer(lang: "he" | "en"): [string, string][] {
   const smtp = process.env.SMTP_URL || "";
-  if (!smtp) return [];
-  const gmail = /gmail|google/i.test(smtp);
-  const name = gmail ? (lang === "he" ? "Google LLC (ארה\"ב), שירות Gmail" : "Google LLC (USA), the Gmail service") : (lang === "he" ? "ספק שליחת המיילים של האתר" : "the site's email-sending provider");
+  const resend = !!process.env.RESEND_API_KEY;
+  if (!smtp && !resend) return [];
+  const gmail = !resend && /gmail|google/i.test(smtp);
+  const name = resend ? (lang === "he" ? "Resend, Inc. (ארה\"ב)" : "Resend, Inc. (USA)") : gmail ? (lang === "he" ? "Google LLC (ארה\"ב), שירות Gmail" : "Google LLC (USA), the Gmail service") : (lang === "he" ? "ספק שליחת המיילים של האתר" : "the site's email-sending provider");
   return [[name, lang === "he"
     ? "שליחת המיילים של האתר (עדכונים למי שהסכים, ואיפוס סיסמה למי שביקש): כתובת המייל, השם ותוכן ההודעה עוברים דרכו."
     : "sends the site's emails (updates to people who agreed, and password resets to people who asked): the email address, the name and the message pass through it."]];

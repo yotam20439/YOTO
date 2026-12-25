@@ -8,11 +8,13 @@ import { sessionSecret } from "./secret";
  * before the option existed are asked once on the site (users.email_asked), in a small window.
  * No newsletter and no regular updates: everything happens on the site and in the app.
  * Every email carries a one-click link to stop (users.email_unsub: never write again, not even to ask).
- * Sending goes through SMTP (SMTP_URL, e.g. smtps://user:app-password@smtp.gmail.com:465), from EMAIL_FROM.
+ * Sending: through Resend's HTTPS API when RESEND_API_KEY is set (Railway's Hobby plan blocks outbound SMTP), from
+ * RESEND_FROM (default "Myostudio <hello@myostudio.net>", on the domain verified in Resend), replies to MAIL_REPLY_TO
+ * (default send.studyo@gmail.com). Otherwise through SMTP (SMTP_URL, e.g. smtps://user:app-password@smtp.gmail.com:465), from EMAIL_FROM.
  */
 
 const key = () => new TextEncoder().encode(`mail:${sessionSecret("dev-secret")}`);
-export const mailReady = () => !!process.env.SMTP_URL;
+export const mailReady = () => !!(process.env.RESEND_API_KEY || process.env.SMTP_URL);
 const base = () => siteUrl("https://stud-yo.vercel.app");
 
 /** A link that acts for this user without signing in: stop emails, or agree to them. Doesn't expire (an old email's link must still work). */
@@ -73,11 +75,25 @@ function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string)
 }
 
 async function send(u: any, subject: string, html: string, text: string, unsubUrl: string) {
+  const headers = { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+  if (process.env.RESEND_API_KEY) {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM || "Myostudio <hello@myostudio.net>",
+        reply_to: process.env.MAIL_REPLY_TO || "send.studyo@gmail.com",
+        to: [u.email], subject, html, text, headers,
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!r.ok) throw new Error(`resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    return;
+  }
   const t = await smtp();
   await t.sendMail({
     from: process.env.EMAIL_FROM || `Myostudio <${(process.env.SMTP_URL || "").match(/\/\/([^:]+)/)?.[1]?.replace("%40", "@") || "no-reply@example.com"}>`,
-    to: u.email, subject, html, text,
-    headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    to: u.email, subject, html, text, headers,
   });
 }
 
@@ -169,7 +185,7 @@ export async function shouldAsk(userId: string) {
 
 /** A test email to oneself: exactly the "first card" email, marked as a test in the subject. */
 export async function sendTest(userId: string) {
-  if (!mailReady()) throw new Error("שליחת מיילים עוד לא מוגדרת (SMTP_URL)");
+  if (!mailReady()) throw new Error("שליחת מיילים עוד לא מוגדרת (RESEND_API_KEY או SMTP_URL)");
   const u: any = await one("select id, name, email, lang from users where id=$1", [userId]);
   const { lang, m, subject } = await starterMail(u);
   const unsubUrl = await mailLink(u.id, "unsub");

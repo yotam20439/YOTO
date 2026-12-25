@@ -23,7 +23,7 @@ export default function MailAdmin() {
   return (
     <div className="panel">
       <h3><Ico n="letters" />מיילים</h3>
-      {!s.ready && <div className="note small"><b>שליחת מיילים עוד לא מוגדרת.</b> צריך להוסיף ב-Vercel את SMTP_URL ואת EMAIL_FROM. עד אז לא נשלח שום מייל.</div>}
+      {!s.ready && <div className="note small"><b>שליחת מיילים עוד לא מוגדרת.</b> צריך להוסיף ב-Railway את RESEND_API_KEY. עד אז לא נשלח שום מייל.</div>}
       <p className="small" style={{ margin: "6px 0" }}>
         הסכימו לקבל מיילים: <b>{s.optin}</b> · ביקשו הסרה: <b>{s.unsub}</b> · עוד לא נשאלו (יראו את השאלה באתר): <b>{s.unasked}</b><br />
         מייל "הכרטיס הראשון" (יוצא לבד כל ערב למי שהסכים, חיבר Yoto לפני יום ומעלה ועוד לא יצר כרטיס): ממתינים <b>{s.starters}</b> · נשלחו <b>{s.sent_starter}</b>
