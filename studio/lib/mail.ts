@@ -183,6 +183,32 @@ export async function shouldAsk(userId: string) {
   return !!(await one("select 1 from users where id=$1 and email_asked is null and not email_ok and not email_unsub and email_ok_at is null", [userId]));
 }
 
+/**
+ * An invitation to try the kids' radio, sent when the admin invites someone (lib/radio-test invite).
+ * Only to people who agreed to emails and never asked to stop; everyone else sees the invitation on the site only.
+ * Returns whether it went out.
+ */
+export async function sendRadioInvite(userId: string, invite: string): Promise<boolean> {
+  if (!mailReady()) return false;
+  const u = await one("select id, name, email, email_ok, email_unsub, blocked from users where id=$1", [userId]);
+  if (!u?.email || u.blocked || u.email_unsub || !u.email_ok) return false;
+  const first = String(u.name || "").split(/\s+/)[0];
+  const unsubUrl = await mailLink(u.id, "unsub");
+  const { html, text } = render("he", {
+    hello: `היי ${first},`,
+    intro: invite,
+    cta: ["לנסות את הרדיו", `${base()}/radio?from=mail`],
+    unsub: "קיבלתם את המייל כי הסכמתם לשמוע מאיתנו מדי פעם. אפשר גם פשוט להשיב למייל הזה ולספר מה דעתכם.",
+    replyOk: true,
+  }, unsubUrl);
+  try {
+    await send(u, "🎵 רוצים לנסות את הרדיו לילדים?", html, text, unsubUrl);
+    await q("insert into email_log(user_id, kind, ts) values($1,'radio',$2) on conflict (user_id, kind) do update set ts=excluded.ts", [u.id, Date.now()]);
+    await (await import("./track")).track("email_sent", { userId: u.id, meta: { kind: "radio" } });
+    return true;
+  } catch (e) { console.error("radio invite mail", e); return false; }
+}
+
 /** A test email to oneself: exactly the "first card" email, marked as a test in the subject. */
 export async function sendTest(userId: string) {
   if (!mailReady()) throw new Error("שליחת מיילים עוד לא מוגדרת (RESEND_API_KEY או SMTP_URL)");

@@ -56,7 +56,34 @@ export async function invite(who: { userId?: string; email?: string }, text: str
     on conflict (user_id) do update set status='invited', text=$2, invited_at=now(), answered_at=null where radio_testers.status in ('no','out') returning user_id`, [u.id, t]);
   if (!r) throw new Error(`${u.name} כבר ברשימה`);
   await (await import("./push")).notify(u.id, { title: "🎵 רוצים לנסות את הרדיו לילדים?", body: t.slice(0, 160), url: "/radio", tag: "radio-invite" });
-  return u.name as string;
+  const mailed = await (await import("./mail")).sendRadioInvite(u.id, t).catch(() => false);
+  return { name: u.name as string, mailed };
+}
+/** Several people at once, from the list of active users. Each one on its own: one failure doesn't stop the rest. */
+export async function inviteMany(ids: string[], text: string) {
+  const out: { id: string; name?: string; mailed?: boolean; error?: string }[] = [];
+  for (const id of [...new Set(ids.map(String))].slice(0, 100)) {
+    try { out.push({ id, ...(await invite({ userId: id }, text)) }); } catch (e: any) { out.push({ id, error: e.message || "נכשל" }); }
+  }
+  return out;
+}
+/**
+ * The people who used the site lately, to pick testers from: anyone signed in with any action on the site (a page view
+ * counts) in the last `days` days. Not blocked, not admins. With whether an email can reach them and their test status.
+ */
+export async function activeUsers(days: number) {
+  const d = [7, 30, 90].includes(days) ? days : 30;
+  const admins = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+  return q(`with seen as (select user_id, max(ts) as last_at, count(distinct (ts at time zone 'Asia/Jerusalem')::date)::int as days
+        from events where ts > now() - ($1 || ' days')::interval and user_id is not null group by user_id)
+      select u.id, u.name, u.email, s.last_at, s.days,
+        (select count(*)::int from cards c where c.user_id=u.id and c.status='done') as cards,
+        (u.email_ok and not u.email_unsub) as mail,
+        exists(select 1 from push_subs p where p.user_id=u.id) as push,
+        t.status
+      from seen s join users u on u.id=s.user_id left join radio_testers t on t.user_id=u.id
+      where not coalesce(u.blocked,false) and lower(u.email) <> all($2::text[])
+      order by s.last_at desc limit 500`, [String(d), admins]);
 }
 export async function remove(userId: string) {
   // an invitation nobody answered goes away; someone who took part stays listed, for their feedback
