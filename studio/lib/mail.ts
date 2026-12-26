@@ -59,7 +59,7 @@ function render(lang: "he" | "en", m: Mail, unsubUrl: string, optinUrl?: string)
     <tr><td style="padding:22px 22px 24px;text-align:${align};font:16px/1.6 Arial,sans-serif;color:#2a2140">
       <table role="presentation" dir="${dir}" style="border-collapse:collapse;margin:0 auto 18px"><tr>
         <td style="padding-${he ? "left" : "right"}:10px"><img src="${base()}/icon-192.png" width="44" height="44" alt="" style="display:block;border-radius:12px"></td>
-        <td dir="ltr" style="font:800 22px Arial,sans-serif;color:#2a2140;white-space:nowrap">Yoto <span style="color:#ff5c8a">Studio</span></td>
+        <td dir="ltr" style="font:800 22px Arial,sans-serif;color:#2a2140;white-space:nowrap">Myo<span style="color:#ff5c8a">studio</span></td>
       </tr></table>
       <p style="margin:0 0 10px;font-weight:700;font-size:18px">${esc(m.hello)}</p>
       <p style="margin:0 0 16px">${esc(m.intro).replace(/\n/g, "<br>")}</p>
